@@ -1,0 +1,119 @@
+# Shop
+
+A small curated reseller of second-hand fashion and streetwear. Staff source, list and ship every piece; customers only buy.
+
+## Language
+
+### People
+
+**Staff**: A person who runs the shop: sources, lists and ships pieces. Either an Admin or an Editor. _Avoid_: Seller, vendor, team member
+
+**Admin**: Staff who also manage other people's access and the shop's settings.
+
+**Editor**: Staff without an Admin's powers over people's access and settings.
+
+**Customer**: A person who buys from the shop, identified by their email address, with or without an Account. Customers never sell to it or through it. _Avoid_: User, buyer, client, member
+
+**Account**: A Customer's optional sign-in, holding every Order placed with their email address, including Orders placed as a Guest before they signed up. _Avoid_: Profile, user
+
+**Guest**: A Customer buying without an Account. They manage an Order through a private link in its confirmation email. _Avoid_: Anonymous user
+
+### Catalogue
+
+**Piece**: One physical, one-of-a-kind garment or accessory the shop sells. A Piece is its own listing; there are no variants or stock counts. Near-identical units are listed as separate Pieces. _Avoid_: Product, item, listing, SKU, variant
+
+#### Describing a Piece
+
+**Brand**: A label that made a Piece, from a Staff-managed list. A collaboration is simply a Piece with several Brands. _Avoid_: Label, designer, maker, collab
+
+**Category**: The one kind of garment or accessory a Piece is (for example Jackets, Tees, Sneakers), from a short fixed hierarchy. _Avoid_: Type, department
+
+**Style**: An aesthetic a Piece belongs to (for example gorpcore, techwear, workwear), from a Staff-managed list. A Piece can have several. _Avoid_: Tag, vibe, aesthetic
+
+**Season**: The brand's release a Piece came from, as a year and SS or AW (for example 2026AW). Optional. _Avoid_: Collection, drop, release
+
+**Era**: The broad period a Piece is from (for example 90s, Y2K), for Pieces that cannot be dated to a Season. Optional. _Avoid_: Decade, vintage year
+
+**Size Label**: The size as printed on the Piece's tag (for example M, 32/32, EU 43). _Avoid_: Size
+
+**Measurements**: The Piece's actual dimensions in centimetres (for example pit to pit, length), which matter more than its Size Label.
+
+**Condition**: How worn a Piece is, on a fixed scale (Deadstock, Like new, Good, Worn), with a free-text note on any flaws. _Avoid_: Grade, quality
+
+**Fit**: Who a Piece is cut for: Menswear, Womenswear or Unisex. _Avoid_: Gender
+
+#### Pricing
+
+**Price**: The one amount, in the Base Currency, that Staff set for a Piece. Every amount a Customer sees in another currency is derived from it. _Avoid_: Base price, list price
+
+**Cost**: What the shop paid to acquire a Piece. Recorded by Staff for the Margin Scheme; never shown to Customers. _Avoid_: Purchase price, buy price
+
+**Margin Scheme**: The VAT treatment the shop uses (German _Differenzbesteuerung_): VAT is owed only on the difference between a Piece's sale amount and its Cost, and is never shown separately to Customers. Every Price is final. _Avoid_: Margin tax, VAT-inclusive pricing
+
+**Price Reduction**: Staff lowering a Piece's Price. There are no discount codes or sales; a reduction is the only way a Piece gets cheaper. _Avoid_: Discount, sale, markdown, promo
+
+**Previous Price**: The struck-through price shown beside a reduced Piece: by law, its lowest Price in the 30 days before the reduction. _Avoid_: Was price, original price, RRP
+
+**Base Currency**: EUR: the currency every Price is set in and the shop accounts in.
+
+**Exchange Rate**: A fixed ratio from the Base Currency to another currency, maintained by Staff rather than pulled from a market feed. _Avoid_: FX rate, conversion
+
+**Converted Price**: A Price expressed in another currency through its Exchange Rate and rounded to a clean amount. It is fixed when a Checkout starts; the Customer pays exactly this amount. _Avoid_: Local price, display price
+
+**Drop**: A named batch of Pieces released together at an announced time, when all of them move from Scheduled to Available at once. Optional: Staff can also publish a single Piece straight from Draft to Available. _Avoid_: Release, launch, collection, Season
+
+**Drop Limit**: An optional cap, set per Drop, on how many of its Pieces one Customer may buy. Unset by default. _Avoid_: Purchase limit, quota
+
+**Drop Reminder**: An explicit opt-in by an email address, with or without an Account, to be emailed when one Drop is released. _Avoid_: Notification, subscription, alert, wishlist
+
+#### Piece states
+
+A Piece is always in exactly one of these states:
+
+**Draft**: Being prepared by Staff; Customers cannot see it.
+
+**Scheduled**: Part of a Drop that has not been released yet. Customers can see it, with its Price, but cannot buy it.
+
+**Available**: Listed and buyable.
+
+**Held**: Under a Checkout's Hold. Customers see it as reserved and cannot buy it.
+
+**Sold**: Bought through an Order. It stays visible as part of the shop's archive, without its price and without a way to buy it.
+
+**Retired**: Off sale for good without a current Order: sold elsewhere, damaged, lost, or returned in a state unfit to sell again. Like a Sold Piece, it stays visible without its price and without a way to buy it. _Avoid_: Withdrawn, archived, deleted
+
+### Buying
+
+**Cart**: The Pieces a Customer intends to buy. Putting a Piece in a Cart reserves nothing. _Avoid_: Basket, bag
+
+**Checkout**: One attempt by a Customer to pay for every Piece in their Cart. It holds all of those Pieces or none of them, and ends when the payment succeeds, the Customer abandons it or its Hold expires. A Customer has at most one active Checkout; starting another abandons the first. _Avoid_: Session, payment attempt
+
+**Hold**: A short, time-limited claim a Checkout places on all of its Pieces at once so that no one else can buy them. It ends when the payment succeeds or the time runs out, releasing every Piece together. _Avoid_: Lock, reservation
+
+**Order**: What a Checkout becomes once its payment succeeds: the record that a Customer bought particular Pieces, in which currency, for what amount per Piece, plus the Shipping Rate, and at which Exchange Rate. Later rate changes never alter it. _Avoid_: Purchase, sale, transaction
+
+**Cancellation Window**: The first hour after an Order is paid, during which the Customer may cancel it themselves for a full refund. Staff do not pack an Order inside it. _Avoid_: Grace period, cooling-off period
+
+An Order is always in exactly one of these states:
+
+**Paid**: Payment succeeded and the Cancellation Window is still open.
+
+**Confirmed**: The Cancellation Window has closed. The Order is locked: the Customer can no longer change or cancel it, and Staff may pack it.
+
+**Shipped**: Its Shipment has been sent and has a tracking number.
+
+**Delivered**: Its Shipment has reached the Customer.
+
+**Cancelled**: Stopped before shipping, by the Customer inside the Cancellation Window or by Staff, and fully refunded. Its Pieces become Available again, or Retired if they cannot be sold.
+
+**Withdrawal**: A Customer's statutory right to return Pieces from a Delivered Order within 14 days of delivery, and the record of one such return: which Pieces, when they came back and what was refunded. The shop discourages it: the Customer pays return postage and any loss in value is deducted. Each returned Piece becomes Available or Retired. _Avoid_: Return, refund, revocation
+
+### Shipping
+
+**Shipping Zone**: A group of destination countries that share one Shipping Rate, configured by Staff (for example Germany, EU, UK, rest of world). _Avoid_: Region, area
+
+**Shipping Rate**: The flat amount, in the Base Currency, charged once per Order for delivery to a Shipping Zone, regardless of how many Pieces it holds. Converted like a Price. _Avoid_: Postage, delivery fee
+
+**Shipment**: The parcel that carries an Order's Pieces to the Customer, with the carrier and tracking number Staff enter once it is sent. _Avoid_: Delivery, package, parcel
+
+Import duties and taxes outside the EU are paid by the Customer on arrival; the shop never collects them.

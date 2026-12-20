@@ -1,0 +1,43 @@
+/* Layout of Payload's own login and create-first-user screens; the fields style themselves */
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacer-2);
+  align-items: center;
+  text-align: center;
+
+  & h1 {
+    margin: 0;
+    font-size: var(--text-heading-large-font-size);
+    font-weight: var(--text-heading-large-font-weight);
+    line-height: var(--text-heading-large-line-height);
+  }
+
+  & p {
+    margin: 0;
+    color: var(--color-text-secondary);
+  }
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacer-5);
+  width: 100%;
+}
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacer-3);
+}
+
+.actions {
+  width: 100%;
+
+  & :global(.form-submit),
+  & :global(.btn) {
+    width: 100%;
+    justify-content: center;
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "tanstack-start-app",
+  // TanStack Start's server entry. The Cloudflare Vite plugin builds it into a Worker.
+  "main": "@tanstack/react-start/server-entry",
+  // 2026-11-17 or later turns on the new module registry, which defines `import.meta.url` and
+  // `import.meta.dirname` in the deployed Worker. Payload and the config use them.
+  "compatibility_date": "2026-12-20",
+  "compatibility_flags": [
+    "nodejs_compat",
+    // Allow fetching URLs in the app
+    "global_fetch_strictly_public",
+    // React's development build calls `console.createTask`, which workerd's native
+    // `node:console` throws on. This keeps `vp dev` working.
+    "disable_nodejs_console_module",
+  ],
+  "routes": [{ "pattern": "zeitless.com", "custom_domain": true }],
+  // `.dev.vars` overrides these in `vp dev`. Set BETTER_AUTH_SECRET with `wrangler secret put`.
+  "vars": {
+    "BETTER_AUTH_URL": "https://zeitless.com",
+  },
+  "d1_databases": [
+    {
+      "binding": "DATABASE",
+      "database_name": "zeitless-db",
+      // Without an id, `wrangler deploy` creates the database. To use an existing one, put its id
+      // here (`wrangler d1 list`).
+      "jurisdiction": "eu",
+      // Only applies when remote bindings are on, like `bun run deploy:database`
+      // (`PAYLOAD_CLOUDFLARE_REMOTE=true payload migrate`). `vp dev` and the CLI use a local D1.
+      "remote": true,
+      "database_id": "24901dc0-3498-436e-8109-944e593d83ba",
+    },
+  ],
+  "r2_buckets": [
+    {
+      "binding": "R2",
+      "bucket_name": "zeitless-r2",
+      "jurisdiction": "eu",
+      // Like D1, so files a migration uploads land in the deployed bucket
+      "remote": true,
+    },
+  ],
+}
