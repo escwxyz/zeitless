@@ -1,7 +1,10 @@
 import { DurableObject } from "cloudflare:workers";
 
 import { MINUTE_MS } from "@/lib/clock";
-import { getCommerce } from "@/modules/ecommerce/commerce/runtime.server";
+import {
+  commerceDependencies,
+  getCommerce,
+} from "@/modules/ecommerce/commerce/runtime.server";
 
 interface HoldRecord {
   checkoutId: string;
@@ -43,9 +46,16 @@ export class PieceHold extends DurableObject<Env> {
 
   /** The Hold ran out: its Checkout expires, which releases every Piece it holds. */
   override async alarm(): Promise<void> {
+    const { clock } = await commerceDependencies();
     const current = await this.ctx.storage.get<HoldRecord>(HOLD);
 
     if (current === undefined) {
+      return;
+    }
+
+    if (clock.now().getTime() < current.expiresAt) {
+      await this.ctx.storage.setAlarm(current.expiresAt);
+
       return;
     }
 
@@ -54,8 +64,16 @@ export class PieceHold extends DurableObject<Env> {
     try {
       await commerce.expireCheckout(current.checkoutId);
     } catch (error) {
-      // Keep trying while the Hold lasts, so a failed release can't keep the Piece from sale
-      await this.ctx.storage.setAlarm(Date.now() + RETRY_MS);
+      // Stripe or Checkout may have yielded long enough for a replacement Hold to start.
+      const latest = await this.ctx.storage.get<HoldRecord>(HOLD);
+
+      if (
+        latest?.checkoutId === current.checkoutId &&
+        latest.expiresAt === current.expiresAt
+      ) {
+        await this.ctx.storage.setAlarm(clock.now().getTime() + RETRY_MS);
+      }
+
       throw error;
     }
     // Only Checkout releases the Hold. Pending payments still need it after this alarm.
