@@ -1,0 +1,77 @@
+import type { ReactElement } from "react";
+import { render, toPlainText } from "react-email";
+
+import DropReminder from "@/emails/drop-reminder";
+import OrderCancelled from "@/emails/order-cancelled";
+import OrderConfirmation from "@/emails/order-confirmation";
+import OrderShipped from "@/emails/order-shipped";
+import VerifyEmail from "@/emails/verify-email";
+import WithdrawalRecorded from "@/emails/withdrawal-recorded";
+
+import type { EmailMessage, RenderedEmail } from "./email-message";
+
+interface ComposedEmail {
+  subject: string;
+  email: ReactElement;
+}
+
+/** Each email's subject and template. */
+function compose(message: EmailMessage): ComposedEmail {
+  switch (message.kind) {
+    case "order-confirmation": {
+      return {
+        subject: `Your order ${message.order.orderNumber}`,
+        email: <OrderConfirmation {...message} />,
+      };
+    }
+
+    case "order-cancelled": {
+      return {
+        subject: `Order ${message.order.orderNumber} is cancelled`,
+        email: <OrderCancelled {...message} />,
+      };
+    }
+
+    case "order-shipped": {
+      return {
+        subject: `Order ${message.orderNumber} has shipped`,
+        email: <OrderShipped {...message} />,
+      };
+    }
+
+    case "withdrawal-recorded": {
+      return {
+        subject: `Your return for order ${message.orderNumber}`,
+        email: <WithdrawalRecorded {...message} />,
+      };
+    }
+
+    case "verify-email": {
+      return {
+        subject: "Confirm your email address",
+        email: <VerifyEmail {...message} />,
+      };
+    }
+
+    case "drop-reminder": {
+      return {
+        subject: `${message.dropName} is live`,
+        email: <DropReminder {...message} />,
+      };
+    }
+
+    default: {
+      throw new Error("No template for this email");
+    }
+  }
+}
+
+/** An email as it is sent: HTML from its template, with a plain-text version of the same. */
+export async function renderEmail(
+  message: EmailMessage
+): Promise<RenderedEmail> {
+  const { subject, email } = compose(message);
+  const html = await render(email);
+
+  return { to: message.to, subject, html, text: toPlainText(html) };
+}
