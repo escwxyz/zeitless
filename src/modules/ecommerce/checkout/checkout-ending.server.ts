@@ -3,7 +3,6 @@ import type { BasePayload } from "payload";
 import { MINUTE_MS } from "@/lib/clock";
 import type { Clock } from "@/lib/clock";
 import { hashToken } from "@/lib/tokens";
-import { linePieces } from "@/modules/ecommerce/catalogue/pieces.server";
 import { asCommerce } from "@/modules/ecommerce/commerce/commerce.access";
 import type { StateMoves } from "@/modules/ecommerce/commerce/state-moves.d1";
 import type { PaymentPort } from "@/modules/ecommerce/payments/payment.port";
@@ -30,37 +29,45 @@ export async function releaseHolds(
 
 export interface CheckoutEndingDeps {
   payload: BasePayload;
-  holds: Pick<Holds, "release">;
+  releaseCheckout: (id: string) => Promise<boolean>;
   payments: Pick<PaymentPort, "expireSession">;
-  moves: Pick<StateMoves, "checkout" | "releaseCheckout">;
+  moves: Pick<StateMoves, "checkout">;
   clock: Clock;
 }
 
 const ENDED: readonly Checkout["state"][] = ["abandoned", "expired"];
 
-const isReleased = ({ releasedAt }: Checkout) =>
+export const isReleased = ({ releasedAt }: Checkout) =>
   releasedAt !== null && releasedAt !== undefined && releasedAt !== "";
+
+async function sweep(
+  checkouts: Checkout[],
+  attempt: (id: string) => Promise<boolean>,
+  action: "expire" | "release"
+) {
+  const results = await Promise.all(
+    checkouts.map(async ({ id }) => {
+      try {
+        return await attempt(id);
+      } catch {
+        console.error("Could not", action, "Checkout", id);
+
+        return false;
+      }
+    })
+  );
+
+  return results.filter(Boolean).length;
+}
 
 /** How a Checkout ends: abandoned, expired, failed or completed. Each one releases its Holds. */
 export function createCheckoutEnding({
   payload,
-  holds,
+  releaseCheckout,
   payments,
   moves,
   clock,
 }: CheckoutEndingDeps) {
-  /**
-   * Releases an ended Checkout's Holds and moves its Pieces on. Safe to repeat after a failure:
-   * releasing a Hold only ends this Checkout's own, and the Pieces move in the same transaction
-   * that records the release, so they move once. Returns whether this call released it.
-   */
-  async function release(checkout: Checkout, to: "available" | "sold") {
-    const pieceIds = linePieces(checkout.lines);
-    await releaseHolds(holds, pieceIds, checkout.id);
-
-    return await moves.releaseCheckout(checkout.id, pieceIds, to);
-  }
-
   /** Ends an active Checkout, or finishes the release of one that already ended. */
   async function endAndRelease(
     checkout: Checkout,
@@ -75,7 +82,7 @@ export function createCheckoutEnding({
       return false;
     }
 
-    return await release(checkout, "available");
+    return await releaseCheckout(checkout.id);
   }
 
   // A verified failure is terminal even for a completed, unpaid Stripe session.
@@ -178,39 +185,10 @@ export function createCheckoutEnding({
       ...asCommerce,
     });
 
-    // One failing release mustn't hold up the others; it is retried on the next run
-    const results = await Promise.allSettled(
-      docs.map(
-        async (checkout) =>
-          await release(
-            checkout,
-            checkout.state === "completed" ? "sold" : "available"
-          )
-      )
-    );
-
-    for (const [index, result] of results.entries()) {
-      if (result.status === "rejected") {
-        console.error(
-          "Could not release Checkout",
-          docs[index]?.id,
-          result.reason instanceof Error ? result.reason.name : "unknown"
-        );
-      }
-    }
-
-    return results.filter(
-      (result) => result.status === "fulfilled" && result.value
-    ).length;
+    return await sweep(docs, releaseCheckout, "release");
   }
 
-  /**
-   * Expires Checkouts whose Hold alarm should have fired, and finishes releases that were
-   * interrupted after a Checkout ended.
-   */
-  async function sweepCheckouts(now: Date) {
-    const before = new Date(now.getTime() - SWEEP_AFTER_MS).toISOString();
-
+  async function expireOverdue(before: string) {
     const checkouts = await payload.find({
       collection: "checkouts",
       where: {
@@ -224,14 +202,18 @@ export function createCheckoutEnding({
       ...asCommerce,
     });
 
-    const expired = await Promise.all(
-      checkouts.docs.map(async ({ id }) => await expireCheckout(id))
-    );
+    return await sweep(checkouts.docs, expireCheckout, "expire");
+  }
 
-    return {
-      expired: expired.filter(Boolean).length,
-      releasesResumed: await resumeReleases(before),
-    };
+  async function sweepCheckouts(now: Date) {
+    const before = new Date(now.getTime() - SWEEP_AFTER_MS).toISOString();
+
+    const [expired, releasesResumed] = await Promise.all([
+      expireOverdue(before),
+      resumeReleases(before),
+    ]);
+
+    return { expired, releasesResumed };
   }
 
   async function complete(checkout: Checkout) {
@@ -244,7 +226,7 @@ export function createCheckoutEnding({
     }
 
     if (!isReleased(checkout)) {
-      await release(checkout, "sold");
+      await releaseCheckout(checkout.id);
     }
 
     return true;

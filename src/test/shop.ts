@@ -142,7 +142,13 @@ export interface Shop {
   /** Every email the shop put on the Queue. */
   emails: EmailMessage[];
   /** Storage failures to inject, each while its flag is set. */
-  faults: { releaseHolds: boolean; releasePieces: boolean };
+  faults: {
+    releaseHolds: boolean;
+    releasePieces: boolean;
+    registerRelease: boolean;
+    afterRelease: boolean;
+  };
+  blockedHolds: Set<string>;
 }
 
 /**
@@ -154,17 +160,32 @@ export async function openShop(): Promise<Shop> {
   const stripe = fakePayments();
   const emails: EmailMessage[] = [];
   const queue = queueNotifications(env.EMAILS);
-  const faults = { releaseHolds: false, releasePieces: false };
+
+  const faults = {
+    releaseHolds: false,
+    releasePieces: false,
+    registerRelease: false,
+    afterRelease: false,
+  };
+
+  const blockedHolds = new Set<string>();
   const moves = d1StateMoves(env.DATABASE, () => clock.now());
 
   overrideCommerceDeps((defaults) => ({
     ...defaults,
     clock,
     payments: stripe.port,
+    async releaseCheckout(id) {
+      if (faults.registerRelease) {
+        throw new Error("Release registration failed");
+      }
+
+      return await defaults.releaseCheckout(id);
+    },
     holds: {
       ...defaults.holds,
       async release(pieceId, checkoutId) {
-        if (faults.releaseHolds) {
+        if (faults.releaseHolds || blockedHolds.has(pieceId)) {
           throw new Error("Hold release failed");
         }
 
@@ -178,7 +199,13 @@ export async function openShop(): Promise<Shop> {
           throw new Error("D1 write failed");
         }
 
-        return await moves.releaseCheckout(id, pieceIds, to);
+        const released = await moves.releaseCheckout(id, pieceIds, to);
+
+        if (faults.afterRelease) {
+          throw new Error("D1 response interrupted");
+        }
+
+        return released;
       },
     },
     notifications: {
@@ -196,6 +223,7 @@ export async function openShop(): Promise<Shop> {
     stripe,
     emails,
     faults,
+    blockedHolds,
   };
 }
 

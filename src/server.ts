@@ -7,7 +7,12 @@ import { workerHandlers } from "@/worker";
 import type { WorkerHandler } from "@/worker";
 
 // Wrangler binds each Durable Object by its class name, so this module must export it.
-export { CustomerCheckouts, PaymentSettlement, PieceHold } from "@/worker/dos";
+export {
+  CheckoutRelease,
+  CustomerCheckouts,
+  PaymentSettlement,
+  PieceHold,
+} from "@/worker/dos";
 
 const app = createServerEntry({
   fetch: async (request, opts) => await handler.fetch(request, opts),

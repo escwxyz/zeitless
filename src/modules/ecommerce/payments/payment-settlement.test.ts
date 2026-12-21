@@ -90,6 +90,37 @@ describe("Payment settlement", () => {
     await expectSettled(sale);
   });
 
+  it("marks paid Pieces Sold by release alarm and leaves Order creation to settlement", async () => {
+    const sale = await payment();
+    const { checkoutId } = sale.event;
+    shop.faults.releasePieces = true;
+
+    try {
+      await expect(shop.commerce.recordPayment(sale.event)).rejects.toThrow(
+        "Payment settlement interrupted"
+      );
+    } finally {
+      shop.faults.releasePieces = false;
+    }
+
+    await expect(pieceState(shop.payload, sale.piece.id)).resolves.toBe("held");
+    await expect(
+      runDurableObjectAlarm(env.CHECKOUT_RELEASES.getByName(checkoutId))
+    ).resolves.toBeTruthy();
+    await expect(pieceState(shop.payload, sale.piece.id)).resolves.toBe("sold");
+    await expect(ordersFor(shop.payload, sale.who.email)).resolves.toHaveLength(
+      0
+    );
+
+    await runDurableObjectAlarm(env.PAYMENT_SETTLEMENTS.getByName(checkoutId));
+
+    await expect(shop.commerce.recordPayment(sale.event)).resolves.toBe(
+      "duplicate"
+    );
+
+    await expectSettled(sale);
+  });
+
   it("retries a failed confirmation from the alarm without another webhook", async () => {
     const sale = await payment();
     const { notifications } = await commerceDependencies();
