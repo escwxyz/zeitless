@@ -38,6 +38,15 @@ async function productionDeps(): Promise<CommerceDeps> {
       pieces: env.PIECE_HOLDS,
       customers: env.CUSTOMER_CHECKOUTS,
     }),
+    async releaseCheckout(id) {
+      const result = await env.CHECKOUT_RELEASES.getByName(id).release();
+
+      if (result === "interrupted" || result === "blocked") {
+        throw new Error("Checkout release interrupted");
+      }
+
+      return result === "released";
+    },
     async settlePayment(event) {
       const settlements = env.PAYMENT_SETTLEMENTS;
 

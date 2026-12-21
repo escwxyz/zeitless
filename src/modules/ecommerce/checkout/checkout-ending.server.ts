@@ -3,7 +3,6 @@ import type { BasePayload } from "payload";
 import { MINUTE_MS } from "@/lib/clock";
 import type { Clock } from "@/lib/clock";
 import { hashToken } from "@/lib/tokens";
-import { linePieces } from "@/modules/ecommerce/catalogue/pieces.server";
 import { asCommerce } from "@/modules/ecommerce/commerce/commerce.access";
 import type { StateMoves } from "@/modules/ecommerce/commerce/state-moves.d1";
 import type { PaymentPort } from "@/modules/ecommerce/payments/payment.port";
@@ -30,33 +29,71 @@ export async function releaseHolds(
 
 export interface CheckoutEndingDeps {
   payload: BasePayload;
-  holds: Pick<Holds, "release">;
+  releaseCheckout: (id: string) => Promise<boolean>;
   payments: Pick<PaymentPort, "expireSession">;
-  moves: Pick<StateMoves, "checkout" | "eachPiece">;
+  moves: Pick<StateMoves, "checkout">;
   clock: Clock;
+}
+
+const ENDED_WITHOUT_PAYMENT: readonly Checkout["state"][] = [
+  "abandoned",
+  "expired",
+];
+
+export const isReleased = ({ releasedAt }: Checkout) =>
+  releasedAt !== null && releasedAt !== undefined && releasedAt !== "";
+
+async function sweep(
+  checkouts: Checkout[],
+  attempt: (id: string) => Promise<boolean>,
+  action: "expire" | "release"
+) {
+  const results = await Promise.all(
+    checkouts.map(async ({ id }) => {
+      try {
+        return await attempt(id);
+      } catch {
+        console.error("Could not", action, "Checkout", id);
+
+        return false;
+      }
+    })
+  );
+
+  return results.filter(Boolean).length;
 }
 
 /** How a Checkout ends: abandoned, expired, failed or completed. Each one releases its Holds. */
 export function createCheckoutEnding({
   payload,
-  holds,
+  releaseCheckout,
   payments,
   moves,
   clock,
 }: CheckoutEndingDeps) {
-  async function releaseCheckout(
+  /** Ends an active Checkout, or finishes the release of one that already ended. */
+  async function endAndRelease(
     checkout: Checkout,
     to: "abandoned" | "expired"
   ) {
-    if (!(await moves.checkout(checkout.id, ["active"], to))) {
+    if (checkout.state === "active") {
+      // Whoever won a race to end or complete it releases it, or the sweep does
+      if (!(await moves.checkout(checkout.id, ["active"], to))) {
+        return false;
+      }
+    } else if (
+      !ENDED_WITHOUT_PAYMENT.includes(checkout.state) ||
+      isReleased(checkout)
+    ) {
       return false;
     }
 
-    const pieceIds = linePieces(checkout.lines);
-    await releaseHolds(holds, pieceIds, checkout.id);
-    await moves.eachPiece(pieceIds, "held", "available");
+    // Ownership disputes prevent release, but Stripe must still close at the deadline.
+    if (checkout.releaseBlocked === true) {
+      return false;
+    }
 
-    return true;
+    return await releaseCheckout(checkout.id);
   }
 
   // A verified failure is terminal even for a completed, unpaid Stripe session.
@@ -67,14 +104,19 @@ export function createCheckoutEnding({
       return false;
     }
 
-    return await releaseCheckout(checkout, "expired");
+    return await endAndRelease(checkout, "expired");
   }
 
   async function endCheckout(id: string, to: "abandoned" | "expired") {
     const checkout = await findCheckout(payload, id);
 
-    if (checkout?.state !== "active") {
+    if (checkout === null) {
       return false;
+    }
+
+    // Ended before, but its release was interrupted: Stripe has already been asked
+    if (checkout.state !== "active") {
+      return await endAndRelease(checkout, to);
     }
 
     const sessionId = checkout.stripeSessionId;
@@ -110,7 +152,7 @@ export function createCheckoutEnding({
       }
     }
 
-    return await releaseCheckout(checkout, to);
+    return await endAndRelease(checkout, to);
   }
 
   /**
@@ -137,17 +179,17 @@ export function createCheckoutEnding({
     return await endCheckout(checkoutId, "expired");
   }
 
-  async function sweepCheckouts(now: Date) {
-    const checkouts = await payload.find({
+  /** Finishes releasing Checkouts that ended or completed without it. */
+  async function resumeReleases(before: string) {
+    const { docs } = await payload.find({
       collection: "checkouts",
       where: {
         and: [
-          { state: { equals: "active" } },
-          {
-            holdExpiresAt: {
-              less_than: new Date(now.getTime() - SWEEP_AFTER_MS).toISOString(),
-            },
-          },
+          { releaseBlocked: { equals: false } },
+          { state: { in: [...ENDED_WITHOUT_PAYMENT, "completed"] } },
+          { releasedAt: { exists: false } },
+          // Not while the request that ended it may still be releasing it
+          { updatedAt: { less_than: before } },
         ],
       },
       depth: 0,
@@ -155,11 +197,35 @@ export function createCheckoutEnding({
       ...asCommerce,
     });
 
-    const results = await Promise.all(
-      checkouts.docs.map(async ({ id }) => await expireCheckout(id))
-    );
+    return await sweep(docs, releaseCheckout, "release");
+  }
 
-    return results.filter(Boolean).length;
+  async function expireOverdue(before: string) {
+    const checkouts = await payload.find({
+      collection: "checkouts",
+      where: {
+        and: [
+          { state: { equals: "active" } },
+          { holdExpiresAt: { less_than: before } },
+        ],
+      },
+      depth: 0,
+      pagination: false,
+      ...asCommerce,
+    });
+
+    return await sweep(checkouts.docs, expireCheckout, "expire");
+  }
+
+  async function sweepCheckouts(now: Date) {
+    const before = new Date(now.getTime() - SWEEP_AFTER_MS).toISOString();
+
+    const [expired, releasesResumed] = await Promise.all([
+      expireOverdue(before),
+      resumeReleases(before),
+    ]);
+
+    return { expired, releasesResumed };
   }
 
   async function complete(checkout: Checkout) {
@@ -171,9 +237,9 @@ export function createCheckoutEnding({
       return false;
     }
 
-    const pieceIds = linePieces(checkout.lines);
-    await releaseHolds(holds, pieceIds, checkout.id);
-    await moves.eachPiece(pieceIds, "held", "sold");
+    if (!isReleased(checkout)) {
+      await releaseCheckout(checkout.id);
+    }
 
     return true;
   }

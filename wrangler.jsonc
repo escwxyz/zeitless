@@ -29,12 +29,14 @@
     "bindings": [
       { "name": "PIECE_HOLDS", "class_name": "PieceHold" },
       { "name": "CUSTOMER_CHECKOUTS", "class_name": "CustomerCheckouts" },
+      { "name": "CHECKOUT_RELEASES", "class_name": "CheckoutRelease" },
       { "name": "PAYMENT_SETTLEMENTS", "class_name": "PaymentSettlement" },
     ],
   },
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["PieceHold", "CustomerCheckouts"] },
     { "tag": "v2", "new_sqlite_classes": ["PaymentSettlement"] },
+    { "tag": "v3", "new_sqlite_classes": ["CheckoutRelease"] },
   ],
   // Emails are sent from a Queue, so a slow provider never blocks Checkout or a webhook
   "queues": {

@@ -21,6 +21,7 @@ import type { StateMoves } from "./state-moves.d1";
 export interface CommerceDeps {
   payload: BasePayload;
   holds: Holds;
+  releaseCheckout: (id: string) => Promise<boolean>;
   drops: DropStorage;
   dropReminders: DropReminderStorage;
   payments: PaymentPort;

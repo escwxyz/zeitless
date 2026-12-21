@@ -31,7 +31,7 @@ export interface CheckoutStartDeps {
   payload: BasePayload;
   holds: Pick<Holds, "place" | "release">;
   payments: Pick<PaymentPort, "createSession">;
-  moves: Pick<StateMoves, "pieces" | "eachPiece">;
+  moves: Pick<StateMoves, "holdPieces" | "discardHolds">;
   clock: Clock;
   /** The storefront's origin, for Stripe's return URLs. */
   shopUrl: string;
@@ -150,7 +150,7 @@ export function createCheckoutStart({
 
     if (
       refused.length > 0 ||
-      !(await moves.pieces(pieceIds, "available", "held"))
+      !(await moves.holdPieces(pieceIds, checkout.id))
     ) {
       await releaseHolds(holds, pieceIds, checkout.id);
       await discard();
@@ -192,7 +192,7 @@ export function createCheckoutStart({
       });
     } catch (error) {
       await releaseHolds(holds, pieceIds, checkout.id);
-      await moves.eachPiece(pieceIds, "held", "available");
+      await moves.discardHolds(checkout.id);
       await discard();
       throw error;
     }
