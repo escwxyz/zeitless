@@ -1,5 +1,7 @@
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 
+import { asVisitor } from "@/lib/visitor.access";
+import { createCatalogue } from "@/modules/ecommerce/catalogue/catalogue.server";
 import { DAY, MINUTE, openShop, seedPiece, seedSettings } from "@/test/shop";
 import type { Shop } from "@/test/shop";
 
@@ -21,6 +23,43 @@ describe("the Previous Price", () => {
   beforeAll(async () => {
     shop = await openShop();
     await seedSettings(shop.payload);
+  });
+
+  it("shows a converted Previous Price across the shop without exposing history", async () => {
+    const piece = await seedPiece(shop.payload, { price: 12_000 });
+
+    const catalogue = createCatalogue(shop.payload, {
+      currency: "USD",
+      currencies: ["USD"],
+      rate: 1.08,
+    });
+
+    await shop.commerce.reducePrice(piece.id, 8500);
+
+    const visitor = await shop.payload.findByID({
+      collection: "pieces",
+      id: piece.id,
+      depth: 0,
+      ...asVisitor,
+    });
+
+    expect(visitor.priceHistory ?? []).toHaveLength(0);
+
+    const page = await catalogue.browse({});
+    const detail = await catalogue.piece(piece.slug);
+    const cart = await catalogue.cart([piece.id]);
+
+    for (const view of [
+      page.pieces.find(({ id }) => id === piece.id),
+      detail.piece,
+      cart.pieces[0],
+    ]) {
+      expect(view).toMatchObject({
+        price: { currency: "USD", amount: 9200 },
+        previousPrice: { currency: "USD", amount: 13_000 },
+      });
+      expect(view).not.toHaveProperty("priceHistory");
+    }
   });
 
   it.each([
