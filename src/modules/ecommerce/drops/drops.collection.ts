@@ -1,47 +1,10 @@
-import type {
-  Access,
-  CollectionBeforeChangeHook,
-  CollectionConfig,
-} from "payload";
-import { ValidationError } from "payload";
+import type { CollectionConfig } from "payload";
 
-import { writtenByCommerce } from "@/commerce/fields";
-import { anyone, isStaff } from "@/lib/auth/access";
-import { hasRole, STAFF_ROLES } from "@/lib/auth/roles";
-import type { Drop } from "@/payload-types";
+import { writtenByCommerce } from "@/modules/ecommerce/commerce/commerce.field";
+import { anyone, isStaff } from "@/modules/system/auth/auth.access";
 
-// A Drop keeps the record of when its Pieces were released, so only unreleased ones go
-const deleteUnreleased: Access = ({ req }) =>
-  hasRole(req.user, ...STAFF_ROLES) ? { releasedAt: { exists: false } } : false;
-
-const keepReleaseTime: CollectionBeforeChangeHook<Drop> = ({
-  data,
-  originalDoc,
-  req,
-}) => {
-  const releasedAt = originalDoc?.releasedAt;
-
-  const moved =
-    data.releaseAt !== undefined &&
-    originalDoc !== undefined &&
-    new Date(data.releaseAt).getTime() !==
-      new Date(originalDoc.releaseAt).getTime();
-
-  if (releasedAt !== null && releasedAt !== undefined && moved) {
-    throw new ValidationError({
-      collection: "drops",
-      errors: [
-        {
-          path: "releaseAt",
-          message: "A released Drop's release time can't change.",
-        },
-      ],
-      req,
-    });
-  }
-
-  return data;
-};
+import { deleteUnreleased } from "./drops.access";
+import { keepReleaseTime } from "./drops.hook";
 
 // A named batch of Pieces released together at an announced time. The commerce module releases
 // it and sets `releasedAt`; after that its release time no longer changes.
