@@ -1,6 +1,6 @@
 import type { FieldAccess, NumberField } from "payload";
 
-import { BASE_CURRENCY } from "./currencies";
+import { BASE_CURRENCY } from "@/modules/ecommerce/pricing/currencies";
 
 const never: FieldAccess = () => false;
 
