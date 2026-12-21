@@ -250,6 +250,18 @@ export const Orders: CollectionConfig = {
           ],
         },
         { name: "reason", type: "textarea" },
+        {
+          // Staff's choice when cancelling, kept so a retried cancellation sends each Piece
+          // where they decided. A Piece left out goes back to Available.
+          name: "retiredPieces",
+          type: "relationship",
+          relationTo: "pieces",
+          hasMany: true,
+        },
+        // A cancellation finishes in steps that can each fail: the refund, then the Pieces and
+        // the email. These record how far it got, so a retry or the scheduled work completes it.
+        { name: "refundedAt", type: "date" },
+        { name: "completedAt", type: "date" },
       ],
     },
     {

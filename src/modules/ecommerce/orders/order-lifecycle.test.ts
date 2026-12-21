@@ -39,6 +39,27 @@ async function deliveredOrder(pieces: string[]) {
   return await shop.commerce.markDelivered(order.id);
 }
 
+/** Starts a cancellation that Stripe's refund interrupts: the Order is already Cancelled. */
+async function interruptedCancellation(
+  orderId: string,
+  by: Parameters<Shop["commerce"]["cancelOrder"]>[1]
+) {
+  shop.stripe.failRefund = true;
+
+  try {
+    await expect(shop.commerce.cancelOrder(orderId, by)).rejects.toThrow(
+      /refund failed/u
+    );
+  } finally {
+    shop.stripe.failRefund = false;
+  }
+}
+
+const cancellationEmails = (to: string) =>
+  shop.emails.filter(
+    (email) => email.kind === "order-cancelled" && email.to === to
+  );
+
 describe("Orders", () => {
   beforeAll(async () => {
     shop = await openShop();
@@ -114,6 +135,120 @@ describe("Orders", () => {
       await expect(
         pieceStates(shop.payload, [fine.id, damaged.id])
       ).resolves.toStrictEqual(["available", "retired"]);
+    });
+  });
+
+  describe("a cancellation whose refund fails", () => {
+    it("leaves the Order Cancelled with the Customer charged and its Pieces Sold", async () => {
+      const who = customer();
+      const piece = await seedPiece(shop.payload);
+      const order = await paidOrder(shop, who, [piece.id]);
+
+      await interruptedCancellation(order.id, { by: "customer" });
+
+      await expect(orderState(order.id)).resolves.toBe("cancelled");
+      await expect(pieceState(shop.payload, piece.id)).resolves.toBe("sold");
+      expect(cancellationEmails(who.email)).toHaveLength(0);
+
+      // Finished here so later scheduled runs count only their own
+      await shop.commerce.cancelOrder(order.id, { by: "customer" });
+    });
+
+    it("finishes when the Customer retries, even after the Window closes", async () => {
+      const who = customer();
+      const piece = await seedPiece(shop.payload);
+      const order = await paidOrder(shop, who, [piece.id]);
+
+      await interruptedCancellation(order.id, { by: "customer" });
+      shop.clock.advance(61 * MINUTE);
+
+      const cancelled = await shop.commerce.cancelOrder(order.id, {
+        by: "customer",
+      });
+
+      expect(cancelled.cancellation).toMatchObject({
+        cancelledBy: "customer",
+        completedAt: shop.clock.now().toISOString(),
+      });
+      expect(
+        shop.stripe.refunds.filter(
+          ({ idempotencyKey }) => idempotencyKey === `cancel-${order.id}`
+        )
+      ).toHaveLength(1);
+      await expect(pieceState(shop.payload, piece.id)).resolves.toBe(
+        "available"
+      );
+      expect(cancellationEmails(who.email)).toHaveLength(1);
+    });
+
+    it("is finished by the scheduled work, keeping Staff's choice for each Piece", async () => {
+      const who = customer();
+
+      const [fine, damaged] = [
+        await seedPiece(shop.payload),
+        await seedPiece(shop.payload),
+      ];
+
+      const order = await paidOrder(shop, who, [fine.id, damaged.id]);
+
+      await interruptedCancellation(order.id, {
+        by: "staff",
+        reason: "Found a tear while packing",
+        outcomes: { [damaged.id]: "retired" },
+      });
+
+      // Not while the request that started it may still be finishing
+      const early = await shop.commerce.runScheduledWork();
+
+      expect(early.cancellationsResumed).toBe(0);
+
+      shop.clock.advance(3 * MINUTE);
+      const first = await shop.commerce.runScheduledWork();
+      const second = await shop.commerce.runScheduledWork();
+
+      expect(first.cancellationsResumed).toBe(1);
+      expect(second.cancellationsResumed).toBe(0);
+      await expect(
+        pieceStates(shop.payload, [fine.id, damaged.id])
+      ).resolves.toStrictEqual(["available", "retired"]);
+      expect(cancellationEmails(who.email)).toHaveLength(1);
+    });
+
+    it("refuses a second cancellation once one is complete", async () => {
+      const who = customer();
+      const piece = await seedPiece(shop.payload);
+      const order = await paidOrder(shop, who, [piece.id]);
+
+      await shop.commerce.cancelOrder(order.id, { by: "customer" });
+
+      await expect(
+        shop.commerce.cancelOrder(order.id, { by: "staff" })
+      ).rejects.toThrow(/can no longer be cancelled/u);
+      expect(cancellationEmails(who.email)).toHaveLength(1);
+    });
+
+    it("never puts back on sale a Piece another Order has bought since", async () => {
+      const piece = await seedPiece(shop.payload);
+      const first = await paidOrder(shop, customer(), [piece.id]);
+
+      await shop.commerce.cancelOrder(first.id, { by: "customer" });
+
+      // As if it stopped after releasing the Piece, before recording that it had finished
+      await shop.payload.update({
+        collection: "orders",
+        id: first.id,
+        data: { cancellation: { completedAt: null } },
+        overrideAccess: true,
+      });
+
+      const second = await paidOrder(shop, customer(), [piece.id]);
+      shop.clock.advance(3 * MINUTE);
+      await shop.commerce.runScheduledWork();
+
+      await expect(pieceState(shop.payload, piece.id)).resolves.toBe("sold");
+
+      // Leaves no Paid Order behind for the scheduled-work counts below
+      await shop.commerce.cancelOrder(second.id, { by: "staff" });
     });
   });
 

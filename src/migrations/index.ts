@@ -1,15 +1,21 @@
-import * as migration_20261220_205507_init from "./20261220_205507_init";
-import * as migration_20261220_221723_drop_reminder_claim from "./20261220_221723_drop_reminder_claim";
+import * as migration_20261220_205507_init from './20261220_205507_init';
+import * as migration_20261220_221723_drop_reminder_claim from './20261220_221723_drop_reminder_claim';
+import * as migration_20261221_183843_cancellation_progress from './20261221_183843_cancellation_progress';
 
 export const migrations = [
   {
     up: migration_20261220_205507_init.up,
     down: migration_20261220_205507_init.down,
-    name: "20261220_205507_init",
+    name: '20261220_205507_init',
   },
   {
     up: migration_20261220_221723_drop_reminder_claim.up,
     down: migration_20261220_221723_drop_reminder_claim.down,
-    name: "20261220_221723_drop_reminder_claim",
+    name: '20261220_221723_drop_reminder_claim',
+  },
+  {
+    up: migration_20261221_183843_cancellation_progress.up,
+    down: migration_20261221_183843_cancellation_progress.down,
+    name: '20261221_183843_cancellation_progress'
   },
 ];

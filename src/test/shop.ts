@@ -99,6 +99,10 @@ export function fakePayments() {
     refund: async (input) => {
       await scheduler.wait(0);
 
+      if (fake.failRefund) {
+        throw new Error("Stripe refund failed");
+      }
+
       // Stripe ignores a request repeated with the same idempotency key
       if (
         !refunds.some(
@@ -124,6 +128,7 @@ export function fakePayments() {
     refunds,
     paid,
     failExpiration: false,
+    failRefund: false,
   };
 
   return fake;

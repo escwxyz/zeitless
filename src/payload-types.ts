@@ -851,6 +851,9 @@ export interface Order {
     cancelledAt?: string | null;
     cancelledBy?: ('customer' | 'staff') | null;
     reason?: string | null;
+    retiredPieces?: (string | Piece)[] | null;
+    refundedAt?: string | null;
+    completedAt?: string | null;
   };
   stripe?: {
     checkoutSessionId?: string | null;
@@ -1994,6 +1997,9 @@ export interface OrdersSelect<T extends boolean = true> {
         cancelledAt?: T;
         cancelledBy?: T;
         reason?: T;
+        retiredPieces?: T;
+        refundedAt?: T;
+        completedAt?: T;
       };
   stripe?:
     | T
