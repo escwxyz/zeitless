@@ -121,6 +121,41 @@ describe("Payment settlement", () => {
     await expectSettled(sale);
   });
 
+  it("keeps a blocked sale pending until its ownership is reconciled", async () => {
+    const sale = await payment();
+    const { checkoutId } = sale.event;
+    await shop.payload.update({
+      collection: "checkouts",
+      id: checkoutId,
+      data: { state: "completed", releaseBlocked: true },
+      overrideAccess: true,
+    });
+
+    await expect(shop.commerce.recordPayment(sale.event)).rejects.toThrow(
+      "Payment settlement interrupted"
+    );
+    await expect(ordersFor(shop.payload, sale.who.email)).resolves.toHaveLength(
+      0
+    );
+    await expect(
+      runDurableObjectAlarm(env.CHECKOUT_RELEASES.getByName(checkoutId))
+    ).resolves.toBeFalsy();
+    await expect(pieceState(shop.payload, sale.piece.id)).resolves.toBe("held");
+
+    await shop.payload.update({
+      collection: "checkouts",
+      id: checkoutId,
+      data: { releaseBlocked: false },
+      overrideAccess: true,
+    });
+
+    await expect(
+      runDurableObjectAlarm(env.PAYMENT_SETTLEMENTS.getByName(checkoutId))
+    ).resolves.toBeTruthy();
+
+    await expectSettled(sale);
+  });
+
   it("retries a failed confirmation from the alarm without another webhook", async () => {
     const sale = await payment();
     const { notifications } = await commerceDependencies();

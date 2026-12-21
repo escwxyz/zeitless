@@ -654,6 +654,13 @@ describe("Checkout", () => {
         runDurableObjectAlarm(env.CHECKOUT_RELEASES.getByName(checkoutId))
       ).resolves.toBeTruthy();
 
+      await expect(
+        runInDurableObject(
+          pieceHold(piece.id),
+          async (_, state) => await state.storage.getAlarm()
+        )
+      ).resolves.toBe(Date.parse("2027-03-01T10:40:00.000Z"));
+
       shop.clock.advance(29 * MINUTE);
 
       await expect(checkoutState(next.checkoutId)).resolves.toBe("active");
@@ -661,10 +668,45 @@ describe("Checkout", () => {
 
       shop.clock.advance(MINUTE);
 
-      await expect(
-        runDurableObjectAlarm(pieceHold(piece.id))
-      ).resolves.toBeTruthy();
+      await runDurableObjectAlarm(pieceHold(piece.id));
+
       await expect(checkoutState(next.checkoutId)).resolves.toBe("expired");
+    });
+
+    it("stops automatic retries without touching Holds flagged for reconciliation", async () => {
+      const piece = await seedPiece(shop.payload);
+
+      const { checkoutId } = await startedCheckout(shop, customer(), [
+        piece.id,
+      ]);
+
+      await interrupted("releaseHolds", async () => {
+        await shop.commerce.abandonCheckout(checkoutId);
+      });
+      await shop.payload.update({
+        collection: "checkouts",
+        id: checkoutId,
+        data: { releaseBlocked: true },
+        overrideAccess: true,
+      });
+      const release = env.CHECKOUT_RELEASES.getByName(checkoutId);
+
+      await expect(runDurableObjectAlarm(release)).resolves.toBeTruthy();
+      await expect(
+        shop.commerce.abandonCheckout(checkoutId)
+      ).resolves.toBeFalsy();
+
+      shop.clock.advance(3 * MINUTE);
+      await shop.commerce.runScheduledWork();
+
+      await expect(runDurableObjectAlarm(release)).resolves.toBeFalsy();
+      await expect(pieceState(shop.payload, piece.id)).resolves.toBe("held");
+      await expect(
+        runInDurableObject(
+          pieceHold(piece.id),
+          async (_, state) => await state.storage.getAlarm()
+        )
+      ).resolves.toBe(Date.parse("2027-03-01T10:30:00.000Z"));
     });
 
     it("is finished by its Hold alarm firing again", async () => {

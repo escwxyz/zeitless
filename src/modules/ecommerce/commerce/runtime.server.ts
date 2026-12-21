@@ -41,7 +41,7 @@ async function productionDeps(): Promise<CommerceDeps> {
     async releaseCheckout(id) {
       const released = await env.CHECKOUT_RELEASES.getByName(id).release();
 
-      if (released === null) {
+      if (released === null || released === "blocked") {
         throw new Error("Checkout release interrupted");
       }
 

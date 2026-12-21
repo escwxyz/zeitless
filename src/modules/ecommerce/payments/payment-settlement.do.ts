@@ -133,6 +133,15 @@ export class PaymentSettlement extends DurableObject<Env> {
 
     const checkout = createCheckoutEnding(deps);
     const current = await findCheckout(payload, event.checkoutId);
+
+    // Retain the verified event until the disputed Holds are reconciled.
+    if (
+      current?.releaseBlocked === true &&
+      current.stripeSessionId === event.sessionId
+    ) {
+      throw new Error("Checkout requires ownership reconciliation");
+    }
+
     let outcome: PaymentOutcome;
 
     if (event.type === "failed") {

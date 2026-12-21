@@ -14,9 +14,15 @@ interface Pending {
 
 const PENDING = "pending";
 
-async function finish(id: string) {
+type ReleaseResult = boolean | "blocked" | null;
+
+async function finish(id: string): Promise<ReleaseResult> {
   const { payload, holds, moves } = await commerceDependencies();
   const checkout = await findCheckout(payload, id);
+
+  if (checkout?.releaseBlocked === true) {
+    return "blocked";
+  }
 
   if (!checkout || checkout.state === "active") {
     throw new Error("Checkout has not ended");
@@ -29,28 +35,19 @@ async function finish(id: string) {
   const pieceIds = linePieces(checkout.lines);
   await releaseHolds(holds, pieceIds, id);
 
-  const released = await moves.releaseCheckout(
+  // D1 returns false only when it verifies a prior commit.
+  return await moves.releaseCheckout(
     id,
     pieceIds,
     checkout.state === "completed" ? "sold" : "available"
   );
-
-  if (!released) {
-    const current = await findCheckout(payload, id);
-
-    if (!current || !isReleased(current)) {
-      throw new Error("Checkout release was not recorded");
-    }
-  }
-
-  return released;
 }
 
 /** One writer per Checkout. The alarm survives the last Piece Hold. */
 export class CheckoutRelease extends DurableObject<Env> {
-  private tail: Promise<boolean | null> = Promise.resolve(false);
+  private tail: Promise<ReleaseResult> = Promise.resolve(false);
 
-  async release(): Promise<boolean | null> {
+  async release(): Promise<ReleaseResult> {
     return await this.enqueue(this.ctx.id.name);
   }
 

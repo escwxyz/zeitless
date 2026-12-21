@@ -35,7 +35,10 @@ export interface CheckoutEndingDeps {
   clock: Clock;
 }
 
-const ENDED: readonly Checkout["state"][] = ["abandoned", "expired"];
+const ENDED_WITHOUT_PAYMENT: readonly Checkout["state"][] = [
+  "abandoned",
+  "expired",
+];
 
 export const isReleased = ({ releasedAt }: Checkout) =>
   releasedAt !== null && releasedAt !== undefined && releasedAt !== "";
@@ -78,7 +81,10 @@ export function createCheckoutEnding({
       if (!(await moves.checkout(checkout.id, ["active"], to))) {
         return false;
       }
-    } else if (!ENDED.includes(checkout.state) || isReleased(checkout)) {
+    } else if (
+      !ENDED_WITHOUT_PAYMENT.includes(checkout.state) ||
+      isReleased(checkout)
+    ) {
       return false;
     }
 
@@ -99,7 +105,7 @@ export function createCheckoutEnding({
   async function endCheckout(id: string, to: "abandoned" | "expired") {
     const checkout = await findCheckout(payload, id);
 
-    if (checkout === null) {
+    if (checkout === null || checkout.releaseBlocked === true) {
       return false;
     }
 
@@ -174,7 +180,8 @@ export function createCheckoutEnding({
       collection: "checkouts",
       where: {
         and: [
-          { state: { in: [...ENDED, "completed"] } },
+          { releaseBlocked: { equals: false } },
+          { state: { in: [...ENDED_WITHOUT_PAYMENT, "completed"] } },
           { releasedAt: { exists: false } },
           // Not while the request that ended it may still be releasing it
           { updatedAt: { less_than: before } },
@@ -193,6 +200,7 @@ export function createCheckoutEnding({
       collection: "checkouts",
       where: {
         and: [
+          { releaseBlocked: { equals: false } },
           { state: { equals: "active" } },
           { holdExpiresAt: { less_than: before } },
         ],
