@@ -21,3 +21,9 @@ export const OTHER_CURRENCIES = [
 export const CURRENCIES = [BASE_CURRENCY, ...OTHER_CURRENCIES] as const;
 
 export type Currency = (typeof CURRENCIES)[number];
+
+/** A currency that needs an Exchange Rate. */
+export type OtherCurrency = (typeof OTHER_CURRENCIES)[number];
+
+export const isCurrency = (value: string | undefined): value is Currency =>
+  CURRENCIES.some((currency) => currency === value);

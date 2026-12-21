@@ -1,7 +1,8 @@
 import type { CollectionConfig } from "payload";
 
-import { BASE_CURRENCY, OTHER_CURRENCIES } from "@/commerce/currencies";
-import { anyone, isAdmin, isStaff } from "@/lib/auth/access";
+import { anyone, isAdmin, isStaff } from "@/modules/system/auth/auth.access";
+
+import { BASE_CURRENCY, OTHER_CURRENCIES } from "./currencies";
 
 // A fixed ratio from the Base Currency to another currency, maintained by Staff. A currency
 // without an Exchange Rate is not offered to Customers. Changing a rate never alters an Order.
