@@ -1,3 +1,4 @@
+import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vite-plus/test";
 
 import {
@@ -327,6 +328,66 @@ describe("Orders", () => {
   });
 
   describe("Withdrawals", () => {
+    it("keeps resold Pieces Sold when Staff retry an interrupted Withdrawal", async () => {
+      const first = await seedPiece(shop.payload);
+      const second = await seedPiece(shop.payload);
+      const ids = [first.id, second.id];
+      const original = await deliveredOrder(ids);
+
+      const withdrawal = await shop.payload.create({
+        collection: "withdrawals",
+        data: {
+          order: original.id,
+          notifiedAt: shop.clock.now().toISOString(),
+          pieces: ids.map((piece) => ({ piece, outcome: "available" })),
+        },
+        overrideAccess: true,
+      });
+
+      const receive = async () =>
+        await shop.payload.update({
+          collection: "withdrawals",
+          id: withdrawal.id,
+          data: { receivedAt: shop.clock.now().toISOString() },
+          overrideAccess: true,
+        });
+
+      await env.DATABASE.prepare(
+        "CREATE TRIGGER interrupt_withdrawal BEFORE UPDATE ON withdrawals WHEN NEW.refunded_at IS NOT NULL BEGIN SELECT RAISE(ABORT, 'interrupted'); END"
+      ).run();
+
+      try {
+        await expect(receive()).rejects.toThrow(/interrupted|failed query/iu);
+      } finally {
+        await env.DATABASE.prepare("DROP TRIGGER interrupt_withdrawal").run();
+      }
+
+      await expect(pieceStates(shop.payload, ids)).resolves.toStrictEqual([
+        "available",
+        "available",
+      ]);
+
+      await paidOrder(shop, customer(), ids);
+
+      const retry = await shop.payload.update({
+        collection: "withdrawals",
+        id: withdrawal.id,
+        data: {
+          pieces: [
+            { piece: first.id, outcome: "available" },
+            { piece: second.id, outcome: "retired" },
+          ],
+        },
+        overrideAccess: true,
+      });
+
+      expect(retry.refundedAt).toBe(shop.clock.now().toISOString());
+      await expect(pieceStates(shop.payload, ids)).resolves.toStrictEqual([
+        "sold",
+        "sold",
+      ]);
+    });
+
     it("applies cancellation outcomes to Pieces resold after a Withdrawal", async () => {
       const available = await seedPiece(shop.payload);
       const retired = await seedPiece(shop.payload);

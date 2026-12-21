@@ -1,4 +1,3 @@
-import type { PieceState } from "@/modules/ecommerce/catalogue/piece-state";
 import type { CheckoutState } from "@/modules/ecommerce/checkout/checkout-state";
 import type { OrderState } from "@/modules/ecommerce/orders/order-state";
 
@@ -10,11 +9,11 @@ import type { OrderState } from "@/modules/ecommerce/orders/order-state";
 export interface StateMoves {
   holdPieces: (ids: readonly string[], checkoutId: string) => Promise<boolean>;
   discardHolds: (checkoutId: string) => Promise<void>;
-  /** Moves each Piece that is in `from`, and returns how many moved. */
-  eachPiece: (
+  /** Only the most recent purchase may release a Sold Piece, including on retries. */
+  returnSoldPieces: (
+    orderId: string,
     ids: readonly string[],
-    from: PieceState,
-    to: PieceState
+    to: "available" | "retired"
   ) => Promise<number>;
   checkout: (
     id: string,
@@ -79,18 +78,33 @@ export function d1StateMoves(db: D1Database, now: () => Date): StateMoves {
         .run();
     },
 
-    async eachPiece(ids, from, to) {
+    async returnSoldPieces(orderId, ids, to) {
       if (ids.length === 0) {
         return 0;
       }
 
+      // Check ownership in the write itself. A completed Checkout can already
+      // have marked the Piece Sold while settlement is still writing its Order.
       return await changes(
         db
           .prepare(
             `UPDATE pieces SET state = ?, updated_at = ?
-             WHERE id IN (${placeholders(ids.length)}) AND state = ?`
+             WHERE id IN (${placeholders(ids.length)}) AND state = 'sold'
+               AND ? = (
+                 SELECT o.id FROM orders_lines l JOIN orders o ON o.id = l._parent_id
+                 WHERE l.piece_id = pieces.id
+                 ORDER BY o.paid_at DESC, o.created_at DESC, o.rowid DESC LIMIT 1
+               )
+               AND NOT EXISTS (
+                 SELECT 1 FROM checkouts_lines l JOIN checkouts c ON c.id = l._parent_id
+                 WHERE l.piece_id = pieces.id AND c.state = 'completed'
+                   AND NOT EXISTS (
+                     SELECT 1 FROM orders o JOIN orders_lines ol ON ol._parent_id = o.id
+                     WHERE o.checkout_id = c.id AND ol.piece_id = pieces.id
+                   )
+               )`
           )
-          .bind(to, stamp(), ...ids, from)
+          .bind(to, stamp(), ...ids, orderId)
       );
     },
 
