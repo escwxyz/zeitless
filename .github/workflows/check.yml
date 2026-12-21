@@ -1,0 +1,57 @@
+# Formats and lints the files each push or pull request changes, the way the pre-commit hook
+# does: `vp check` runs Oxfmt and type-aware Oxlint with the config in vite.config.ts.
+name: Check
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Format and lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The base commit must be present to diff against it
+          fetch-depth: 0
+
+      - uses: voidzero-dev/setup-vp@18364cd6654b7cbd8e66ce9e864c858e19681f28 # v1.23.1
+        with:
+          cache: true
+
+      - name: Check changed files
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          base="$PUSH_BEFORE"
+          if [ "$EVENT" = "pull_request" ]; then
+            base="$PR_BASE"
+          fi
+
+          # A new branch has no previous commit: compare with where it left main
+          if ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
+            base="$(git merge-base HEAD origin/main)"
+          fi
+
+          mapfile -t files < <(git diff --name-only --diff-filter=d "$base" HEAD -- \
+            '*.js' '*.jsx' '*.mjs' '*.cjs' '*.ts' '*.tsx' '*.mts' '*.cts' \
+            '*.json' '*.jsonc' '*.css' '*.md' '*.mdx' '*.yaml' '*.yml')
+
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "No files to check."
+            exit 0
+          fi
+
+          echo "Checking ${#files[@]} files changed since ${base}"
+          vp check "${files[@]}"
