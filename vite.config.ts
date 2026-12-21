@@ -54,6 +54,27 @@ const lint: UserConfig["lint"] = {
     "worker-configuration.d.ts",
     ...cloudflareLintConfig.ignorePatterns,
   ],
+  overrides: [
+    {
+      // After @cloudflare/oxlint-config's own override, which sets this rule for TypeScript files.
+      // TanStack Router redirects by throwing its Redirect, a Response rather than an Error.
+      files: ["**/*.{ts,tsx,mts,cts}"],
+      rules: {
+        "typescript/only-throw-error": [
+          "error",
+          {
+            allow: [
+              {
+                from: "package",
+                name: "Redirect",
+                package: "@tanstack/router-core",
+              },
+            ],
+          },
+        ],
+      },
+    },
+  ],
   jsPlugins: [
     { name: "vite-plus", specifier: "vite-plus/oxlint-plugin" },
     ...shadcn.jsPlugins,
