@@ -1,19 +1,15 @@
 import type {
   CollectionBeforeChangeHook,
-  CollectionConfig,
   ValidationFieldError,
   Where,
 } from "payload";
 import { ValidationError } from "payload";
 
-import { COUNTRY_OPTIONS } from "@/commerce/countries";
-import { moneyField } from "@/commerce/fields";
-import { anyone, isAdmin, isStaff } from "@/lib/auth/access";
 import type { ShippingZone } from "@/payload-types";
 
 // Every destination country belongs to at most one Shipping Zone, and at most one zone is the
 // rest of the world, which covers every country no other zone names.
-const checkCoverage: CollectionBeforeChangeHook<ShippingZone> = async ({
+export const checkCoverage: CollectionBeforeChangeHook<ShippingZone> = async ({
   data,
   operation,
   originalDoc,
@@ -87,55 +83,4 @@ const checkCoverage: CollectionBeforeChangeHook<ShippingZone> = async ({
   data.countries = countries;
 
   return data;
-};
-
-// A group of destination countries that share one flat Shipping Rate per Order.
-export const ShippingZones: CollectionConfig = {
-  slug: "shipping-zones",
-  admin: {
-    group: "Settings",
-    useAsTitle: "name",
-    defaultColumns: ["name", "shippingRate", "restOfWorld"],
-  },
-  access: {
-    read: anyone,
-    create: isStaff,
-    update: isStaff,
-    delete: isAdmin,
-  },
-  hooks: {
-    beforeChange: [checkCoverage],
-  },
-  fields: [
-    { name: "name", type: "text", required: true, unique: true },
-    {
-      name: "restOfWorld",
-      type: "checkbox",
-      defaultValue: false,
-      admin: {
-        position: "sidebar",
-        description: "Covers every country no other Shipping Zone names.",
-      },
-    },
-    {
-      name: "countries",
-      type: "select",
-      hasMany: true,
-      options: COUNTRY_OPTIONS,
-      admin: {
-        condition: (data: Partial<ShippingZone>) => data.restOfWorld !== true,
-      },
-    },
-    moneyField({
-      name: "shippingRate",
-      label: "Shipping Rate",
-      required: true,
-    }),
-    {
-      name: "carrier",
-      type: "text",
-      defaultValue: "DHL",
-      admin: { description: "Who usually carries Shipments to this zone." },
-    },
-  ],
 };
