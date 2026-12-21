@@ -136,7 +136,9 @@ export class PaymentSettlement extends DurableObject<Env> {
 
     // Retain the verified event until the disputed Holds are reconciled.
     if (
+      event.type !== "failed" &&
       current?.releaseBlocked === true &&
+      (current.state === "active" || current.state === "completed") &&
       current.stripeSessionId === event.sessionId
     ) {
       throw new Error("Checkout requires ownership reconciliation");

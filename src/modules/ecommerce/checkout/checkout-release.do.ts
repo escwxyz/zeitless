@@ -14,7 +14,7 @@ interface Pending {
 
 const PENDING = "pending";
 
-type ReleaseResult = boolean | "blocked" | null;
+type ReleaseResult = "released" | "unchanged" | "blocked" | "interrupted";
 
 async function finish(id: string): Promise<ReleaseResult> {
   const { payload, holds, moves } = await commerceDependencies();
@@ -29,23 +29,25 @@ async function finish(id: string): Promise<ReleaseResult> {
   }
 
   if (isReleased(checkout)) {
-    return false;
+    return "unchanged";
   }
 
   const pieceIds = linePieces(checkout.lines);
   await releaseHolds(holds, pieceIds, id);
 
   // D1 returns false only when it verifies a prior commit.
-  return await moves.releaseCheckout(
+  const moved = await moves.releaseCheckout(
     id,
     pieceIds,
     checkout.state === "completed" ? "sold" : "available"
   );
+
+  return moved ? "released" : "unchanged";
 }
 
 /** One writer per Checkout. The alarm survives the last Piece Hold. */
 export class CheckoutRelease extends DurableObject<Env> {
-  private tail: Promise<ReleaseResult> = Promise.resolve(false);
+  private tail: Promise<ReleaseResult> = Promise.resolve("unchanged");
 
   async release(): Promise<ReleaseResult> {
     return await this.enqueue(this.ctx.id.name);
@@ -55,7 +57,10 @@ export class CheckoutRelease extends DurableObject<Env> {
     const result = await this.enqueue();
 
     // Let the platform retry if even scheduling failed.
-    if (result === null && (await this.ctx.storage.getAlarm()) === null) {
+    if (
+      result === "interrupted" &&
+      (await this.ctx.storage.getAlarm()) === null
+    ) {
       throw new Error("Could not schedule Checkout release recovery");
     }
   }
@@ -72,20 +77,20 @@ export class CheckoutRelease extends DurableObject<Env> {
           this.ctx.id.name ?? this.ctx.id.toString()
         );
 
-        return null;
+        return "interrupted";
       }
     });
 
     return await this.tail;
   }
 
-  private async resume(id?: string) {
+  private async resume(id?: string): Promise<ReleaseResult> {
     const { storage } = this.ctx;
     const pending = await storage.get<Pending>(PENDING);
     const checkoutId = pending?.id ?? id;
 
     if (checkoutId === undefined) {
-      return false;
+      return "unchanged";
     }
 
     const attempts = pending?.attempts ?? 0;

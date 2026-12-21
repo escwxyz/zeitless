@@ -88,6 +88,11 @@ export function createCheckoutEnding({
       return false;
     }
 
+    // Ownership disputes prevent release, but Stripe must still close at the deadline.
+    if (checkout.releaseBlocked === true) {
+      return false;
+    }
+
     return await releaseCheckout(checkout.id);
   }
 
@@ -105,7 +110,7 @@ export function createCheckoutEnding({
   async function endCheckout(id: string, to: "abandoned" | "expired") {
     const checkout = await findCheckout(payload, id);
 
-    if (checkout === null || checkout.releaseBlocked === true) {
+    if (checkout === null) {
       return false;
     }
 
@@ -200,7 +205,6 @@ export function createCheckoutEnding({
       collection: "checkouts",
       where: {
         and: [
-          { releaseBlocked: { equals: false } },
           { state: { equals: "active" } },
           { holdExpiresAt: { less_than: before } },
         ],

@@ -115,18 +115,21 @@ export function d1StateMoves(db: D1Database, now: () => Date): StateMoves {
           ? "state = 'completed'"
           : "state IN ('abandoned', 'expired')";
 
-      // The persisted lines must match the released Holds and every Piece must still
-      // belong to this Checkout. changes() refers to the previous statement in this batch.
+      // Acquisition can stop before the atomic Piece move or after its rollback.
+      // With no session and no owned Pieces an unpaid release only records progress.
+      // changes() refers to the previous statement in this batch.
       const [release, , status] = await db.batch([
         db
           .prepare(
             `UPDATE checkouts SET released_at = ?, updated_at = ?
            WHERE id = ? AND ${terminal} AND released_at IS NULL AND release_blocked = 0
              AND (SELECT count(*) FROM checkouts_lines WHERE _parent_id = ?) = ?
-             AND (SELECT count(DISTINCT p.id) FROM checkouts_lines l
+             AND ((SELECT count(DISTINCT p.id) FROM checkouts_lines l
                   JOIN pieces p ON p.id = l.piece_id
                   WHERE l._parent_id = ? AND p.state = 'held' AND p.held_by_checkout = ?
-                    AND p.id IN (${placeholders(pieceIds.length)})) = ?`
+                    AND p.id IN (${placeholders(pieceIds.length)})) = ?
+               OR (state IN ('abandoned', 'expired') AND stripe_session_id IS NULL
+                   AND NOT EXISTS (SELECT 1 FROM pieces WHERE held_by_checkout = checkouts.id)))`
           )
           .bind(
             at,

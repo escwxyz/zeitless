@@ -39,13 +39,13 @@ async function productionDeps(): Promise<CommerceDeps> {
       customers: env.CUSTOMER_CHECKOUTS,
     }),
     async releaseCheckout(id) {
-      const released = await env.CHECKOUT_RELEASES.getByName(id).release();
+      const result = await env.CHECKOUT_RELEASES.getByName(id).release();
 
-      if (released === null || released === "blocked") {
+      if (result === "interrupted" || result === "blocked") {
         throw new Error("Checkout release interrupted");
       }
 
-      return released;
+      return result === "released";
     },
     async settlePayment(event) {
       const settlements = env.PAYMENT_SETTLEMENTS;
