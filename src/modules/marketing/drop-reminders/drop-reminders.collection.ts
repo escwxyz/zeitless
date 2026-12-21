@@ -1,6 +1,6 @@
 import type { CollectionConfig } from "payload";
 
-import { isStaff, nobody } from "@/lib/auth/access";
+import { isStaff, nobody } from "@/modules/system/auth/auth.access";
 
 // An explicit opt-in by an email address to be emailed when one Drop is released. The
 // storefront creates them through the commerce module, which records the moment of consent.
@@ -18,7 +18,10 @@ export const DropReminders: CollectionConfig = {
     // Deleting one is how Staff honour an unsubscribe or erasure request
     delete: isStaff,
   },
-  indexes: [{ fields: ["email", "drop"], unique: true }],
+  indexes: [
+    { fields: ["email", "drop"], unique: true },
+    { fields: ["sentAt", "claimedAt"] },
+  ],
   fields: [
     { name: "email", type: "email", required: true, index: true },
     {
@@ -34,6 +37,8 @@ export const DropReminders: CollectionConfig = {
       required: true,
       admin: { date: { pickerAppearance: "dayAndTime" } },
     },
+    // A scheduled run owns this reminder briefly while it hands it to the Queue.
+    { name: "claimedAt", type: "date", admin: { hidden: true } },
     {
       name: "sentAt",
       type: "date",
