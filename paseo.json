@@ -1,0 +1,10 @@
+{
+  "worktree": {
+    "setup": "vp install"
+  },
+  "scripts": {
+    "dev": {
+      "command": "vp run dev"
+    }
+  }
+}
