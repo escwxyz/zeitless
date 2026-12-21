@@ -70,6 +70,16 @@ export const Checkouts: CollectionConfig = {
         date: { pickerAppearance: "dayAndTime" },
       },
     },
+    {
+      name: "releaseBlocked",
+      type: "checkbox",
+      defaultValue: false,
+      admin: {
+        readOnly: true,
+        description:
+          "Reconcile historical Hold ownership before releasing this Checkout.",
+      },
+    },
     { name: "email", type: "email", index: true },
     {
       name: "account",
