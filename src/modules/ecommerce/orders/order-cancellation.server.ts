@@ -76,7 +76,17 @@ export function createOrderCancellation({
       collection: "orders",
       where: {
         and: [
-          { id: { not_equals: order.id } },
+          {
+            or: [
+              { paidAt: { greater_than: order.paidAt } },
+              {
+                and: [
+                  { paidAt: { equals: order.paidAt } },
+                  { createdAt: { greater_than: order.createdAt } },
+                ],
+              },
+            ],
+          },
           { state: { not_equals: "cancelled" } },
           { "lines.piece": { in: [...pieceIds] } },
         ],

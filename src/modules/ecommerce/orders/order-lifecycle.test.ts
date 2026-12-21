@@ -327,6 +327,31 @@ describe("Orders", () => {
   });
 
   describe("Withdrawals", () => {
+    it("applies cancellation outcomes to Pieces resold after a Withdrawal", async () => {
+      const available = await seedPiece(shop.payload);
+      const retired = await seedPiece(shop.payload);
+      const ids = [available.id, retired.id];
+      const original = await deliveredOrder(ids);
+
+      await shop.commerce.recordWithdrawal(original.id, {
+        pieces: [
+          { piece: available.id, outcome: "available" },
+          { piece: retired.id, outcome: "available" },
+        ],
+      });
+
+      const resale = await paidOrder(shop, customer(), ids);
+      await shop.commerce.cancelOrder(resale.id, {
+        by: "staff",
+        outcomes: { [retired.id]: "retired" },
+      });
+
+      await expect(pieceStates(shop.payload, ids)).resolves.toStrictEqual([
+        "available",
+        "retired",
+      ]);
+    });
+
     it("refunds the returned Pieces less the deduction, and sends each where Staff decide", async () => {
       const [kept, resellable, worn] = [
         await seedPiece(shop.payload, { price: 10_000 }),
