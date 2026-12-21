@@ -1,6 +1,6 @@
 import type { CollectionConfig } from "payload";
 
-import { anyone, isAdmin, isStaff } from "@/lib/auth/access";
+import { anyone, isAdmin, isStaff } from "@/modules/system/auth/auth.access";
 
 // A label that made a Piece. A collaboration is a Piece with several Brands.
 export const Brands: CollectionConfig = {

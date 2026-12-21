@@ -1,6 +1,6 @@
 import type { CollectionConfig } from "payload";
 
-import { anyone, isAdmin } from "@/lib/auth/access";
+import { anyone, isAdmin } from "@/modules/system/auth/auth.access";
 
 // The kind of garment or accessory a Piece is, in a short fixed hierarchy (for example
 // Outerwear > Jackets). Only Admins change it, so the hierarchy stays fixed.
