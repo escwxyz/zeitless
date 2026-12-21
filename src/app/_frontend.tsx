@@ -2,7 +2,18 @@
 
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 
+import { ShopHeader } from "@/components/shop/header";
+
 import styles from "../styles.css?url";
+
+function FrontendLayout() {
+  return (
+    <>
+      <ShopHeader />
+      <Outlet />
+    </>
+  );
+}
 
 export const Route = createFileRoute("/_frontend")({
   component: FrontendLayout,
@@ -10,7 +21,3 @@ export const Route = createFileRoute("/_frontend")({
     links: [{ rel: "stylesheet", href: styles }],
   }),
 });
-
-function FrontendLayout() {
-  return <Outlet />;
-}

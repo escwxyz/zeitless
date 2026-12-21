@@ -104,7 +104,9 @@ An Order is always in exactly one of these states:
 
 **Delivered**: Its Shipment has reached the Customer.
 
-**Cancelled**: Stopped before shipping, by the Customer inside the Cancellation Window or by Staff, and fully refunded. Its Pieces become Available again, or Retired if they cannot be sold.
+**Cancelled**: Stopped before shipping, by the Customer inside the Cancellation Window or by Staff, and fully refunded. Its Pieces become Available again, or Retired if they cannot be sold. An Order is Cancelled from the moment its Cancellation starts, even while the refund is still outstanding.
+
+**Cancellation**: The stopping of one Order: who cancelled it and why, where Staff sent each Piece, and how far it has got. It is complete only once the Customer is refunded, every Piece is Available or Retired, and the Customer has been told. Until then, cancelling again, by anyone and even after the Cancellation Window has closed, finishes it the way it began rather than starting over, and the shop finishes it on its own if nobody does. A Piece that another Order has bought in the meantime stays with that Order. _Avoid_: Refund, void
 
 **Withdrawal**: A Customer's statutory right to return Pieces from a Delivered Order within 14 days of delivery, and the record of one such return: which Pieces, when they came back and what was refunded. The shop discourages it: the Customer pays return postage and any loss in value is deducted. Each returned Piece becomes Available or Retired. _Avoid_: Return, refund, revocation
 

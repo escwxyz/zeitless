@@ -1,5 +1,7 @@
 pre-commit:
   jobs:
-    - run: bunx ultracite fix {staged_files}
+    # Vite+ runs Oxfmt and Oxlint with the Ultracite presets configured in vite.config.ts,
+    # which the standalone `ultracite` CLI can't read.
+    - run: vp check --fix {staged_files}
       glob: "*.{js,jsx,mjs,cjs,ts,tsx,mts,cts,json,jsonc,css,scss,less,vue,svelte,astro,html,md,mdx,yaml,yml,graphql,gql}"
       stage_fixed: true

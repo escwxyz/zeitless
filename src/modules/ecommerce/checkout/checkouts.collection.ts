@@ -1,0 +1,121 @@
+import type { CollectionConfig } from "payload";
+
+import { chargedAmountField } from "@/modules/ecommerce/commerce/commerce.field";
+import { COUNTRY_OPTIONS } from "@/modules/ecommerce/shipping/countries";
+import { isStaff, nobody } from "@/modules/system/auth/auth.access";
+
+import { CHECKOUT_STATE_LABELS, CHECKOUT_STATES } from "./checkout-state";
+import { chargedLineFields, pricingFields } from "./checkout.field";
+
+// One attempt by a Customer to pay for every Piece in their Cart. Written only by the commerce
+// module; Staff can look at them to follow what happened to a payment.
+export const Checkouts: CollectionConfig = {
+  slug: "checkouts",
+  admin: {
+    group: "Sales",
+    useAsTitle: "email",
+    defaultColumns: [
+      "email",
+      "state",
+      "currency",
+      "holdExpiresAt",
+      "createdAt",
+    ],
+  },
+  access: {
+    read: isStaff,
+    create: nobody,
+    update: nobody,
+    delete: nobody,
+  },
+  versions: false,
+  fields: [
+    {
+      // Chosen by the commerce module, which names the Checkout to the Customer's coordinator
+      // before it writes it
+      name: "id",
+      type: "text",
+      required: true,
+      admin: { hidden: true },
+    },
+    {
+      name: "state",
+      type: "select",
+      required: true,
+      defaultValue: "active",
+      index: true,
+      options: CHECKOUT_STATES.map((value) => ({
+        label: CHECKOUT_STATE_LABELS[value],
+        value,
+      })),
+      admin: { position: "sidebar" },
+    },
+    {
+      name: "holdExpiresAt",
+      type: "date",
+      required: true,
+      admin: {
+        position: "sidebar",
+        date: { pickerAppearance: "dayAndTime" },
+      },
+    },
+    { name: "email", type: "email", index: true },
+    {
+      name: "account",
+      type: "relationship",
+      relationTo: "users",
+      index: true,
+    },
+    ...pricingFields(),
+    { name: "lines", type: "array", required: true, fields: chargedLineFields },
+    {
+      type: "row",
+      fields: [
+        {
+          name: "country",
+          type: "select",
+          required: true,
+          options: COUNTRY_OPTIONS,
+          admin: { width: "25%", description: "Where the Customer ships to." },
+        },
+        {
+          name: "shippingZone",
+          type: "relationship",
+          relationTo: "shipping-zones",
+          required: true,
+          admin: { width: "25%" },
+        },
+        chargedAmountField({
+          name: "shippingAmount",
+          label: "Shipping Rate charged",
+          required: true,
+          admin: { width: "25%" },
+        }),
+        chargedAmountField({
+          name: "total",
+          required: true,
+          admin: { width: "25%" },
+        }),
+      ],
+    },
+    {
+      // A hash of the token in the link that abandons this Checkout from Stripe's page
+      name: "abandonTokenHash",
+      type: "text",
+      access: { read: () => false },
+      admin: { hidden: true },
+    },
+    {
+      name: "stripeSessionId",
+      type: "text",
+      unique: true,
+      admin: { position: "sidebar" },
+    },
+    {
+      name: "order",
+      type: "relationship",
+      relationTo: "orders",
+      admin: { position: "sidebar" },
+    },
+  ],
+};

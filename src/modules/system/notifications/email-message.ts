@@ -1,0 +1,102 @@
+/** An amount ready to print, in one currency. */
+export interface Money {
+  amount: number;
+  currency: string;
+}
+
+export const money = (amount: number, currency: string): Money => ({
+  amount,
+  currency,
+});
+
+export interface OrderSummary {
+  orderNumber: string;
+  /** The private link to the Order. Only in the confirmation, which is the one place it is sent. */
+  link?: string;
+  lines: { title: string; price: Money }[];
+  shipping: Money;
+  total: Money;
+}
+
+/** Every email the shop sends. Each one goes through the Queue. */
+export type EmailMessage =
+  | {
+      kind: "order-confirmation";
+      to: string;
+      order: OrderSummary & { link: string };
+      cancellationWindowClosesAt: string;
+      /** Outside the EU, duties and taxes are paid on delivery. */
+      dutiesOnDelivery: boolean;
+    }
+  | {
+      kind: "order-cancelled";
+      to: string;
+      order: OrderSummary;
+      refund: Money;
+    }
+  | {
+      kind: "order-shipped";
+      to: string;
+      orderNumber: string;
+      carrier: string;
+      trackingNumber: string;
+      trackingUrl: string | null;
+    }
+  | {
+      kind: "withdrawal-recorded";
+      to: string;
+      orderNumber: string;
+      pieces: string[];
+      refund: Money;
+      deduction: Money;
+    }
+  | {
+      kind: "verify-email";
+      to: string;
+      url: string;
+    }
+  | {
+      kind: "drop-reminder";
+      to: string;
+      dropName: string;
+      dropUrl: string;
+    };
+
+/** What an email's template shows: its message, less who it goes to. */
+export type EmailProps<Kind extends EmailMessage["kind"]> = Omit<
+  Extract<EmailMessage, { kind: Kind }>,
+  "kind" | "to"
+>;
+
+export interface RenderedEmail {
+  to: string;
+  subject: string;
+  text: string;
+  html: string;
+}
+
+/** The carrier's public tracking page, where the shop knows it. */
+export function trackingUrl(
+  carrier: string,
+  trackingNumber: string
+): string | null {
+  const number = encodeURIComponent(trackingNumber);
+
+  switch (carrier.trim().toLowerCase()) {
+    case "dhl": {
+      return `https://www.dhl.de/en/privatkunden/pakete-empfangen/verfolgen.html?piececode=${number}`;
+    }
+
+    case "dpd": {
+      return `https://tracking.dpd.de/status/en_US/parcel/${number}`;
+    }
+
+    case "ups": {
+      return `https://www.ups.com/track?tracknum=${number}`;
+    }
+
+    default: {
+      return null;
+    }
+  }
+}

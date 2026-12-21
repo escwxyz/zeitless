@@ -1,0 +1,599 @@
+import { runDurableObjectAlarm } from "cloudflare:test";
+import { env } from "cloudflare:workers";
+import { beforeAll, beforeEach, describe, expect, it } from "vite-plus/test";
+
+import { asVisitor } from "@/lib/visitor.access";
+import { shippingFor } from "@/modules/ecommerce/shipping/shipping-zones.server";
+import {
+  checkoutOf,
+  customer,
+  MINUTE,
+  openShop,
+  ordersFor,
+  paidEvent,
+  pieceState,
+  pieceStates,
+  runCron,
+  seedPiece,
+  seedSettings,
+  startedCheckout,
+} from "@/test/shop";
+import type { Shop } from "@/test/shop";
+
+let shop: Shop;
+let zones: Awaited<ReturnType<typeof seedSettings>>;
+
+const pieceHold = (pieceId: string) =>
+  env.PIECE_HOLDS.get(env.PIECE_HOLDS.idFromName(pieceId));
+
+async function checkoutState(id: string) {
+  const checkout = await checkoutOf(shop.payload, id);
+
+  return checkout.state;
+}
+
+async function setUsdRate(rate: number) {
+  const { docs } = await shop.payload.find({
+    collection: "exchange-rates",
+    where: { currency: { equals: "USD" } },
+    overrideAccess: true,
+  });
+
+  await shop.payload.update({
+    collection: "exchange-rates",
+    id: docs[0].id,
+    data: { rate },
+    overrideAccess: true,
+  });
+}
+
+describe("Checkout", () => {
+  beforeAll(async () => {
+    shop = await openShop();
+    zones = await seedSettings(shop.payload);
+  });
+
+  beforeEach(() => {
+    shop.clock.set("2027-03-01T10:00:00.000Z");
+  });
+
+  describe("starting a Checkout", () => {
+    it("holds every Piece in the Cart and fixes their amounts", async () => {
+      const [first, second] = [
+        await seedPiece(shop.payload),
+        await seedPiece(shop.payload),
+      ];
+
+      const { checkoutId, session } = await startedCheckout(shop, customer(), [
+        first.id,
+        second.id,
+      ]);
+
+      const checkout = await checkoutOf(shop.payload, checkoutId);
+
+      await expect(
+        pieceStates(shop.payload, [first.id, second.id])
+      ).resolves.toStrictEqual(["held", "held"]);
+      expect(session).toMatchObject({
+        currency: "EUR",
+        lines: [{ amount: 8500 }, { amount: 8500 }],
+      });
+      expect(checkout).toMatchObject({
+        state: "active",
+        holdExpiresAt: "2027-03-01T10:30:00.000Z",
+      });
+      // Stripe's session can't end sooner than the Hold
+      expect(session.expiresAt.getTime()).toBeGreaterThanOrEqual(
+        new Date(checkout.holdExpiresAt).getTime()
+      );
+    });
+
+    it("holds nothing when one Piece in the Cart is no longer available", async () => {
+      const available = await seedPiece(shop.payload);
+      const sold = await seedPiece(shop.payload, { state: "sold" });
+
+      const result = await shop.commerce.startCheckout(
+        customer(),
+        { pieces: [available.id, sold.id], country: "DE" },
+        "EUR"
+      );
+
+      expect(result).toStrictEqual({ kind: "unavailable", pieces: [sold.id] });
+      await expect(pieceState(shop.payload, available.id)).resolves.toBe(
+        "available"
+      );
+    });
+
+    it("gives the Hold to exactly one of several Checkouts that start at the same moment", async () => {
+      const piece = await seedPiece(shop.payload);
+
+      const results = await Promise.all(
+        [customer(), customer(), customer()].map(
+          async (who) =>
+            await shop.commerce.startCheckout(
+              who,
+              { pieces: [piece.id], country: "DE" },
+              "EUR"
+            )
+        )
+      );
+
+      expect(results.map(({ kind }) => kind).toSorted()).toStrictEqual([
+        "started",
+        "unavailable",
+        "unavailable",
+      ]);
+      await expect(pieceState(shop.payload, piece.id)).resolves.toBe("held");
+    });
+
+    it("serializes simultaneous Checkouts for one Customer with different Carts", async () => {
+      const who = customer();
+
+      const pieces = [
+        await seedPiece(shop.payload),
+        await seedPiece(shop.payload),
+      ];
+
+      const starts = await Promise.all(
+        pieces.map(
+          async (piece) => await startedCheckout(shop, who, [piece.id])
+        )
+      );
+
+      const states = await Promise.all(
+        starts.map(async (start) => await checkoutState(start.checkoutId))
+      );
+
+      const availability = await pieceStates(
+        shop.payload,
+        pieces.map((piece) => piece.id)
+      );
+
+      expect(states.toSorted()).toStrictEqual(["abandoned", "active"]);
+      expect(availability.toSorted()).toStrictEqual(["available", "held"]);
+    });
+
+    it("keeps every Piece Held until a failed expiration is retried", async () => {
+      const who = customer();
+      const piece = await seedPiece(shop.payload);
+      const { checkoutId } = await startedCheckout(shop, who, [piece.id]);
+      shop.stripe.failExpiration = true;
+
+      try {
+        await expect(
+          shop.commerce.abandonCheckout(checkoutId)
+        ).resolves.toBeFalsy();
+        await expect(checkoutState(checkoutId)).resolves.toBe("active");
+        await expect(pieceState(shop.payload, piece.id)).resolves.toBe("held");
+      } finally {
+        shop.stripe.failExpiration = false;
+      }
+
+      shop.clock.advance(3 * MINUTE);
+      await runCron(shop);
+
+      await expect(pieceState(shop.payload, piece.id)).resolves.toBe(
+        "available"
+      );
+    });
+
+    it("releases every Piece when the Hold expires", async () => {
+      const [first, second] = [
+        await seedPiece(shop.payload),
+        await seedPiece(shop.payload),
+      ];
+
+      const { checkoutId, session } = await startedCheckout(shop, customer(), [
+        first.id,
+        second.id,
+      ]);
+
+      shop.clock.advance(30 * MINUTE);
+
+      await expect(
+        runDurableObjectAlarm(pieceHold(first.id))
+      ).resolves.toBeTruthy();
+      await expect(
+        pieceStates(shop.payload, [first.id, second.id])
+      ).resolves.toStrictEqual(["available", "available"]);
+      await expect(checkoutState(checkoutId)).resolves.toBe("expired");
+      expect(shop.stripe.expired).toContain(session.id);
+      // The other Piece's alarm finds nothing left to do
+      await expect(
+        runDurableObjectAlarm(pieceHold(second.id))
+      ).resolves.toBeFalsy();
+    });
+
+    it("abandons the Customer's previous Checkout when they start another", async () => {
+      const who = customer();
+      const piece = await seedPiece(shop.payload);
+      const other = await seedPiece(shop.payload);
+
+      const first = await startedCheckout(shop, who, [piece.id]);
+      const second = await startedCheckout(shop, who, [piece.id, other.id]);
+
+      await expect(checkoutState(first.checkoutId)).resolves.toBe("abandoned");
+      expect(shop.stripe.expired).toContain(first.session.id);
+      await expect(checkoutState(second.checkoutId)).resolves.toBe("active");
+      await expect(pieceState(shop.payload, piece.id)).resolves.toBe("held");
+    });
+
+    it("abandons the original Checkout even if the replacement Cart is unavailable", async () => {
+      const who = customer();
+      const original = await seedPiece(shop.payload);
+      const sold = await seedPiece(shop.payload, { state: "sold" });
+      const { checkoutId } = await startedCheckout(shop, who, [original.id]);
+
+      const result = await shop.commerce.startCheckout(
+        who,
+        { pieces: [sold.id], country: "DE" },
+        "EUR"
+      );
+
+      expect(result.kind).toBe("unavailable");
+      await expect(checkoutState(checkoutId)).resolves.toBe("abandoned");
+      await expect(pieceState(shop.payload, original.id)).resolves.toBe(
+        "available"
+      );
+    });
+
+    it("blocks replacement while Stripe has received payment and the webhook is pending", async () => {
+      const who = customer();
+      const original = await seedPiece(shop.payload);
+      const other = await seedPiece(shop.payload);
+
+      const { checkoutId, session } = await startedCheckout(shop, who, [
+        original.id,
+      ]);
+
+      shop.stripe.paid.add(session.id);
+
+      await expect(
+        shop.commerce.startCheckout(
+          who,
+          { pieces: [other.id], country: "DE" },
+          "EUR"
+        )
+      ).rejects.toThrow(/previous payment/u);
+      await expect(
+        pieceStates(shop.payload, [original.id, other.id])
+      ).resolves.toStrictEqual(["held", "available"]);
+      await expect(
+        shop.commerce.recordPayment(paidEvent(checkoutId, session.id))
+      ).resolves.toBe("order-created");
+    });
+
+    it("releases the Hold when the Customer leaves the payment page", async () => {
+      const piece = await seedPiece(shop.payload);
+
+      const { checkoutId, session } = await startedCheckout(shop, customer(), [
+        piece.id,
+      ]);
+
+      const token = new URL(session.cancelUrl).searchParams.get("token") ?? "";
+
+      await expect(
+        shop.commerce.abandonCheckout(checkoutId, { token: "wrong" })
+      ).resolves.toBeFalsy();
+      await expect(
+        shop.commerce.abandonCheckout(checkoutId, { token })
+      ).resolves.toBeTruthy();
+      await expect(pieceState(shop.payload, piece.id)).resolves.toBe(
+        "available"
+      );
+    });
+  });
+
+  describe("paying", () => {
+    it("turns the Checkout into an Order and sells its Pieces", async () => {
+      const who = customer();
+      const piece = await seedPiece(shop.payload);
+
+      const { checkoutId, session } = await startedCheckout(shop, who, [
+        piece.id,
+      ]);
+
+      await expect(
+        shop.commerce.recordPayment(paidEvent(checkoutId, session.id))
+      ).resolves.toBe("order-created");
+
+      const [order] = await ordersFor(shop.payload, who.email);
+
+      expect(order).toMatchObject({
+        state: "paid",
+        lines: [{ piece: piece.id, amount: 8500, baseAmount: 8500 }],
+        shippingAmount: 500,
+        total: 9000,
+        cancellationWindowClosesAt: "2027-03-01T11:00:00.000Z",
+      });
+      await expect(pieceState(shop.payload, piece.id)).resolves.toBe("sold");
+      expect(shop.emails.at(-1)).toMatchObject({
+        kind: "order-confirmation",
+        to: who.email,
+      });
+    });
+
+    it("refunds a payment that arrives after the Checkout expired, and creates no Order", async () => {
+      const who = customer();
+      const piece = await seedPiece(shop.payload);
+
+      const { checkoutId, session } = await startedCheckout(shop, who, [
+        piece.id,
+      ]);
+
+      shop.clock.advance(30 * MINUTE);
+      await runDurableObjectAlarm(pieceHold(piece.id));
+      const late = paidEvent(checkoutId, session.id);
+
+      await expect(shop.commerce.recordPayment(late)).resolves.toBe("refunded");
+      expect(shop.stripe.refunds).toContainEqual(
+        expect.objectContaining({ paymentIntentId: late.paymentIntentId })
+      );
+      await expect(ordersFor(shop.payload, who.email)).resolves.toHaveLength(0);
+      await expect(pieceState(shop.payload, piece.id)).resolves.toBe(
+        "available"
+      );
+    });
+
+    it.each([true, false])(
+      "honours payment despite a delayed webhook (alarm fired %s)",
+      async (alarm) => {
+        const who = customer();
+        const piece = await seedPiece(shop.payload);
+
+        const { checkoutId, session } = await startedCheckout(shop, who, [
+          piece.id,
+        ]);
+
+        shop.stripe.paid.add(session.id);
+        shop.clock.advance(30 * MINUTE + 5000);
+
+        if (alarm) {
+          await runDurableObjectAlarm(pieceHold(piece.id));
+        }
+
+        await expect(pieceState(shop.payload, piece.id)).resolves.toBe("held");
+        await expect(
+          shop.commerce.recordPayment(paidEvent(checkoutId, session.id))
+        ).resolves.toBe("order-created");
+        await expect(ordersFor(shop.payload, who.email)).resolves.toHaveLength(
+          1
+        );
+        await expect(pieceState(shop.payload, piece.id)).resolves.toBe("sold");
+      }
+    );
+
+    it("refunds a payment for an abandoned Checkout", async () => {
+      const who = customer();
+      const piece = await seedPiece(shop.payload);
+      const first = await startedCheckout(shop, who, [piece.id]);
+      await startedCheckout(shop, who, [piece.id]);
+
+      await expect(
+        shop.commerce.recordPayment(
+          paidEvent(first.checkoutId, first.session.id)
+        )
+      ).resolves.toBe("refunded");
+    });
+
+    it("gives a Stripe event delivered twice no further effect", async () => {
+      const who = customer();
+      const piece = await seedPiece(shop.payload);
+
+      const { checkoutId, session } = await startedCheckout(shop, who, [
+        piece.id,
+      ]);
+
+      const event = paidEvent(checkoutId, session.id);
+      const refundsBefore = shop.stripe.refunds.length;
+
+      const outcomes = [
+        await shop.commerce.recordPayment(event),
+        await shop.commerce.recordPayment(event),
+        // The same payment under another event ID is recognised too
+        await shop.commerce.recordPayment({
+          ...event,
+          id: `${event.id}-again`,
+        }),
+      ];
+
+      expect(outcomes).toStrictEqual([
+        "order-created",
+        "duplicate",
+        "already-recorded",
+      ]);
+      await expect(ordersFor(shop.payload, who.email)).resolves.toHaveLength(1);
+      expect(shop.stripe.refunds).toHaveLength(refundsBefore);
+    });
+
+    it("expires the Checkout when Stripe reports the payment failed", async () => {
+      const piece = await seedPiece(shop.payload);
+
+      const { checkoutId, session } = await startedCheckout(shop, customer(), [
+        piece.id,
+      ]);
+
+      await expect(
+        shop.commerce.recordPayment({
+          id: `evt_failed_${checkoutId}`,
+          type: "failed",
+          checkoutId,
+          sessionId: session.id,
+        })
+      ).resolves.toBe("checkout-expired");
+      await expect(pieceState(shop.payload, piece.id)).resolves.toBe(
+        "available"
+      );
+    });
+  });
+
+  describe("Converted Prices", () => {
+    it("rounds a Converted Price and fixes it when the Checkout starts", async () => {
+      const who = customer();
+      const piece = await seedPiece(shop.payload, { price: 8500 });
+
+      const { checkoutId, session } = await startedCheckout(
+        shop,
+        who,
+        [piece.id],
+        { currency: "USD" }
+      );
+
+      // €85.00 at 1.08 is $91.80, charged as $92; the €5.00 Shipping Rate is $5.40, charged as $5
+      expect(session).toMatchObject({
+        lines: [{ amount: 9200 }],
+        shipping: { amount: 500 },
+      });
+
+      await setUsdRate(1.25);
+      await shop.commerce.recordPayment(
+        paidEvent(checkoutId, session.id, { currency: "USD" })
+      );
+      await setUsdRate(1.08);
+
+      const [order] = await ordersFor(shop.payload, who.email);
+
+      expect(order).toMatchObject({
+        currency: "USD",
+        exchangeRate: 1.08,
+        total: 9700,
+        lines: [{ amount: 9200, baseAmount: 8500 }],
+      });
+    });
+
+    it("refuses a currency without an Exchange Rate", async () => {
+      const piece = await seedPiece(shop.payload);
+
+      await expect(
+        shop.commerce.startCheckout(
+          customer(),
+          { pieces: [piece.id], country: "DE" },
+          "CHF"
+        )
+      ).rejects.toThrow(/CHF/u);
+    });
+  });
+
+  describe("Shipping Rates", () => {
+    it("refuses an uncovered destination before holding any Piece", async () => {
+      const piece = await seedPiece(shop.payload);
+
+      const zone = {
+        collection: "shipping-zones",
+        id: zones.world.id,
+        overrideAccess: true,
+      } as const;
+
+      await shop.payload.update({
+        ...zone,
+        data: { restOfWorld: false, countries: ["JP"] },
+      });
+
+      try {
+        await expect(
+          shippingFor(shop.payload, "US", asVisitor)
+        ).resolves.toBeNull();
+        await expect(
+          shop.commerce.startCheckout(
+            customer(),
+            { pieces: [piece.id], country: "US" },
+            "EUR"
+          )
+        ).rejects.toMatchObject({ code: "no-shipping" });
+        await expect(pieceState(shop.payload, piece.id)).resolves.toBe(
+          "available"
+        );
+      } finally {
+        await shop.payload.update({ ...zone, data: { restOfWorld: true } });
+      }
+    });
+
+    it("charges one converted Shipping Rate and keeps it when Staff change the zone and Exchange Rate", async () => {
+      const who = customer();
+
+      const pieces = [
+        await seedPiece(shop.payload),
+        await seedPiece(shop.payload),
+      ];
+
+      const destination = await shippingFor(shop.payload, "FR", asVisitor);
+      const quote = destination?.quote({ currency: "USD", rate: 1.08 });
+
+      const { checkoutId, session } = await startedCheckout(
+        shop,
+        who,
+        pieces.map((piece) => piece.id),
+        { country: "FR", currency: "USD" }
+      );
+
+      const zone = {
+        collection: "shipping-zones",
+        id: zones.eu.id,
+        overrideAccess: true,
+      } as const;
+
+      await shop.payload.update({ ...zone, data: { shippingRate: 2000 } });
+
+      try {
+        await setUsdRate(1.25);
+        await shop.commerce.recordPayment(
+          paidEvent(checkoutId, session.id, {
+            currency: "USD",
+            shippingAddress: null,
+          })
+        );
+      } finally {
+        await setUsdRate(1.08);
+        await shop.payload.update({ ...zone, data: { shippingRate: 1200 } });
+      }
+
+      const [order] = await ordersFor(shop.payload, who.email);
+
+      expect(quote).toStrictEqual({
+        zone: "EU",
+        shipping: { currency: "USD", amount: 1300 },
+        dutiesOnDelivery: false,
+      });
+      expect(session.shipping).toStrictEqual({
+        country: "FR",
+        amount: quote?.shipping.amount,
+        name: quote?.zone,
+      });
+      expect(order).toMatchObject({
+        currency: "USD",
+        exchangeRate: 1.08,
+        shippingAmount: 1300,
+        total: 19_700,
+      });
+    });
+
+    it.each([
+      ["DE", "Germany", 500, false],
+      ["FR", "EU", 1200, false],
+      ["GB", "UK", 1800, true],
+      ["US", "Rest of world", 3500, true],
+    ] as const)(
+      "charges the Shipping Zone's rate for %s",
+      async (country, zone, amount, dutiesOnDelivery) => {
+        const destination = await shippingFor(shop.payload, country, asVisitor);
+        const quote = destination?.quote({ currency: "EUR", rate: 1 });
+        const piece = await seedPiece(shop.payload);
+
+        const { session } = await startedCheckout(
+          shop,
+          customer(),
+          [piece.id],
+          { country }
+        );
+
+        expect(quote).toStrictEqual({
+          zone,
+          shipping: { amount, currency: "EUR" },
+          dutiesOnDelivery,
+        });
+        expect(session.shipping).toStrictEqual({ name: zone, amount, country });
+        expect(session.shippingNote !== undefined).toBe(dutiesOnDelivery);
+      }
+    );
+  });
+});

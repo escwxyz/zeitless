@@ -5,9 +5,12 @@ import {
   useNavigate,
 } from "@tanstack/react-router";
 
-import { authClient } from "@/lib/auth/client";
-import { redirectSearchSchema, signInSchema } from "@/lib/auth/schemas";
-import { useFormSubmit } from "@/lib/use-form-submit";
+import { useFormSubmit } from "@/hooks/use-form-submit";
+import { authClient } from "@/modules/system/auth/auth-client";
+import {
+  redirectSearchSchema,
+  signInSchema,
+} from "@/modules/system/auth/auth.schema";
 
 const route = getRouteApi("/_frontend/sign-in");
 
