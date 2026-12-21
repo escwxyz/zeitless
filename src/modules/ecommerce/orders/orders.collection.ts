@@ -1,34 +1,23 @@
-import type { Access, CollectionConfig, FieldAccess } from "payload";
+import type { CollectionConfig } from "payload";
 
-import { COUNTRY_OPTIONS } from "@/commerce/countries";
-import { chargedAmountField, writtenByCommerce } from "@/commerce/fields";
-import { ORDER_STATE_LABELS, ORDER_STATES, SHIPPABLE_ORDER_STATES } from "@/commerce/order-state";
-import { hiddenField, isStaffField, nobody } from "@/lib/auth/access";
-import { hasRole, STAFF_ROLES } from "@/lib/auth/roles";
+import {
+  chargedLineFields,
+  pricingFields,
+} from "@/modules/ecommerce/checkout/checkout.field";
+import {
+  chargedAmountField,
+  writtenByCommerce,
+} from "@/modules/ecommerce/commerce/commerce.field";
+import { COUNTRY_OPTIONS } from "@/modules/ecommerce/shipping/countries";
+import { isStaffField, nobody } from "@/modules/system/auth/auth.access";
+import { hasRole, STAFF_ROLES } from "@/modules/system/auth/roles";
 import type { Order } from "@/payload-types";
 
-import { chargedLineFields, pricingFields } from "./checkouts";
-
-// Staff see every Order; a Customer with an Account sees their own. A Guest reaches theirs
-// through the private link in its confirmation email, which the storefront resolves.
-const readOrders: Access = ({ req }) => {
-  if (hasRole(req.user, ...STAFF_ROLES)) {
-    return true;
-  }
-
-  return req.user ? { account: { equals: req.user.id } } : false;
-};
-
-// Staff may enter the carrier and tracking number only once the Cancellation Window has closed
-const canEnterShipment: FieldAccess<Order> = ({ req, doc }) =>
-  hasRole(req.user, ...STAFF_ROLES) &&
-  doc !== undefined &&
-  SHIPPABLE_ORDER_STATES.includes(doc.state);
-
-const shipmentInput = {
-  create: hiddenField,
-  update: canEnterShipment,
-} as const;
+import { ORDER_STATE_LABELS, ORDER_STATES } from "./order-state";
+import { readOrders } from "./orders.access";
+import { orderEndpoints } from "./orders.endpoint";
+import { shipmentInput } from "./orders.field";
+import { shipOnTracking } from "./orders.hook";
 
 // What a Checkout becomes once its payment succeeds. Created and moved between states only by
 // the commerce module; Staff fill in the Shipment.
@@ -37,8 +26,26 @@ export const Orders: CollectionConfig = {
   admin: {
     group: "Sales",
     useAsTitle: "orderNumber",
-    defaultColumns: ["orderNumber", "email", "state", "total", "currency", "paidAt"],
+    defaultColumns: [
+      "orderNumber",
+      "email",
+      "state",
+      "total",
+      "currency",
+      "paidAt",
+    ],
     listSearchableFields: ["orderNumber", "email"],
+    components: {
+      edit: {
+        beforeDocumentControls: [
+          "/modules/ecommerce/orders/order-actions.admin#OrderActions",
+        ],
+      },
+    },
+  },
+  endpoints: orderEndpoints,
+  hooks: {
+    afterChange: [shipOnTracking],
   },
   access: {
     read: readOrders,
@@ -184,7 +191,8 @@ export const Orders: CollectionConfig = {
       name: "shipment",
       type: "group",
       admin: {
-        description: "Enter the carrier and tracking number once the parcel is sent.",
+        description:
+          "Enter the carrier and tracking number once the parcel is sent.",
       },
       fields: [
         {

@@ -1,0 +1,11 @@
+/* Staff actions above an Order's document controls */
+.actions {
+  display: flex;
+  gap: var(--spacer-2);
+  align-items: start;
+}
+
+.cancel {
+  display: grid;
+  gap: var(--spacer-2);
+}
