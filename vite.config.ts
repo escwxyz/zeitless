@@ -32,7 +32,15 @@ const fmt: UserConfig["fmt"] = {
 };
 
 const lint: UserConfig["lint"] = {
-  extends: [cloudflareLintConfig, core, react, tanstack, vitest, shadcn, antiSlop],
+  extends: [
+    cloudflareLintConfig,
+    core,
+    react,
+    tanstack,
+    vitest,
+    shadcn,
+    antiSlop,
+  ],
   env: cloudflareLintConfig.env,
   ignorePatterns: [
     "src/routeTree.gen.ts",
@@ -40,7 +48,10 @@ const lint: UserConfig["lint"] = {
     "worker-configuration.d.ts",
     ...cloudflareLintConfig.ignorePatterns,
   ],
-  jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }, ...shadcn.jsPlugins],
+  jsPlugins: [
+    { name: "vite-plus", specifier: "vite-plus/oxlint-plugin" },
+    ...shadcn.jsPlugins,
+  ],
   rules: {
     "no-console": ["error", { allow: ["error"] }],
     "func-style": "off",
@@ -50,11 +61,13 @@ const lint: UserConfig["lint"] = {
   options: { typeCheck: true },
 };
 
+const alias = {
+  "@/": `${path.resolve(__dirname, "src")}/`,
+};
+
 const resolve: UserConfig["resolve"] = {
   tsconfigPaths: true,
-  alias: {
-    "@/": `${path.resolve(__dirname, "src")}/`,
-  },
+  alias,
 };
 
 // Tests run inside workerd through Cloudflare's Vitest plugin. The dev-only plugins below (the
@@ -63,9 +76,22 @@ const resolve: UserConfig["resolve"] = {
 const testConfig = defineConfig({
   fmt,
   lint,
-  resolve,
+  resolve: {
+    ...resolve,
+    alias: {
+      ...alias,
+      "json-schema-to-typescript": path.resolve(
+        __dirname,
+        "src/test/stubs/json-schema-to-typescript.ts"
+      ),
+    },
+  },
+  test: {
+    setupFiles: ["./src/test/setup.ts"],
+  },
   plugins: [
     cloudflareTest({
+      main: "./src/test/worker.ts",
       wrangler: { configPath: "./wrangler.jsonc" },
       remoteBindings: false,
     }),
@@ -138,8 +164,8 @@ const appConfig = defineConfig(
         viteReact(pluginOptions.react),
       ]),
     }),
-    { payloadConfigPath: path.resolve(__dirname, "src", "payload.config.ts") },
-  ),
+    { payloadConfigPath: path.resolve(__dirname, "src", "payload.config.ts") }
+  )
 );
 
 export default process.env.VITEST === "true" ? testConfig : appConfig;
