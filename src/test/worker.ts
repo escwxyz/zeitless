@@ -4,6 +4,11 @@
 import { workerHandlers } from "@/worker";
 import type { WorkerHandler } from "@/worker";
 
-export { CustomerCheckouts, PaymentSettlement, PieceHold } from "@/worker/dos";
+export {
+  CheckoutRelease,
+  CustomerCheckouts,
+  PaymentSettlement,
+  PieceHold,
+} from "@/worker/dos";
 
 export default workerHandlers satisfies WorkerHandler;

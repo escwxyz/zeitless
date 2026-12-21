@@ -1,10 +1,7 @@
 import { relationId } from "@/lib/relations";
 import type { Currency } from "@/modules/ecommerce/pricing/currencies";
 import type { Money } from "@/modules/ecommerce/pricing/money";
-import {
-  convertedPrice,
-  previousPrice,
-} from "@/modules/ecommerce/pricing/prices";
+import { convertedPrice } from "@/modules/ecommerce/pricing/prices";
 import type { Piece } from "@/payload-types";
 
 import { PIECE_STATE_LABELS } from "./piece-state";
@@ -17,8 +14,9 @@ export interface DropSummary {
   releasedAt: string | null;
 }
 
-/** What a Piece's relationships resolve to, looked up once for a page of Pieces. */
+/** Values looked up once for a page of Pieces. */
 export interface PieceLookups {
+  previousPrices: ReadonlyMap<string, number | null>;
   brands: ReadonlyMap<string, string>;
   categories: ReadonlyMap<string, string>;
   styles: ReadonlyMap<string, string>;
@@ -54,7 +52,7 @@ export interface PieceView {
 }
 
 /** States in which a Customer sees a Piece's Price. */
-const PRICED_STATES: ReadonlySet<PieceState> = new Set([
+export const PRICED_STATES: ReadonlySet<PieceState> = new Set([
   "scheduled",
   "available",
   "held",
@@ -153,7 +151,7 @@ export function pieceView(
     })),
     description: piece.description ?? null,
     price: money(piece.price),
-    previousPrice: money(previousPrice(piece.priceHistory ?? [])),
+    previousPrice: money(lookups.previousPrices.get(piece.id)),
     reserved: piece.state === "held",
     buyable: piece.state === "available",
     drop: dropId === undefined ? null : (lookups.drops.get(dropId) ?? null),

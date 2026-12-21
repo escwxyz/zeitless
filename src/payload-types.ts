@@ -261,6 +261,7 @@ export interface Piece {
    * Held and Sold are set by Checkouts and Orders, never by hand.
    */
   state: 'draft' | 'scheduled' | 'available' | 'held' | 'sold' | 'retired';
+  heldByCheckout?: string | null;
   drop?: (string | null) | Drop;
   title: string;
   slug: string;
@@ -884,6 +885,11 @@ export interface Checkout {
   id: string;
   state: 'active' | 'completed' | 'abandoned' | 'expired';
   holdExpiresAt: string;
+  releasedAt?: string | null;
+  /**
+   * Reconcile historical Hold ownership before releasing this Checkout.
+   */
+  releaseBlocked?: boolean | null;
   email?: string | null;
   account?: (string | null) | User;
   currency: 'EUR' | 'USD' | 'GBP' | 'CHF' | 'SEK' | 'DKK' | 'NOK' | 'PLN' | 'CZK' | 'CAD' | 'AUD';
@@ -1785,6 +1791,7 @@ export interface PayloadLlmInstruction {
  */
 export interface PiecesSelect<T extends boolean = true> {
   state?: T;
+  heldByCheckout?: T;
   drop?: T;
   title?: T;
   slug?: T;
@@ -2022,6 +2029,8 @@ export interface CheckoutsSelect<T extends boolean = true> {
   id?: T;
   state?: T;
   holdExpiresAt?: T;
+  releasedAt?: T;
+  releaseBlocked?: T;
   email?: T;
   account?: T;
   currency?: T;

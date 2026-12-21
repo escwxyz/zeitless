@@ -33,7 +33,7 @@ export interface WithdrawalInput {
 export interface WithdrawalDeps {
   payload: BasePayload;
   payments: Pick<PaymentPort, "refund">;
-  moves: Pick<StateMoves, "eachPiece">;
+  moves: Pick<StateMoves, "returnSoldPieces">;
   notifications: Notifications;
   clock: Clock;
 }
@@ -99,11 +99,11 @@ export function createWithdrawals({
     await Promise.all(
       (["available", "retired"] as const).map(
         async (outcome) =>
-          await moves.eachPiece(
+          await moves.returnSoldPieces(
+            order.id,
             returned
               .filter((line) => line.outcome === outcome)
               .map(({ piece }) => piece),
-            "sold",
             outcome
           )
       )

@@ -66,13 +66,14 @@ export function createCommerce(deps: CommerceDeps) {
 
   /**
    * The time-based moves: releases Drops whose time has come, confirms Orders whose
-   * Cancellation Window has closed, expires Checkouts whose Hold alarm hasn't fired and finishes
-   * cancellations that stopped part-way.
+   * Cancellation Window has closed, expires Checkouts whose Hold alarm hasn't fired, and finishes
+   * Checkout releases and cancellations that stopped part-way.
    */
   async function runScheduledWork(): Promise<{
     dropsReleased: number;
     ordersConfirmed: number;
     checkoutsExpired: number;
+    checkoutReleasesResumed: number;
     cancellationsResumed: number;
   }> {
     const now = clock.now();
@@ -80,7 +81,7 @@ export function createCommerce(deps: CommerceDeps) {
     const [
       dropsReleased,
       ordersConfirmed,
-      checkoutsExpired,
+      { expired: checkoutsExpired, releasesResumed: checkoutReleasesResumed },
       cancellationsResumed,
     ] = await Promise.all([
       releaseDueDrops(now),
@@ -93,6 +94,7 @@ export function createCommerce(deps: CommerceDeps) {
       dropsReleased,
       ordersConfirmed,
       checkoutsExpired,
+      checkoutReleasesResumed,
       cancellationsResumed,
     };
   }

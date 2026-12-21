@@ -141,6 +141,14 @@ export interface Shop {
   stripe: ReturnType<typeof fakePayments>;
   /** Every email the shop put on the Queue. */
   emails: EmailMessage[];
+  /** Storage failures to inject, each while its flag is set. */
+  faults: {
+    releaseHolds: boolean;
+    releasePieces: boolean;
+    registerRelease: boolean;
+    afterRelease: boolean;
+  };
+  blockedHolds: Set<string>;
 }
 
 /**
@@ -153,11 +161,53 @@ export async function openShop(): Promise<Shop> {
   const emails: EmailMessage[] = [];
   const queue = queueNotifications(env.EMAILS);
 
+  const faults = {
+    releaseHolds: false,
+    releasePieces: false,
+    registerRelease: false,
+    afterRelease: false,
+  };
+
+  const blockedHolds = new Set<string>();
+  const moves = d1StateMoves(env.DATABASE, () => clock.now());
+
   overrideCommerceDeps((defaults) => ({
     ...defaults,
     clock,
     payments: stripe.port,
-    moves: d1StateMoves(env.DATABASE, () => clock.now()),
+    async releaseCheckout(id) {
+      if (faults.registerRelease) {
+        throw new Error("Release registration failed");
+      }
+
+      return await defaults.releaseCheckout(id);
+    },
+    holds: {
+      ...defaults.holds,
+      async release(pieceId, checkoutId) {
+        if (faults.releaseHolds || blockedHolds.has(pieceId)) {
+          throw new Error("Hold release failed");
+        }
+
+        await defaults.holds.release(pieceId, checkoutId);
+      },
+    },
+    moves: {
+      ...moves,
+      async releaseCheckout(id, pieceIds, to) {
+        if (faults.releasePieces) {
+          throw new Error("D1 write failed");
+        }
+
+        const released = await moves.releaseCheckout(id, pieceIds, to);
+
+        if (faults.afterRelease) {
+          throw new Error("D1 response interrupted");
+        }
+
+        return released;
+      },
+    },
     notifications: {
       async send(message) {
         emails.push(message);
@@ -172,6 +222,8 @@ export async function openShop(): Promise<Shop> {
     clock,
     stripe,
     emails,
+    faults,
+    blockedHolds,
   };
 }
 

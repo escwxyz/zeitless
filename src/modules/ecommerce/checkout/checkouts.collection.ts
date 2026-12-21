@@ -59,6 +59,27 @@ export const Checkouts: CollectionConfig = {
         date: { pickerAppearance: "dayAndTime" },
       },
     },
+    {
+      // Set once the Checkout's Holds are released and its Pieces moved on, in the same
+      // transaction as that move, so cleanup interrupted after the Checkout ended is resumed.
+      name: "releasedAt",
+      type: "date",
+      admin: {
+        position: "sidebar",
+        readOnly: true,
+        date: { pickerAppearance: "dayAndTime" },
+      },
+    },
+    {
+      name: "releaseBlocked",
+      type: "checkbox",
+      defaultValue: false,
+      admin: {
+        readOnly: true,
+        description:
+          "Reconcile historical Hold ownership before releasing this Checkout.",
+      },
+    },
     { name: "email", type: "email", index: true },
     {
       name: "account",

@@ -1,7 +1,11 @@
 import type { CollectionConfig } from "payload";
 
 import { moneyField } from "@/modules/ecommerce/commerce/commerce.field";
-import { isStaff, isStaffField } from "@/modules/system/auth/auth.access";
+import {
+  hiddenField,
+  isStaff,
+  isStaffField,
+} from "@/modules/system/auth/auth.access";
 
 import { PIECE_STATE_LABELS, PIECE_STATES } from "./piece-state";
 import { deleteDrafts, readPieces } from "./pieces.access";
@@ -42,6 +46,12 @@ export const Pieces: CollectionConfig = {
         description:
           "Held and Sold are set by Checkouts and Orders, never by hand.",
       },
+    },
+    {
+      name: "heldByCheckout",
+      type: "text",
+      access: { create: hiddenField, update: hiddenField, read: hiddenField },
+      admin: { hidden: true },
     },
     {
       name: "drop",

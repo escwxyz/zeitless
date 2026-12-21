@@ -1,6 +1,13 @@
-import { runDurableObjectAlarm } from "cloudflare:test";
+import { runDurableObjectAlarm, runInDurableObject } from "cloudflare:test";
 import { env } from "cloudflare:workers";
-import { beforeAll, beforeEach, describe, expect, it } from "vite-plus/test";
+import {
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
 
 import { asVisitor } from "@/lib/visitor.access";
 import { shippingFor } from "@/modules/ecommerce/shipping/shipping-zones.server";
@@ -26,6 +33,13 @@ let zones: Awaited<ReturnType<typeof seedSettings>>;
 const pieceHold = (pieceId: string) =>
   env.PIECE_HOLDS.get(env.PIECE_HOLDS.idFromName(pieceId));
 
+async function holdAlarmAt(pieceId: string) {
+  return await runInDurableObject(
+    pieceHold(pieceId),
+    async (_, state) => await state.storage.getAlarm()
+  );
+}
+
 async function checkoutState(id: string) {
   const checkout = await checkoutOf(shop.payload, id);
 
@@ -47,6 +61,20 @@ async function setUsdRate(rate: number) {
   });
 }
 
+/** Runs `end` while one storage write fails, as a transient failure after the Checkout ended. */
+async function interrupted(
+  fault: keyof Shop["faults"],
+  end: () => Promise<void>
+) {
+  shop.faults[fault] = true;
+
+  try {
+    await expect(end()).rejects.toThrow(/failed|interrupted/u);
+  } finally {
+    shop.faults[fault] = false;
+  }
+}
+
 describe("Checkout", () => {
   beforeAll(async () => {
     shop = await openShop();
@@ -58,6 +86,31 @@ describe("Checkout", () => {
   });
 
   describe("starting a Checkout", () => {
+    it("replaces a Checkout interrupted before its Pieces became Held", async () => {
+      const who = customer();
+      const piece = await seedPiece(shop.payload);
+      await env.DATABASE.prepare(
+        "CREATE TRIGGER interrupt_hold BEFORE UPDATE OF state ON pieces WHEN NEW.state = 'held' BEGIN SELECT RAISE(ABORT, 'interrupted'); END"
+      ).run();
+
+      try {
+        await expect(
+          shop.commerce.startCheckout(
+            who,
+            { pieces: [piece.id], country: "DE" },
+            "EUR"
+          )
+        ).rejects.toThrow(/interrupted/u);
+      } finally {
+        await env.DATABASE.prepare("DROP TRIGGER interrupt_hold").run();
+      }
+
+      const next = await startedCheckout(shop, who, [piece.id]);
+
+      await expect(checkoutState(next.checkoutId)).resolves.toBe("active");
+      await expect(pieceState(shop.payload, piece.id)).resolves.toBe("held");
+    });
+
     it("holds every Piece in the Cart and fixes their amounts", async () => {
       const [first, second] = [
         await seedPiece(shop.payload),
@@ -175,6 +228,69 @@ describe("Checkout", () => {
       await expect(pieceState(shop.payload, piece.id)).resolves.toBe(
         "available"
       );
+    });
+
+    it("preserves the full Hold when its alarm arrives early", async () => {
+      const piece = await seedPiece(shop.payload);
+
+      const { checkoutId, session } = await startedCheckout(shop, customer(), [
+        piece.id,
+      ]);
+
+      shop.clock.advance(29 * MINUTE);
+      await runDurableObjectAlarm(pieceHold(piece.id));
+
+      await expect(checkoutState(checkoutId)).resolves.toBe("active");
+      expect(shop.stripe.expired).not.toContain(session.id);
+      await expect(pieceState(shop.payload, piece.id)).resolves.toBe("held");
+
+      shop.clock.advance(MINUTE);
+
+      await expect(
+        runDurableObjectAlarm(pieceHold(piece.id))
+      ).resolves.toBeTruthy();
+      await expect(checkoutState(checkoutId)).resolves.toBe("expired");
+    });
+
+    it("keeps the replacement Hold deadline when an old expiry fails", async () => {
+      const who = customer();
+      const piece = await seedPiece(shop.payload);
+      const first = await startedCheckout(shop, who, [piece.id]);
+      shop.clock.advance(30 * MINUTE);
+
+      let replacementId = "";
+
+      const expiration = vi
+        .spyOn(shop.stripe.port, "expireSession")
+        .mockImplementationOnce(async () => {
+          const replacement = await startedCheckout(shop, who, [piece.id]);
+          replacementId = replacement.checkoutId;
+          throw new Error("Old expiration failed");
+        });
+
+      try {
+        await expect(
+          runDurableObjectAlarm(pieceHold(piece.id))
+        ).rejects.toThrow(/Old expiration failed/u);
+      } finally {
+        expiration.mockRestore();
+      }
+
+      await expect(checkoutState(first.checkoutId)).resolves.toBe("abandoned");
+      await expect(holdAlarmAt(piece.id)).resolves.toBe(
+        Date.parse("2027-03-01T11:00:00.000Z")
+      );
+
+      shop.clock.advance(29 * MINUTE);
+      await runDurableObjectAlarm(pieceHold(piece.id));
+
+      await expect(checkoutState(replacementId)).resolves.toBe("active");
+      await expect(pieceState(shop.payload, piece.id)).resolves.toBe("held");
+
+      shop.clock.advance(MINUTE);
+      await runDurableObjectAlarm(pieceHold(piece.id));
+
+      await expect(checkoutState(replacementId)).resolves.toBe("expired");
     });
 
     it("releases every Piece when the Hold expires", async () => {
@@ -313,6 +429,107 @@ describe("Checkout", () => {
       });
     });
 
+    it("keeps the Piece Sold when payment wins while expiry is in flight", async () => {
+      const who = customer();
+      const piece = await seedPiece(shop.payload);
+
+      const { checkoutId, session } = await startedCheckout(shop, who, [
+        piece.id,
+      ]);
+
+      shop.clock.advance(30 * MINUTE);
+
+      const expiration = vi
+        .spyOn(shop.stripe.port, "expireSession")
+        .mockImplementationOnce(async () => {
+          await shop.commerce.recordPayment(paidEvent(checkoutId, session.id));
+          throw new Error("Expiration timed out");
+        });
+
+      try {
+        await expect(
+          runDurableObjectAlarm(pieceHold(piece.id))
+        ).rejects.toThrow(/Expiration timed out/u);
+      } finally {
+        expiration.mockRestore();
+      }
+
+      await expect(
+        runDurableObjectAlarm(pieceHold(piece.id))
+      ).resolves.toBeFalsy();
+      await expect(checkoutState(checkoutId)).resolves.toBe("completed");
+      await expect(ordersFor(shop.payload, who.email)).resolves.toHaveLength(1);
+      await expect(pieceState(shop.payload, piece.id)).resolves.toBe("sold");
+    });
+
+    it.each(["expired", "abandoned"] as const)(
+      "refunds late payment on a disputed %s Checkout",
+      async (state) => {
+        const who = customer();
+        const piece = await seedPiece(shop.payload);
+
+        const { checkoutId, session } = await startedCheckout(shop, who, [
+          piece.id,
+        ]);
+
+        await shop.payload.update({
+          collection: "checkouts",
+          id: checkoutId,
+          data: { state, releaseBlocked: true },
+          overrideAccess: true,
+        });
+        const late = paidEvent(checkoutId, session.id);
+
+        await expect(shop.commerce.recordPayment(late)).resolves.toBe(
+          "refunded"
+        );
+        expect(shop.stripe.refunds).toContainEqual(
+          expect.objectContaining({ paymentIntentId: late.paymentIntentId })
+        );
+        await expect(ordersFor(shop.payload, who.email)).resolves.toHaveLength(
+          0
+        );
+        await expect(pieceState(shop.payload, piece.id)).resolves.toBe("held");
+      }
+    );
+
+    it("retries closing a disputed Checkout through the sweep without releasing its Hold", async () => {
+      const piece = await seedPiece(shop.payload);
+
+      const { checkoutId, session } = await startedCheckout(shop, customer(), [
+        piece.id,
+      ]);
+
+      await shop.payload.update({
+        collection: "checkouts",
+        id: checkoutId,
+        data: { releaseBlocked: true },
+        overrideAccess: true,
+      });
+      shop.clock.advance(30 * MINUTE);
+      shop.stripe.failExpiration = true;
+
+      try {
+        await expect(
+          runDurableObjectAlarm(pieceHold(piece.id))
+        ).rejects.toThrow("Stripe expiration failed");
+      } finally {
+        shop.stripe.failExpiration = false;
+      }
+
+      await expect(checkoutState(checkoutId)).resolves.toBe("active");
+
+      shop.clock.advance(3 * MINUTE);
+      await shop.commerce.runScheduledWork();
+
+      expect(shop.stripe.expired).toContain(session.id);
+      await expect(checkoutState(checkoutId)).resolves.toBe("expired");
+      await expect(pieceState(shop.payload, piece.id)).resolves.toBe("held");
+      await expect(
+        runDurableObjectAlarm(pieceHold(piece.id))
+      ).resolves.toBeTruthy();
+    });
+
     it("refunds a payment that arrives after the Checkout expired, and creates no Order", async () => {
       const who = customer();
       const piece = await seedPiece(shop.payload);
@@ -424,6 +641,314 @@ describe("Checkout", () => {
       await expect(pieceState(shop.payload, piece.id)).resolves.toBe(
         "available"
       );
+    });
+  });
+
+  describe("a Checkout whose cleanup fails after it ends", () => {
+    it("retries abandonment after the last Hold is gone, even after another outage", async () => {
+      const piece = await seedPiece(shop.payload);
+
+      const { checkoutId } = await startedCheckout(shop, customer(), [
+        piece.id,
+      ]);
+
+      await interrupted("releasePieces", async () => {
+        await shop.commerce.abandonCheckout(checkoutId);
+      });
+
+      await expect(
+        runDurableObjectAlarm(pieceHold(piece.id))
+      ).resolves.toBeFalsy();
+
+      const release = env.CHECKOUT_RELEASES.getByName(checkoutId);
+      shop.faults.releasePieces = true;
+
+      try {
+        await runDurableObjectAlarm(release);
+      } finally {
+        shop.faults.releasePieces = false;
+      }
+
+      await expect(pieceState(shop.payload, piece.id)).resolves.toBe("held");
+      await expect(runDurableObjectAlarm(release)).resolves.toBeTruthy();
+      await expect(pieceState(shop.payload, piece.id)).resolves.toBe(
+        "available"
+      );
+      await expect(runDurableObjectAlarm(release)).resolves.toBeFalsy();
+
+      await startedCheckout(shop, customer(), [piece.id]);
+    });
+
+    it("keeps the whole Cart Held until the failed Hold release succeeds", async () => {
+      const first = await seedPiece(shop.payload);
+      const second = await seedPiece(shop.payload);
+      const ids = [first.id, second.id];
+      const { checkoutId } = await startedCheckout(shop, customer(), ids);
+      shop.blockedHolds.add(second.id);
+
+      try {
+        await expect(shop.commerce.abandonCheckout(checkoutId)).rejects.toThrow(
+          /interrupted/u
+        );
+      } finally {
+        shop.blockedHolds.delete(second.id);
+      }
+
+      await expect(pieceStates(shop.payload, ids)).resolves.toStrictEqual([
+        "held",
+        "held",
+      ]);
+      await expect(
+        runDurableObjectAlarm(pieceHold(first.id))
+      ).resolves.toBeFalsy();
+      await expect(
+        runDurableObjectAlarm(env.CHECKOUT_RELEASES.getByName(checkoutId))
+      ).resolves.toBeTruthy();
+      await expect(pieceStates(shop.payload, ids)).resolves.toStrictEqual([
+        "available",
+        "available",
+      ]);
+
+      await startedCheckout(shop, customer(), ids);
+    });
+
+    it("recovers expiry after the Hold was removed", async () => {
+      const piece = await seedPiece(shop.payload);
+
+      const { checkoutId } = await startedCheckout(shop, customer(), [
+        piece.id,
+      ]);
+
+      shop.clock.advance(30 * MINUTE);
+      await interrupted("releasePieces", async () => {
+        await runDurableObjectAlarm(pieceHold(piece.id));
+      });
+
+      await expect(checkoutState(checkoutId)).resolves.toBe("expired");
+      await expect(pieceState(shop.payload, piece.id)).resolves.toBe("held");
+      await expect(
+        runDurableObjectAlarm(env.CHECKOUT_RELEASES.getByName(checkoutId))
+      ).resolves.toBeTruthy();
+      await expect(pieceState(shop.payload, piece.id)).resolves.toBe(
+        "available"
+      );
+    });
+
+    it("preserves a replacement Hold until its deadline after a lost commit response", async () => {
+      const piece = await seedPiece(shop.payload);
+
+      const { checkoutId } = await startedCheckout(shop, customer(), [
+        piece.id,
+      ]);
+
+      await interrupted("afterRelease", async () => {
+        await shop.commerce.abandonCheckout(checkoutId);
+      });
+      shop.clock.advance(10 * MINUTE);
+      const next = await startedCheckout(shop, customer(), [piece.id]);
+
+      await expect(
+        runDurableObjectAlarm(env.CHECKOUT_RELEASES.getByName(checkoutId))
+      ).resolves.toBeTruthy();
+
+      await expect(holdAlarmAt(piece.id)).resolves.toBe(
+        Date.parse("2027-03-01T10:40:00.000Z")
+      );
+
+      shop.clock.advance(29 * MINUTE);
+
+      await expect(checkoutState(next.checkoutId)).resolves.toBe("active");
+      await expect(pieceState(shop.payload, piece.id)).resolves.toBe("held");
+
+      shop.clock.advance(MINUTE);
+
+      await runDurableObjectAlarm(pieceHold(piece.id));
+
+      await expect(checkoutState(next.checkoutId)).resolves.toBe("expired");
+    });
+
+    it("stops automatic retries without touching Holds flagged for reconciliation", async () => {
+      const piece = await seedPiece(shop.payload);
+
+      const { checkoutId } = await startedCheckout(shop, customer(), [
+        piece.id,
+      ]);
+
+      await interrupted("releaseHolds", async () => {
+        await shop.commerce.abandonCheckout(checkoutId);
+      });
+      await shop.payload.update({
+        collection: "checkouts",
+        id: checkoutId,
+        data: { releaseBlocked: true },
+        overrideAccess: true,
+      });
+      const release = env.CHECKOUT_RELEASES.getByName(checkoutId);
+
+      await expect(runDurableObjectAlarm(release)).resolves.toBeTruthy();
+      await expect(
+        shop.commerce.abandonCheckout(checkoutId)
+      ).resolves.toBeFalsy();
+
+      shop.clock.advance(3 * MINUTE);
+      await shop.commerce.runScheduledWork();
+
+      await expect(runDurableObjectAlarm(release)).resolves.toBeFalsy();
+      await expect(pieceState(shop.payload, piece.id)).resolves.toBe("held");
+      await expect(holdAlarmAt(piece.id)).resolves.toBe(
+        Date.parse("2027-03-01T10:30:00.000Z")
+      );
+    });
+
+    it("is finished by its Hold alarm firing again", async () => {
+      const piece = await seedPiece(shop.payload);
+
+      const { checkoutId } = await startedCheckout(shop, customer(), [
+        piece.id,
+      ]);
+
+      shop.clock.advance(30 * MINUTE);
+
+      await interrupted("releaseHolds", async () => {
+        await runDurableObjectAlarm(pieceHold(piece.id));
+      });
+
+      await expect(checkoutState(checkoutId)).resolves.toBe("expired");
+      await expect(pieceState(shop.payload, piece.id)).resolves.toBe("held");
+
+      await expect(
+        runDurableObjectAlarm(pieceHold(piece.id))
+      ).resolves.toBeTruthy();
+      await expect(pieceState(shop.payload, piece.id)).resolves.toBe(
+        "available"
+      );
+    });
+
+    it("recovers a missed registration while Stripe expiration fails elsewhere", async () => {
+      const other = await seedPiece(shop.payload);
+      const active = await startedCheckout(shop, customer(), [other.id]);
+      shop.clock.advance(30 * MINUTE);
+      const piece = await seedPiece(shop.payload);
+
+      const { checkoutId } = await startedCheckout(shop, customer(), [
+        piece.id,
+      ]);
+
+      await interrupted("registerRelease", async () => {
+        await shop.commerce.abandonCheckout(checkoutId);
+      });
+
+      await expect(checkoutState(checkoutId)).resolves.toBe("abandoned");
+
+      await expect(
+        runDurableObjectAlarm(env.CHECKOUT_RELEASES.getByName(checkoutId))
+      ).resolves.toBeFalsy();
+
+      shop.clock.advance(3 * MINUTE);
+      shop.stripe.failExpiration = true;
+
+      try {
+        const first = await shop.commerce.runScheduledWork();
+        const second = await shop.commerce.runScheduledWork();
+
+        expect(first.checkoutReleasesResumed).toBe(1);
+        expect(second.checkoutReleasesResumed).toBe(0);
+        await expect(checkoutState(active.checkoutId)).resolves.toBe("active");
+        await expect(pieceState(shop.payload, other.id)).resolves.toBe("held");
+      } finally {
+        shop.stripe.failExpiration = false;
+      }
+
+      await expect(pieceState(shop.payload, piece.id)).resolves.toBe(
+        "available"
+      );
+    });
+
+    it("retries cleanup before acknowledging a redelivered payment failure", async () => {
+      const piece = await seedPiece(shop.payload);
+
+      const { checkoutId, session } = await startedCheckout(shop, customer(), [
+        piece.id,
+      ]);
+
+      const failed = {
+        id: `evt_failed_${checkoutId}`,
+        type: "failed" as const,
+        checkoutId,
+        sessionId: session.id,
+      };
+
+      const deliver = async () => {
+        await shop.commerce.recordPayment(failed);
+      };
+
+      await interrupted("releaseHolds", deliver);
+
+      await expect(checkoutState(checkoutId)).resolves.toBe("expired");
+
+      await interrupted("releaseHolds", deliver);
+
+      await expect(pieceState(shop.payload, piece.id)).resolves.toBe("held");
+
+      await expect(shop.commerce.recordPayment(failed)).resolves.toBe(
+        "checkout-expired"
+      );
+      await expect(pieceState(shop.payload, piece.id)).resolves.toBe(
+        "available"
+      );
+      await expect(shop.commerce.recordPayment(failed)).resolves.toBe(
+        "duplicate"
+      );
+    });
+
+    it("releases after verified failure before Stripe redelivers", async () => {
+      const piece = await seedPiece(shop.payload);
+
+      const { checkoutId, session } = await startedCheckout(shop, customer(), [
+        piece.id,
+      ]);
+
+      const failed = {
+        id: `evt_failed_${checkoutId}`,
+        type: "failed" as const,
+        checkoutId,
+        sessionId: session.id,
+      };
+
+      await interrupted("releasePieces", async () => {
+        await shop.commerce.recordPayment(failed);
+      });
+
+      await expect(checkoutState(checkoutId)).resolves.toBe("expired");
+
+      await expect(
+        runDurableObjectAlarm(env.CHECKOUT_RELEASES.getByName(checkoutId))
+      ).resolves.toBeTruthy();
+      await expect(pieceState(shop.payload, piece.id)).resolves.toBe(
+        "available"
+      );
+      await expect(shop.commerce.recordPayment(failed)).resolves.toBe(
+        "checkout-expired"
+      );
+      await expect(pieceState(shop.payload, piece.id)).resolves.toBe(
+        "available"
+      );
+    });
+
+    it("lets the Customer start again once it is finished", async () => {
+      const who = customer();
+      const piece = await seedPiece(shop.payload);
+      const { checkoutId } = await startedCheckout(shop, who, [piece.id]);
+
+      await interrupted("releasePieces", async () => {
+        await shop.commerce.abandonCheckout(checkoutId);
+      });
+
+      // Starting again ends the previous Checkout first, which finishes its release
+      await expect(
+        startedCheckout(shop, who, [piece.id])
+      ).resolves.toMatchObject({ checkoutId: expect.any(String) });
+      await expect(pieceState(shop.payload, piece.id)).resolves.toBe("held");
     });
   });
 

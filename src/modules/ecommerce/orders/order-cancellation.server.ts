@@ -32,7 +32,7 @@ export type CancelledBy =
 export interface OrderCancellationDeps {
   payload: BasePayload;
   payments: Pick<PaymentPort, "refund">;
-  moves: Pick<StateMoves, "order" | "eachPiece">;
+  moves: Pick<StateMoves, "order" | "returnSoldPieces">;
   notifications: Notifications;
   clock: Clock;
 }
@@ -66,30 +66,6 @@ export function createOrderCancellation({
     });
   }
 
-  /** Pieces of this Order that a later, uncancelled Order has bought. */
-  async function boughtSince(order: Order, pieceIds: readonly string[]) {
-    if (pieceIds.length === 0) {
-      return new Set<string>();
-    }
-
-    const { docs } = await payload.find({
-      collection: "orders",
-      where: {
-        and: [
-          { id: { not_equals: order.id } },
-          { state: { not_equals: "cancelled" } },
-          { "lines.piece": { in: [...pieceIds] } },
-        ],
-      },
-      depth: 0,
-      pagination: false,
-      select: { lines: true },
-      ...asCommerce,
-    });
-
-    return new Set(docs.flatMap(({ lines }) => linePieces(lines)));
-  }
-
   /**
    * The steps after the move to Cancelled, each recorded once done, so running it again after a
    * failure picks up where it stopped. The refund is idempotent at Stripe; the email may go out
@@ -117,19 +93,16 @@ export function createOrderCancellation({
       (cancellation.retiredPieces ?? []).map((piece) => relationId(piece)!)
     );
 
-    // A Piece put back on sale by an earlier run may have been bought again since
     const pieceIds = linePieces(current.lines);
-    const taken = await boughtSince(current, pieceIds);
-    const ours = pieceIds.filter((id) => !taken.has(id));
 
-    await moves.eachPiece(
-      ours.filter((id) => retired.has(id)),
-      "sold",
+    await moves.returnSoldPieces(
+      current.id,
+      pieceIds.filter((id) => retired.has(id)),
       "retired"
     );
-    await moves.eachPiece(
-      ours.filter((id) => !retired.has(id)),
-      "sold",
+    await moves.returnSoldPieces(
+      current.id,
+      pieceIds.filter((id) => !retired.has(id)),
       "available"
     );
 
