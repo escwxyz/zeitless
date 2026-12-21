@@ -1,6 +1,7 @@
 import * as migration_20261220_205507_init from './20261220_205507_init';
 import * as migration_20261220_221723_drop_reminder_claim from './20261220_221723_drop_reminder_claim';
 import * as migration_20261221_183843_cancellation_progress from './20261221_183843_cancellation_progress';
+import * as migration_20261221_185217_checkout_release_progress from './20261221_185217_checkout_release_progress';
 
 export const migrations = [
   {
@@ -16,6 +17,11 @@ export const migrations = [
   {
     up: migration_20261221_183843_cancellation_progress.up,
     down: migration_20261221_183843_cancellation_progress.down,
-    name: '20261221_183843_cancellation_progress'
+    name: '20261221_183843_cancellation_progress',
+  },
+  {
+    up: migration_20261221_185217_checkout_release_progress.up,
+    down: migration_20261221_185217_checkout_release_progress.down,
+    name: '20261221_185217_checkout_release_progress'
   },
 ];

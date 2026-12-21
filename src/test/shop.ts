@@ -141,6 +141,8 @@ export interface Shop {
   stripe: ReturnType<typeof fakePayments>;
   /** Every email the shop put on the Queue. */
   emails: EmailMessage[];
+  /** Storage failures to inject, each while its flag is set. */
+  faults: { releaseHolds: boolean; releasePieces: boolean };
 }
 
 /**
@@ -152,12 +154,33 @@ export async function openShop(): Promise<Shop> {
   const stripe = fakePayments();
   const emails: EmailMessage[] = [];
   const queue = queueNotifications(env.EMAILS);
+  const faults = { releaseHolds: false, releasePieces: false };
+  const moves = d1StateMoves(env.DATABASE, () => clock.now());
 
   overrideCommerceDeps((defaults) => ({
     ...defaults,
     clock,
     payments: stripe.port,
-    moves: d1StateMoves(env.DATABASE, () => clock.now()),
+    holds: {
+      ...defaults.holds,
+      async release(pieceId, checkoutId) {
+        if (faults.releaseHolds) {
+          throw new Error("Hold release failed");
+        }
+
+        await defaults.holds.release(pieceId, checkoutId);
+      },
+    },
+    moves: {
+      ...moves,
+      async releaseCheckout(id, pieceIds, to) {
+        if (faults.releasePieces) {
+          throw new Error("D1 write failed");
+        }
+
+        return await moves.releaseCheckout(id, pieceIds, to);
+      },
+    },
     notifications: {
       async send(message) {
         emails.push(message);
@@ -172,6 +195,7 @@ export async function openShop(): Promise<Shop> {
     clock,
     stripe,
     emails,
+    faults,
   };
 }
 

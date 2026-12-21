@@ -25,6 +25,16 @@ export interface StateMoves {
     from: readonly CheckoutState[],
     to: CheckoutState
   ) => Promise<boolean>;
+  /**
+   * Moves each of an ended Checkout's Pieces that is still Held to `to` and records the Checkout
+   * as released, in one transaction. Does nothing once it is released, so a repeat can't move a
+   * Piece that another Checkout has held since. Returns whether this call released it.
+   */
+  releaseCheckout: (
+    id: string,
+    pieceIds: readonly string[],
+    to: "available" | "sold"
+  ) => Promise<boolean>;
   order: (
     id: string,
     from: readonly OrderState[],
@@ -94,6 +104,36 @@ export function d1StateMoves(db: D1Database, now: () => Date): StateMoves {
       return moved > 0;
     },
 
+    async releaseCheckout(id, pieceIds, to) {
+      const at = stamp();
+      const statements: D1PreparedStatement[] = [];
+
+      if (pieceIds.length > 0) {
+        statements.push(
+          db
+            .prepare(
+              `UPDATE pieces SET state = ?, updated_at = ?
+               WHERE id IN (${placeholders(pieceIds.length)}) AND state = 'held'
+                 AND (SELECT released_at FROM checkouts WHERE id = ?) IS NULL`
+            )
+            .bind(to, at, ...pieceIds, id)
+        );
+      }
+
+      statements.push(
+        db
+          .prepare(
+            `UPDATE checkouts SET released_at = ?, updated_at = ?
+             WHERE id = ? AND released_at IS NULL`
+          )
+          .bind(at, at, id)
+      );
+
+      // A batch runs as one transaction
+      const results = await db.batch(statements);
+
+      return (results.at(-1)?.meta.changes ?? 0) > 0;
+    },
     async order(id, from, to) {
       const moved = await changes(
         db

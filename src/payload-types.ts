@@ -884,6 +884,7 @@ export interface Checkout {
   id: string;
   state: 'active' | 'completed' | 'abandoned' | 'expired';
   holdExpiresAt: string;
+  releasedAt?: string | null;
   email?: string | null;
   account?: (string | null) | User;
   currency: 'EUR' | 'USD' | 'GBP' | 'CHF' | 'SEK' | 'DKK' | 'NOK' | 'PLN' | 'CZK' | 'CAD' | 'AUD';
@@ -2022,6 +2023,7 @@ export interface CheckoutsSelect<T extends boolean = true> {
   id?: T;
   state?: T;
   holdExpiresAt?: T;
+  releasedAt?: T;
   email?: T;
   account?: T;
   currency?: T;

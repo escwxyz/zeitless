@@ -1,5 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 
+import { MINUTE_MS } from "@/lib/clock";
 import { getCommerce } from "@/modules/ecommerce/commerce/runtime.server";
 
 interface HoldRecord {
@@ -8,6 +9,9 @@ interface HoldRecord {
 }
 
 const HOLD = "hold";
+
+// An alarm that couldn't expire its Checkout fires again after this long
+const RETRY_MS = MINUTE_MS;
 
 /**
  * One per Piece. Places, times and releases the Piece's Hold. Its methods only touch its own
@@ -46,7 +50,14 @@ export class PieceHold extends DurableObject<Env> {
     }
 
     const commerce = await getCommerce();
-    await commerce.expireCheckout(current.checkoutId);
+
+    try {
+      await commerce.expireCheckout(current.checkoutId);
+    } catch (error) {
+      // Keep trying while the Hold lasts, so a failed release can't keep the Piece from sale
+      await this.ctx.storage.setAlarm(Date.now() + RETRY_MS);
+      throw error;
+    }
     // Only Checkout releases the Hold. Pending payments still need it after this alarm.
   }
 }
