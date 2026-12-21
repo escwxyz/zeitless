@@ -13,12 +13,19 @@ import { Route as FrontendRouteImport } from './app/_frontend'
 import { Route as PayloadRouteImport } from './app/_payload'
 import { Route as FrontendIndexRouteImport } from './app/_frontend/index'
 import { Route as FrontendAccountRouteImport } from './app/_frontend/account'
+import { Route as FrontendCartRouteImport } from './app/_frontend/cart'
 import { Route as FrontendSignInRouteImport } from './app/_frontend/sign-in'
 import { Route as FrontendSignUpRouteImport } from './app/_frontend/sign-up'
+import { Route as FrontendCheckoutCancelledRouteImport } from './app/_frontend/checkout.cancelled'
+import { Route as FrontendCheckoutCompleteRouteImport } from './app/_frontend/checkout.complete'
+import { Route as FrontendDropsSlugRouteImport } from './app/_frontend/drops.$slug'
+import { Route as FrontendOrdersTokenRouteImport } from './app/_frontend/orders.$token'
+import { Route as FrontendPiecesSlugRouteImport } from './app/_frontend/pieces.$slug'
 import { Route as PayloadAdminIndexRouteImport } from './app/_payload/admin.index'
 import { Route as PayloadAdminSplatRouteImport } from './app/_payload/admin.$'
 import { Route as PayloadApiSplatRouteImport } from './app/_payload/api.$'
 import { Route as ApiAuthSplatRouteImport } from './app/api.auth.$'
+import { Route as ApiStripeWebhookRouteImport } from './app/api.stripe.webhook'
 
 const FrontendRoute = FrontendRouteImport.update({
   id: '/_frontend',
@@ -38,6 +45,11 @@ const FrontendAccountRoute = FrontendAccountRouteImport.update({
   path: '/account',
   getParentRoute: () => FrontendRoute,
 } as any)
+const FrontendCartRoute = FrontendCartRouteImport.update({
+  id: '/cart',
+  path: '/cart',
+  getParentRoute: () => FrontendRoute,
+} as any)
 const FrontendSignInRoute = FrontendSignInRouteImport.update({
   id: '/sign-in',
   path: '/sign-in',
@@ -46,6 +58,33 @@ const FrontendSignInRoute = FrontendSignInRouteImport.update({
 const FrontendSignUpRoute = FrontendSignUpRouteImport.update({
   id: '/sign-up',
   path: '/sign-up',
+  getParentRoute: () => FrontendRoute,
+} as any)
+const FrontendCheckoutCancelledRoute =
+  FrontendCheckoutCancelledRouteImport.update({
+    id: '/checkout/cancelled',
+    path: '/checkout/cancelled',
+    getParentRoute: () => FrontendRoute,
+  } as any)
+const FrontendCheckoutCompleteRoute =
+  FrontendCheckoutCompleteRouteImport.update({
+    id: '/checkout/complete',
+    path: '/checkout/complete',
+    getParentRoute: () => FrontendRoute,
+  } as any)
+const FrontendDropsSlugRoute = FrontendDropsSlugRouteImport.update({
+  id: '/drops/$slug',
+  path: '/drops/$slug',
+  getParentRoute: () => FrontendRoute,
+} as any)
+const FrontendOrdersTokenRoute = FrontendOrdersTokenRouteImport.update({
+  id: '/orders/$token',
+  path: '/orders/$token',
+  getParentRoute: () => FrontendRoute,
+} as any)
+const FrontendPiecesSlugRoute = FrontendPiecesSlugRouteImport.update({
+  id: '/pieces/$slug',
+  path: '/pieces/$slug',
   getParentRoute: () => FrontendRoute,
 } as any)
 const PayloadAdminIndexRoute = PayloadAdminIndexRouteImport.update({
@@ -68,25 +107,44 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiStripeWebhookRoute = ApiStripeWebhookRouteImport.update({
+  id: '/api/stripe/webhook',
+  path: '/api/stripe/webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof FrontendIndexRoute
   '/account': typeof FrontendAccountRoute
+  '/cart': typeof FrontendCartRoute
   '/sign-in': typeof FrontendSignInRoute
   '/sign-up': typeof FrontendSignUpRoute
+  '/checkout/cancelled': typeof FrontendCheckoutCancelledRoute
+  '/checkout/complete': typeof FrontendCheckoutCompleteRoute
+  '/drops/$slug': typeof FrontendDropsSlugRoute
+  '/orders/$token': typeof FrontendOrdersTokenRoute
+  '/pieces/$slug': typeof FrontendPiecesSlugRoute
   '/admin/$': typeof PayloadAdminSplatRoute
   '/api/$': typeof PayloadApiSplatRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/stripe/webhook': typeof ApiStripeWebhookRoute
   '/admin/': typeof PayloadAdminIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof FrontendIndexRoute
   '/account': typeof FrontendAccountRoute
+  '/cart': typeof FrontendCartRoute
   '/sign-in': typeof FrontendSignInRoute
   '/sign-up': typeof FrontendSignUpRoute
+  '/checkout/cancelled': typeof FrontendCheckoutCancelledRoute
+  '/checkout/complete': typeof FrontendCheckoutCompleteRoute
+  '/drops/$slug': typeof FrontendDropsSlugRoute
+  '/orders/$token': typeof FrontendOrdersTokenRoute
+  '/pieces/$slug': typeof FrontendPiecesSlugRoute
   '/admin/$': typeof PayloadAdminSplatRoute
   '/api/$': typeof PayloadApiSplatRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/stripe/webhook': typeof ApiStripeWebhookRoute
   '/admin': typeof PayloadAdminIndexRoute
 }
 export interface FileRoutesById {
@@ -94,12 +152,19 @@ export interface FileRoutesById {
   '/_frontend': typeof FrontendRouteWithChildren
   '/_payload': typeof PayloadRouteWithChildren
   '/_frontend/account': typeof FrontendAccountRoute
+  '/_frontend/cart': typeof FrontendCartRoute
   '/_frontend/sign-in': typeof FrontendSignInRoute
   '/_frontend/sign-up': typeof FrontendSignUpRoute
   '/_frontend/': typeof FrontendIndexRoute
+  '/_frontend/checkout/cancelled': typeof FrontendCheckoutCancelledRoute
+  '/_frontend/checkout/complete': typeof FrontendCheckoutCompleteRoute
+  '/_frontend/drops/$slug': typeof FrontendDropsSlugRoute
+  '/_frontend/orders/$token': typeof FrontendOrdersTokenRoute
+  '/_frontend/pieces/$slug': typeof FrontendPiecesSlugRoute
   '/_payload/admin/$': typeof PayloadAdminSplatRoute
   '/_payload/api/$': typeof PayloadApiSplatRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/stripe/webhook': typeof ApiStripeWebhookRoute
   '/_payload/admin/': typeof PayloadAdminIndexRoute
 }
 export interface FileRouteTypes {
@@ -107,33 +172,54 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/account'
+    | '/cart'
     | '/sign-in'
     | '/sign-up'
+    | '/checkout/cancelled'
+    | '/checkout/complete'
+    | '/drops/$slug'
+    | '/orders/$token'
+    | '/pieces/$slug'
     | '/admin/$'
     | '/api/$'
     | '/api/auth/$'
+    | '/api/stripe/webhook'
     | '/admin/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/account'
+    | '/cart'
     | '/sign-in'
     | '/sign-up'
+    | '/checkout/cancelled'
+    | '/checkout/complete'
+    | '/drops/$slug'
+    | '/orders/$token'
+    | '/pieces/$slug'
     | '/admin/$'
     | '/api/$'
     | '/api/auth/$'
+    | '/api/stripe/webhook'
     | '/admin'
   id:
     | '__root__'
     | '/_frontend'
     | '/_payload'
     | '/_frontend/account'
+    | '/_frontend/cart'
     | '/_frontend/sign-in'
     | '/_frontend/sign-up'
     | '/_frontend/'
+    | '/_frontend/checkout/cancelled'
+    | '/_frontend/checkout/complete'
+    | '/_frontend/drops/$slug'
+    | '/_frontend/orders/$token'
+    | '/_frontend/pieces/$slug'
     | '/_payload/admin/$'
     | '/_payload/api/$'
     | '/api/auth/$'
+    | '/api/stripe/webhook'
     | '/_payload/admin/'
   fileRoutesById: FileRoutesById
 }
@@ -141,6 +227,7 @@ export interface RootRouteChildren {
   FrontendRoute: typeof FrontendRouteWithChildren
   PayloadRoute: typeof PayloadRouteWithChildren
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiStripeWebhookRoute: typeof ApiStripeWebhookRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -173,6 +260,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FrontendAccountRouteImport
       parentRoute: typeof FrontendRoute
     }
+    '/_frontend/cart': {
+      id: '/_frontend/cart'
+      path: '/cart'
+      fullPath: '/cart'
+      preLoaderRoute: typeof FrontendCartRouteImport
+      parentRoute: typeof FrontendRoute
+    }
     '/_frontend/sign-in': {
       id: '/_frontend/sign-in'
       path: '/sign-in'
@@ -185,6 +279,41 @@ declare module '@tanstack/react-router' {
       path: '/sign-up'
       fullPath: '/sign-up'
       preLoaderRoute: typeof FrontendSignUpRouteImport
+      parentRoute: typeof FrontendRoute
+    }
+    '/_frontend/checkout/cancelled': {
+      id: '/_frontend/checkout/cancelled'
+      path: '/checkout/cancelled'
+      fullPath: '/checkout/cancelled'
+      preLoaderRoute: typeof FrontendCheckoutCancelledRouteImport
+      parentRoute: typeof FrontendRoute
+    }
+    '/_frontend/checkout/complete': {
+      id: '/_frontend/checkout/complete'
+      path: '/checkout/complete'
+      fullPath: '/checkout/complete'
+      preLoaderRoute: typeof FrontendCheckoutCompleteRouteImport
+      parentRoute: typeof FrontendRoute
+    }
+    '/_frontend/drops/$slug': {
+      id: '/_frontend/drops/$slug'
+      path: '/drops/$slug'
+      fullPath: '/drops/$slug'
+      preLoaderRoute: typeof FrontendDropsSlugRouteImport
+      parentRoute: typeof FrontendRoute
+    }
+    '/_frontend/orders/$token': {
+      id: '/_frontend/orders/$token'
+      path: '/orders/$token'
+      fullPath: '/orders/$token'
+      preLoaderRoute: typeof FrontendOrdersTokenRouteImport
+      parentRoute: typeof FrontendRoute
+    }
+    '/_frontend/pieces/$slug': {
+      id: '/_frontend/pieces/$slug'
+      path: '/pieces/$slug'
+      fullPath: '/pieces/$slug'
+      preLoaderRoute: typeof FrontendPiecesSlugRouteImport
       parentRoute: typeof FrontendRoute
     }
     '/_payload/admin/': {
@@ -215,21 +344,40 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/stripe/webhook': {
+      id: '/api/stripe/webhook'
+      path: '/api/stripe/webhook'
+      fullPath: '/api/stripe/webhook'
+      preLoaderRoute: typeof ApiStripeWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 interface FrontendRouteChildren {
   FrontendAccountRoute: typeof FrontendAccountRoute
+  FrontendCartRoute: typeof FrontendCartRoute
   FrontendSignInRoute: typeof FrontendSignInRoute
   FrontendSignUpRoute: typeof FrontendSignUpRoute
   FrontendIndexRoute: typeof FrontendIndexRoute
+  FrontendCheckoutCancelledRoute: typeof FrontendCheckoutCancelledRoute
+  FrontendCheckoutCompleteRoute: typeof FrontendCheckoutCompleteRoute
+  FrontendDropsSlugRoute: typeof FrontendDropsSlugRoute
+  FrontendOrdersTokenRoute: typeof FrontendOrdersTokenRoute
+  FrontendPiecesSlugRoute: typeof FrontendPiecesSlugRoute
 }
 
 const FrontendRouteChildren: FrontendRouteChildren = {
   FrontendAccountRoute: FrontendAccountRoute,
+  FrontendCartRoute: FrontendCartRoute,
   FrontendSignInRoute: FrontendSignInRoute,
   FrontendSignUpRoute: FrontendSignUpRoute,
   FrontendIndexRoute: FrontendIndexRoute,
+  FrontendCheckoutCancelledRoute: FrontendCheckoutCancelledRoute,
+  FrontendCheckoutCompleteRoute: FrontendCheckoutCompleteRoute,
+  FrontendDropsSlugRoute: FrontendDropsSlugRoute,
+  FrontendOrdersTokenRoute: FrontendOrdersTokenRoute,
+  FrontendPiecesSlugRoute: FrontendPiecesSlugRoute,
 }
 
 const FrontendRouteWithChildren = FrontendRoute._addFileChildren(
@@ -255,6 +403,7 @@ const rootRouteChildren: RootRouteChildren = {
   FrontendRoute: FrontendRouteWithChildren,
   PayloadRoute: PayloadRouteWithChildren,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiStripeWebhookRoute: ApiStripeWebhookRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

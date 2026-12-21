@@ -6,23 +6,24 @@ import { r2Storage } from "@payloadcms/storage-r2";
 import { env } from "cloudflare:workers";
 import { buildConfig } from "payload";
 
-import { Accounts } from "@/collections/accounts";
-import { Brands } from "@/collections/brands";
-import { Categories } from "@/collections/categories";
-import { Checkouts } from "@/collections/checkouts";
-import { DropReminders } from "@/collections/drop-reminders";
-import { Drops } from "@/collections/drops";
-import { ExchangeRates } from "@/collections/exchange-rates";
-import { Images } from "@/collections/images";
-import { Orders } from "@/collections/orders";
-import { Pieces } from "@/collections/pieces";
-import { Sessions } from "@/collections/sessions";
-import { ShippingZones } from "@/collections/shipping-zones";
-import { Styles } from "@/collections/styles";
-import { Users } from "@/collections/users";
-import { Verifications } from "@/collections/verifications";
-import { Videos } from "@/collections/videos";
-import { Withdrawals } from "@/collections/withdrawals";
+import { Brands } from "@/modules/ecommerce/catalogue/brands.collection";
+import { Categories } from "@/modules/ecommerce/catalogue/categories.collection";
+import { Pieces } from "@/modules/ecommerce/catalogue/pieces.collection";
+import { Styles } from "@/modules/ecommerce/catalogue/styles.collection";
+import { Checkouts } from "@/modules/ecommerce/checkout/checkouts.collection";
+import { Drops } from "@/modules/ecommerce/drops/drops.collection";
+import { Orders } from "@/modules/ecommerce/orders/orders.collection";
+import { Withdrawals } from "@/modules/ecommerce/orders/withdrawals.collection";
+import { PaymentEvents } from "@/modules/ecommerce/payments/payment-events.collection";
+import { ExchangeRates } from "@/modules/ecommerce/pricing/exchange-rates.collection";
+import { ShippingZones } from "@/modules/ecommerce/shipping/shipping-zones.collection";
+import { DropReminders } from "@/modules/marketing/drop-reminders/drop-reminders.collection";
+import { Accounts } from "@/modules/system/auth/accounts.collection";
+import { Sessions } from "@/modules/system/auth/sessions.collection";
+import { Users } from "@/modules/system/auth/users.collection";
+import { Verifications } from "@/modules/system/auth/verifications.collection";
+import { Images } from "@/modules/system/media/images.collection";
+import { Videos } from "@/modules/system/media/videos.collection";
 
 const { dirname } = import.meta;
 
@@ -34,7 +35,7 @@ export default buildConfig({
     },
     components: {
       // Payload hides its own login form when the local strategy is disabled
-      afterLogin: ["/components/admin/auth#AdminAuth"],
+      afterLogin: ["/modules/system/auth/auth.admin#AdminAuth"],
     },
   },
   collections: [
@@ -50,6 +51,7 @@ export default buildConfig({
     Orders,
     Checkouts,
     Withdrawals,
+    PaymentEvents,
     // Settings
     ExchangeRates,
     ShippingZones,
