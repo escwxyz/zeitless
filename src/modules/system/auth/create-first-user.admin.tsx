@@ -12,10 +12,10 @@ import {
 import type { PasswordFieldValidation } from "payload";
 import { email, password } from "payload/shared";
 
-import { authClient } from "@/lib/auth/client";
-import { signUpSchema } from "@/lib/auth/schemas";
+import { useAuthSubmit } from "@/hooks/use-auth-submit";
 
-import { useAuthSubmit } from "./use-auth-submit";
+import { authClient } from "./auth-client";
+import { signUpSchema } from "./auth.schema";
 
 import styles from "./admin-auth.module.css";
 
@@ -28,7 +28,7 @@ const validatePassword: PasswordFieldValidation = async (value, options) =>
 
 /**
  * Stands in for Payload's create-first-user view, which needs the local strategy. Better Auth
- * makes the first account an admin (see `databaseHooks` in `lib/auth/server.ts`).
+ * makes the first account an admin (see `databaseHooks` in `auth.server.ts`).
  */
 export function AdminCreateFirstUser() {
   const { t } = useTranslation();

@@ -1,6 +1,6 @@
 import type { AuthStrategy } from "payload";
 
-import { getAuth } from "./server";
+import { getAuth } from "./auth.server";
 
 /**
  * Authenticates Payload requests (admin panel, REST, GraphQL, Local API with `req`) from the

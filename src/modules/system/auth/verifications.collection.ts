@@ -1,6 +1,6 @@
 import type { CollectionConfig } from "payload";
 
-import { nobody } from "@/lib/auth/access";
+import { nobody } from "./auth.access";
 
 // Better Auth's `verification` model (email verification and password reset tokens). Written
 // only by Better Auth and never exposed through Payload.

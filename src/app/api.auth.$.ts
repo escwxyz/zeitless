@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 
 // More specific than Payload's `/api/$`, so the router sends `/api/auth/*` here
 async function handleAuth({ request }: { request: Request }) {
-  const { getAuth } = await import("@/lib/auth/server");
+  const { getAuth } = await import("@/modules/system/auth/auth.server");
 
   return await getAuth().handler(request);
 }

@@ -1,7 +1,7 @@
 import type { ServerProps } from "payload";
 
-import { AdminCreateFirstUser } from "./create-first-user";
-import { AdminSignIn } from "./sign-in";
+import { AdminCreateFirstUser } from "./create-first-user.admin";
+import { AdminSignIn } from "./sign-in.admin";
 
 /**
  * Rendered after Payload's login view, which shows no form of its own when the local strategy

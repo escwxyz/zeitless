@@ -1,17 +1,12 @@
 import type { CollectionConfig } from "payload";
 
-import {
-  isAdmin,
-  isAdminField,
-  isAdminOrSelf,
-  nobody,
-} from "@/lib/auth/access";
-import { hasRole, ROLES, STAFF_ROLES } from "@/lib/auth/roles";
-import { getAuth } from "@/lib/auth/server";
-import { betterAuthStrategy } from "@/lib/auth/strategy";
+import { betterAuthStrategy } from "./auth-strategy.server";
+import { isAdmin, isAdminField, isAdminOrSelf, nobody } from "./auth.access";
+import { getAuth } from "./auth.server";
+import { hasRole, ROLES, STAFF_ROLES } from "./roles";
 
 // Better Auth's `user` model. Its columns (name, email, email_verified, image, role) are read
-// and written by Better Auth directly, so keep the field names in step with `lib/auth/server.ts`.
+// and written by Better Auth directly, so keep the field names in step with `auth.server.ts`.
 export const Users: CollectionConfig = {
   slug: "users",
   admin: {

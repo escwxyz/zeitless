@@ -15,6 +15,22 @@ function createAuth() {
     emailAndPassword: {
       enabled: true,
     },
+    // Guest Orders attach to an Account by email, so the Account must prove it owns that email
+    emailVerification: {
+      sendOnSignUp: true,
+      autoSignInAfterVerification: true,
+      sendVerificationEmail: async ({ user, url }) => {
+        await env.EMAILS.send({ kind: "verify-email", to: user.email, url });
+      },
+      afterEmailVerification: async (user) => {
+        const { getCommerce } =
+          await import("@/modules/ecommerce/commerce/runtime.server");
+
+        const commerce = await getCommerce();
+
+        await commerce.attachGuestOrders(user.email, user.id);
+      },
+    },
     user: {
       modelName: "users",
       fields: {

@@ -1,7 +1,7 @@
 import type { CollectionConfig } from "payload";
 
-import { hiddenField, isAdmin, nobody } from "@/lib/auth/access";
-import { hasRole } from "@/lib/auth/roles";
+import { hiddenField, isAdmin, nobody } from "./auth.access";
+import { hasRole } from "./roles";
 
 // Better Auth's `session` model, written only by Better Auth. Admins can list sessions and
 // delete one to sign that device out.

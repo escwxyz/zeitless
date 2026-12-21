@@ -1,7 +1,7 @@
 import type { CollectionConfig, Field } from "payload";
 
-import { hiddenField, isAdmin, nobody } from "@/lib/auth/access";
-import { hasRole } from "@/lib/auth/roles";
+import { hiddenField, isAdmin, nobody } from "./auth.access";
+import { hasRole } from "./roles";
 
 // Tokens and the password hash: stored for Better Auth, never read through Payload
 const secret = {

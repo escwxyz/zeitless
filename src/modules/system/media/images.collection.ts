@@ -1,6 +1,6 @@
 import type { CollectionConfig } from "payload";
 
-import { isStaff } from "@/lib/auth/access";
+import { isStaff } from "@/modules/system/auth/auth.access";
 
 export const Images: CollectionConfig = {
   slug: "images",

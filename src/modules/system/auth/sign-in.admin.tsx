@@ -9,10 +9,10 @@ import {
 } from "@payloadcms/ui";
 import { email, getSafeRedirect } from "payload/shared";
 
-import { authClient } from "@/lib/auth/client";
-import { signInSchema } from "@/lib/auth/schemas";
+import { useAuthSubmit } from "@/hooks/use-auth-submit";
 
-import { useAuthSubmit } from "./use-auth-submit";
+import { authClient } from "./auth-client";
+import { signInSchema } from "./auth.schema";
 
 import styles from "./admin-auth.module.css";
 
