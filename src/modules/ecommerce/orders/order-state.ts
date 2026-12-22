@@ -15,9 +15,3 @@ export const ORDER_STATE_LABELS: Record<OrderState, string> = {
   delivered: "Delivered",
   cancelled: "Cancelled",
 };
-
-/** States in which Staff may enter or correct an Order's Shipment. */
-export const SHIPPABLE_ORDER_STATES: readonly OrderState[] = [
-  "confirmed",
-  "shipped",
-];

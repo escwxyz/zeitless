@@ -38,6 +38,10 @@ export type EmailMessage =
       kind: "order-shipped";
       to: string;
       orderNumber: string;
+      /** The titles of the Pieces in this Shipment. */
+      pieces: string[];
+      /** Whether other Pieces of the Order are still to be sent in their own Shipments. */
+      moreToFollow: boolean;
       carrier: string;
       trackingNumber: string;
       trackingUrl: string | null;

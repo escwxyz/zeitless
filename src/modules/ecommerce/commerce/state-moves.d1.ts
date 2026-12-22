@@ -35,7 +35,27 @@ export interface StateMoves {
     from: readonly OrderState[],
     to: OrderState
   ) => Promise<boolean>;
+  /** Cancels an Order in one of these states, unless one of its Shipments has been sent. */
+  cancelOrder: (id: string, from: readonly OrderState[]) => Promise<boolean>;
+  /**
+   * Records a Shipment as sent if its Order is Confirmed and none of its Pieces is outside the
+   * Order or in another sent Shipment, and ships the Order once every Piece is in a sent
+   * Shipment, in one transaction. Returns whether this call sent it.
+   */
+  sendShipment: (shipmentId: string, orderId: string) => Promise<boolean>;
+  /**
+   * Records a sent Shipment as delivered, and delivers its Shipped Order once every Shipment has
+   * arrived, in one transaction. Returns whether this call delivered it.
+   */
+  deliverShipment: (shipmentId: string) => Promise<boolean>;
 }
+
+/** Whether a Piece of the Order in `orders` travels in a sent Shipment of that Order. */
+const SHIPPED_LINE = `EXISTS (
+  SELECT 1 FROM shipments_rels r JOIN shipments s ON s.id = r.parent_id
+  WHERE s.order_id = orders.id AND s.sent_at IS NOT NULL
+    AND r.path = 'pieces' AND r.pieces_id = l.piece_id
+)`;
 
 const placeholders = (count: number) =>
   Array.from({ length: count }, () => "?").join(", ");
@@ -188,6 +208,96 @@ export function d1StateMoves(db: D1Database, now: () => Date): StateMoves {
       );
 
       return moved > 0;
+    },
+
+    async cancelOrder(id, from) {
+      const moved = await changes(
+        db
+          .prepare(
+            `UPDATE orders SET state = 'cancelled', updated_at = ?
+             WHERE id = ? AND state IN (${placeholders(from.length)})
+               AND NOT EXISTS (
+                 SELECT 1 FROM shipments WHERE order_id = orders.id AND sent_at IS NOT NULL
+               )`
+          )
+          .bind(stamp(), id, ...from)
+      );
+
+      return moved > 0;
+    },
+
+    async sendShipment(shipmentId, orderId) {
+      const at = stamp();
+
+      const [sent] = await db.batch([
+        db
+          .prepare(
+            `UPDATE shipments SET sent_at = ?, updated_at = ?
+             WHERE id = ? AND order_id = ? AND sent_at IS NULL
+               AND EXISTS (SELECT 1 FROM orders WHERE id = ? AND state = 'confirmed')
+               AND EXISTS (SELECT 1 FROM shipments_rels WHERE parent_id = ? AND path = 'pieces')
+               AND NOT EXISTS (
+                 SELECT 1 FROM shipments_rels mine
+                 WHERE mine.parent_id = ? AND mine.path = 'pieces' AND (
+                   mine.pieces_id NOT IN (SELECT piece_id FROM orders_lines WHERE _parent_id = ?)
+                   OR EXISTS (
+                     SELECT 1 FROM shipments_rels r JOIN shipments s ON s.id = r.parent_id
+                     WHERE s.order_id = ? AND s.id <> ? AND s.sent_at IS NOT NULL
+                       AND r.path = 'pieces' AND r.pieces_id = mine.pieces_id
+                   )
+                 )
+               )`
+          )
+          .bind(
+            at,
+            at,
+            shipmentId,
+            orderId,
+            orderId,
+            shipmentId,
+            shipmentId,
+            orderId,
+            orderId,
+            shipmentId
+          ),
+        db
+          .prepare(
+            `UPDATE orders SET state = 'shipped', updated_at = ?
+             WHERE id = ? AND state = 'confirmed'
+               AND NOT EXISTS (
+                 SELECT 1 FROM orders_lines l
+                 WHERE l._parent_id = orders.id AND NOT ${SHIPPED_LINE}
+               )`
+          )
+          .bind(at, orderId),
+      ]);
+
+      return sent.meta.changes > 0;
+    },
+
+    async deliverShipment(shipmentId) {
+      const at = stamp();
+
+      const [delivered] = await db.batch([
+        db
+          .prepare(
+            `UPDATE shipments SET delivered_at = ?, updated_at = ?
+             WHERE id = ? AND sent_at IS NOT NULL AND delivered_at IS NULL`
+          )
+          .bind(at, at, shipmentId),
+        db
+          .prepare(
+            `UPDATE orders SET state = 'delivered', updated_at = ?
+             WHERE id = (SELECT order_id FROM shipments WHERE id = ?) AND state = 'shipped'
+               AND NOT EXISTS (
+                 SELECT 1 FROM shipments s
+                 WHERE s.order_id = orders.id AND s.sent_at IS NOT NULL AND s.delivered_at IS NULL
+               )`
+          )
+          .bind(at, shipmentId),
+      ]);
+
+      return delivered.meta.changes > 0;
     },
   };
 }

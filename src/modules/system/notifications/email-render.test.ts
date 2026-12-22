@@ -56,4 +56,21 @@ describe(renderEmail, () => {
       "https://zeitless.com/api/auth/verify-email?token=preview"
     );
   });
+
+  it("lists a Shipment's Pieces and says when more Shipments follow", async () => {
+    const shipment = {
+      kind: "order-shipped",
+      to,
+      ...OrderShipped.PreviewProps,
+      pieces: ["Arc'teryx Beta LT", "Salomon XT-6"],
+    } satisfies EmailMessage;
+
+    const partial = await renderEmail({ ...shipment, moreToFollow: true });
+    const last = await renderEmail({ ...shipment, moreToFollow: false });
+
+    expect(partial.text).toContain("Arc'teryx Beta LT");
+    expect(partial.text).toContain("Salomon XT-6");
+    expect(partial.text).toMatch(/rest of your order will follow/u);
+    expect(last.text).not.toMatch(/rest of your order will follow/u);
+  });
 });

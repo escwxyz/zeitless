@@ -1,35 +1,30 @@
-import type { CollectionAfterChangeHook } from "payload";
+import type { FieldHook } from "payload";
 
-import { COMMERCE_CONTEXT } from "@/modules/ecommerce/commerce/commerce.access";
-import { loadCommerce } from "@/modules/ecommerce/commerce/load-commerce";
+import { relationId } from "@/lib/relations";
 import type { Order } from "@/payload-types";
 
-const isEntered = (value: string | null | undefined): value is string =>
-  value !== null && value !== undefined && value.trim() !== "";
+import { shippedPieces } from "./shipments.server";
 
-/** Staff entering or correcting the carrier and tracking number ships the Order. */
-export const shipOnTracking: CollectionAfterChangeHook<Order> = async ({
-  doc,
-  previousDoc,
-  operation,
-  req,
-}) => {
-  if (operation !== "update" || req.context[COMMERCE_CONTEXT] === true) {
-    return doc;
+/**
+ * The Order's Pieces not yet in a sent Shipment, for Staff packing it. Only a Confirmed Order can
+ * be partly shipped: a Paid one has sent nothing, and later states have nothing left to send.
+ */
+export const listPiecesToSend: FieldHook<Order> = async ({ data, req }) => {
+  if (data?.id === undefined || data.lines === undefined) {
+    return [];
   }
 
-  const carrier = doc.shipment?.carrier;
-  const trackingNumber = doc.shipment?.trackingNumber;
+  const pieces = data.lines.map(({ piece }) => relationId(piece)!);
 
-  const changed =
-    carrier !== previousDoc.shipment?.carrier ||
-    trackingNumber !== previousDoc.shipment?.trackingNumber;
-
-  if (!changed || !isEntered(carrier) || !isEntered(trackingNumber)) {
-    return doc;
+  if (data.state === "paid") {
+    return pieces;
   }
 
-  const shop = await loadCommerce();
+  if (data.state !== "confirmed") {
+    return [];
+  }
 
-  return await shop.shipOrder(doc.id, carrier, trackingNumber);
+  const shipped = await shippedPieces(req.payload, data.id);
+
+  return pieces.filter((piece) => !shipped.has(piece));
 };

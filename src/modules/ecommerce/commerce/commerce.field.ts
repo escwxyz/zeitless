@@ -2,7 +2,7 @@ import type { FieldAccess, NumberField } from "payload";
 
 import { BASE_CURRENCY } from "@/modules/ecommerce/pricing/currencies";
 
-const never: FieldAccess = () => false;
+export const never: FieldAccess = () => false;
 
 /**
  * For fields only the commerce module writes, through the Local API with access overridden.

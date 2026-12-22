@@ -13,6 +13,7 @@ import { Styles } from "@/modules/ecommerce/catalogue/styles.collection";
 import { Checkouts } from "@/modules/ecommerce/checkout/checkouts.collection";
 import { Drops } from "@/modules/ecommerce/drops/drops.collection";
 import { Orders } from "@/modules/ecommerce/orders/orders.collection";
+import { Shipments } from "@/modules/ecommerce/orders/shipments.collection";
 import { Withdrawals } from "@/modules/ecommerce/orders/withdrawals.collection";
 import { PaymentEvents } from "@/modules/ecommerce/payments/payment-events.collection";
 import { ExchangeRates } from "@/modules/ecommerce/pricing/exchange-rates.collection";
@@ -24,6 +25,7 @@ import { Users } from "@/modules/system/auth/users.collection";
 import { Verifications } from "@/modules/system/auth/verifications.collection";
 import { Images } from "@/modules/system/media/images.collection";
 import { Videos } from "@/modules/system/media/videos.collection";
+import { plugins } from "@/plugins";
 
 const { dirname } = import.meta;
 
@@ -49,6 +51,7 @@ export default buildConfig({
     Videos,
     // Sales
     Orders,
+    Shipments,
     Checkouts,
     Withdrawals,
     PaymentEvents,
@@ -82,4 +85,5 @@ export default buildConfig({
       collections: { images: true },
     }),
   ],
+  plugins,
 });

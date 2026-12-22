@@ -4,9 +4,14 @@ import { Action } from "./_components/action";
 import { EmailLayout, Paragraph } from "./_components/layout";
 import { WithdrawalNotice } from "./_components/withdrawal-notice";
 
-/** Sent when Staff enter the carrier and tracking number, and again if they correct them. */
+/**
+ * Sent for each Shipment when Staff enter its carrier and tracking number, and again if they
+ * correct them.
+ */
 export default function OrderShipped({
   orderNumber,
+  pieces,
+  moreToFollow,
   carrier,
   trackingNumber,
   trackingUrl,
@@ -17,9 +22,15 @@ export default function OrderShipped({
       preview={`On its way with ${carrier}`}
     >
       <Paragraph>
-        Your order is on its way with {carrier}. Tracking number:{" "}
+        On its way with {carrier}: {pieces.join(", ")}. Tracking number:{" "}
         {trackingNumber}.
       </Paragraph>
+      {moreToFollow ? (
+        <Paragraph>
+          The rest of your order will follow in another shipment. We&apos;ll
+          email you its tracking number once it leaves.
+        </Paragraph>
+      ) : null}
       {trackingUrl === null ? null : (
         <Action href={trackingUrl}>Track your parcel</Action>
       )}
@@ -30,6 +41,8 @@ export default function OrderShipped({
 
 OrderShipped.PreviewProps = {
   orderNumber: "Z270301-ABCDE",
+  pieces: ["Arc'teryx Beta LT"],
+  moreToFollow: false,
   carrier: "DHL",
   trackingNumber: "00340434",
   trackingUrl:

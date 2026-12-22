@@ -56,9 +56,9 @@ function OrderPage() {
         </form>
       ) : null}
       <p className="text-muted-foreground text-sm">
-        You may withdraw from this purchase within 14 days of delivery by
-        emailing us. You pay the return postage, and we may deduct any loss in
-        value.
+        You may withdraw from this purchase within 14 days of receiving its last
+        Piece by emailing us. You pay the return postage, and we may deduct any
+        loss in value.
       </p>
     </main>
   );

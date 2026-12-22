@@ -164,6 +164,7 @@ export interface Config {
     images: Image;
     videos: Video;
     orders: Order;
+    shipments: Shipment;
     checkouts: Checkout;
     withdrawals: Withdrawal;
     'payment-events': PaymentEvent;
@@ -174,6 +175,7 @@ export interface Config {
     sessions: Session;
     accounts: Account;
     verifications: Verification;
+    search: Search;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -185,6 +187,7 @@ export interface Config {
       pieces: 'pieces';
     };
     orders: {
+      shipments: 'shipments';
       withdrawals: 'withdrawals';
     };
   };
@@ -197,6 +200,7 @@ export interface Config {
     images: ImagesSelect<false> | ImagesSelect<true>;
     videos: VideosSelect<false> | VideosSelect<true>;
     orders: OrdersSelect<false> | OrdersSelect<true>;
+    shipments: ShipmentsSelect<false> | ShipmentsSelect<true>;
     checkouts: CheckoutsSelect<false> | CheckoutsSelect<true>;
     withdrawals: WithdrawalsSelect<false> | WithdrawalsSelect<true>;
     'payment-events': PaymentEventsSelect<false> | PaymentEventsSelect<true>;
@@ -207,6 +211,7 @@ export interface Config {
     sessions: SessionsSelect<false> | SessionsSelect<true>;
     accounts: AccountsSelect<false> | AccountsSelect<true>;
     verifications: VerificationsSelect<false> | VerificationsSelect<true>;
+    search: SearchSelect<false> | SearchSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -262,9 +267,8 @@ export interface Piece {
    */
   state: 'draft' | 'scheduled' | 'available' | 'held' | 'sold' | 'retired';
   heldByCheckout?: string | null;
-  drop?: (string | null) | Drop;
-  title: string;
   slug: string;
+  title: string;
   /**
    * The first photo is the one shown in listings.
    */
@@ -273,8 +277,12 @@ export interface Piece {
   /**
    * A collaboration has several Brands.
    */
-  brands?: (string | Brand)[] | null;
-  category?: (string | null) | Category;
+  brands: (string | Brand)[];
+  category: string | Category;
+  drop?: (string | null) | Drop;
+  /**
+   * Pieces can have several Styles, for example 'gorecore' and 'goth'.
+   */
   styles?: (string | Style)[] | null;
   /**
    * The brand's release, for example 2026 AW.
@@ -345,66 +353,6 @@ export interface Piece {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "drops".
- */
-export interface Drop {
-  id: string;
-  name: string;
-  slug: string;
-  /**
-   * When every Scheduled Piece in this Drop becomes Available.
-   */
-  releaseAt: string;
-  /**
-   * Set when the Drop is released.
-   */
-  releasedAt?: string | null;
-  /**
-   * The most Pieces from this Drop one Customer may buy. Leave empty for no limit.
-   */
-  dropLimit?: number | null;
-  description?: string | null;
-  pieces?: {
-    docs?: (string | Piece)[];
-    hasNextPage?: boolean;
-    totalDocs?: number;
-  };
-  createdBy?: {
-    relationTo: 'users';
-    value: string | User;
-  } | null;
-  updatedBy?: {
-    relationTo: 'users';
-    value: string | User;
-  } | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "users".
- */
-export interface User {
-  id: string;
-  name: string;
-  email: string;
-  emailVerified: boolean;
-  image?: string | null;
-  role: 'admin' | 'editor' | 'customer';
-  createdBy?: {
-    relationTo: 'users';
-    value: string | User;
-  } | null;
-  updatedBy?: {
-    relationTo: 'users';
-    value: string | User;
-  } | null;
-  updatedAt: string;
-  createdAt: string;
-  collection: 'users';
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "images".
  */
 export interface Image {
@@ -445,12 +393,41 @@ export interface Image {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "users".
+ */
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+  emailVerified: boolean;
+  image?: string | null;
+  role: 'admin' | 'editor' | 'customer';
+  createdBy?: {
+    relationTo: 'users';
+    value: string | User;
+  } | null;
+  updatedBy?: {
+    relationTo: 'users';
+    value: string | User;
+  } | null;
+  updatedAt: string;
+  createdAt: string;
+  collection: 'users';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "brands".
  */
 export interface Brand {
   id: string;
   name: string;
+  image?: (string | null) | Image;
+  description: string;
   slug: string;
+  /**
+   * The Brand's official website.
+   */
+  website?: string | null;
   createdBy?: {
     relationTo: 'users';
     value: string | User;
@@ -471,6 +448,43 @@ export interface Category {
   name: string;
   slug: string;
   parent?: (string | null) | Category;
+  createdBy?: {
+    relationTo: 'users';
+    value: string | User;
+  } | null;
+  updatedBy?: {
+    relationTo: 'users';
+    value: string | User;
+  } | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "drops".
+ */
+export interface Drop {
+  id: string;
+  name: string;
+  slug: string;
+  /**
+   * When every Scheduled Piece in this Drop becomes Available.
+   */
+  releaseAt: string;
+  /**
+   * Set when the Drop is released.
+   */
+  releasedAt?: string | null;
+  /**
+   * The most Pieces from this Drop one Customer may buy. Leave empty for no limit.
+   */
+  dropLimit?: number | null;
+  description?: string | null;
+  pieces?: {
+    docs?: (string | Piece)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
   createdBy?: {
     relationTo: 'users';
     value: string | User;
@@ -840,13 +854,16 @@ export interface Order {
       | 'ZW';
   };
   /**
-   * Enter the carrier and tracking number once the parcel is sent.
+   * The Pieces not in a sent Shipment yet.
    */
-  shipment?: {
-    carrier?: string | null;
-    trackingNumber?: string | null;
-    shippedAt?: string | null;
-    deliveredAt?: string | null;
+  piecesToSend?: (string | Piece)[] | null;
+  /**
+   * The Shipments this Order's Pieces travel in. Create one once it has been sent.
+   */
+  shipments?: {
+    docs?: (string | Shipment)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
   };
   cancellation?: {
     cancelledAt?: string | null;
@@ -1470,6 +1487,32 @@ export interface ShippingZone {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "shipments".
+ */
+export interface Shipment {
+  id: string;
+  order: string | Order;
+  /**
+   * The Order's Pieces in this Shipment. Each Piece travels in exactly one Shipment.
+   */
+  pieces: (string | Piece)[];
+  carrier: string;
+  trackingNumber: string;
+  sentAt?: string | null;
+  deliveredAt?: string | null;
+  createdBy?: {
+    relationTo: 'users';
+    value: string | User;
+  } | null;
+  updatedBy?: {
+    relationTo: 'users';
+    value: string | User;
+  } | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "withdrawals".
  */
 export interface Withdrawal {
@@ -1626,6 +1669,28 @@ export interface Verification {
   createdAt: string;
 }
 /**
+ * This is a collection of automatically created search results. These results are used by the global site search and will be updated automatically as documents in the CMS are created or updated.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "search".
+ */
+export interface Search {
+  id: string;
+  title?: string | null;
+  priority?: number | null;
+  doc:
+    | {
+        relationTo: 'pieces';
+        value: string | Piece;
+      }
+    | {
+        relationTo: 'brands';
+        value: string | Brand;
+      };
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
@@ -1682,6 +1747,10 @@ export interface PayloadLockedDocument {
         value: string | Order;
       } | null)
     | ({
+        relationTo: 'shipments';
+        value: string | Shipment;
+      } | null)
+    | ({
         relationTo: 'checkouts';
         value: string | Checkout;
       } | null)
@@ -1720,6 +1789,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'verifications';
         value: string | Verification;
+      } | null)
+    | ({
+        relationTo: 'search';
+        value: string | Search;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -1792,13 +1865,13 @@ export interface PayloadLlmInstruction {
 export interface PiecesSelect<T extends boolean = true> {
   state?: T;
   heldByCheckout?: T;
-  drop?: T;
-  title?: T;
   slug?: T;
+  title?: T;
   photos?: T;
   description?: T;
   brands?: T;
   category?: T;
+  drop?: T;
   styles?: T;
   season?:
     | T
@@ -1855,7 +1928,10 @@ export interface DropsSelect<T extends boolean = true> {
  */
 export interface BrandsSelect<T extends boolean = true> {
   name?: T;
+  image?: T;
+  description?: T;
   slug?: T;
+  website?: T;
   createdBy?: T;
   updatedBy?: T;
   updatedAt?: T;
@@ -1990,14 +2066,8 @@ export interface OrdersSelect<T extends boolean = true> {
         region?: T;
         country?: T;
       };
-  shipment?:
-    | T
-    | {
-        carrier?: T;
-        trackingNumber?: T;
-        shippedAt?: T;
-        deliveredAt?: T;
-      };
+  piecesToSend?: T;
+  shipments?: T;
   cancellation?:
     | T
     | {
@@ -2016,6 +2086,22 @@ export interface OrdersSelect<T extends boolean = true> {
       };
   linkTokenHash?: T;
   withdrawals?: T;
+  createdBy?: T;
+  updatedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "shipments_select".
+ */
+export interface ShipmentsSelect<T extends boolean = true> {
+  order?: T;
+  pieces?: T;
+  carrier?: T;
+  trackingNumber?: T;
+  sentAt?: T;
+  deliveredAt?: T;
   createdBy?: T;
   updatedBy?: T;
   updatedAt?: T;
@@ -2194,6 +2280,17 @@ export interface VerificationsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "search_select".
+ */
+export interface SearchSelect<T extends boolean = true> {
+  title?: T;
+  priority?: T;
+  doc?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv_select".
  */
 export interface PayloadKvSelect<T extends boolean = true> {
@@ -2284,6 +2381,7 @@ export interface CollectionQueryWidget {
       | 'images'
       | 'videos'
       | 'orders'
+      | 'shipments'
       | 'checkouts'
       | 'withdrawals'
       | 'payment-events'
@@ -2292,7 +2390,8 @@ export interface CollectionQueryWidget {
       | 'drop-reminders'
       | 'users'
       | 'sessions'
-      | 'accounts';
+      | 'accounts'
+      | 'search';
     where?:
       | {
           [k: string]: unknown;
@@ -2324,6 +2423,7 @@ export interface ActivityWidget {
           | 'images'
           | 'videos'
           | 'orders'
+          | 'shipments'
           | 'checkouts'
           | 'withdrawals'
           | 'payment-events'
@@ -2333,6 +2433,7 @@ export interface ActivityWidget {
           | 'users'
           | 'sessions'
           | 'accounts'
+          | 'search'
         )[]
       | null;
   };

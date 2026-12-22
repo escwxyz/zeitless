@@ -13,6 +13,7 @@ import type { Notifications } from "@/modules/system/notifications/email.queue";
 import type { Withdrawal } from "@/payload-types";
 
 import { findOrder } from "./orders.server";
+import { lastDeliveredAt } from "./shipments.server";
 import { WITHDRAWAL_DAYS } from "./withdrawal-period";
 
 export type PieceOutcome = "available" | "retired";
@@ -136,12 +137,13 @@ export function createWithdrawals({
     orderId: string,
     input: WithdrawalInput
   ): Promise<Withdrawal> {
-    const order = await findOrder(payload, orderId);
+    // Refuses an Order that doesn't exist
+    await findOrder(payload, orderId);
     const notifiedAt = input.notifiedAt ?? clock.now();
-    const deliveredAt = order.shipment?.deliveredAt ?? "";
+    const deliveredAt = await lastDeliveredAt(payload, orderId);
 
     if (
-      deliveredAt !== "" &&
+      deliveredAt !== null &&
       notifiedAt.getTime() - new Date(deliveredAt).getTime() >
         WITHDRAWAL_DAYS * DAY_MS
     ) {

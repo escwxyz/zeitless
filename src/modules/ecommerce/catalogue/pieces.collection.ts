@@ -54,15 +54,6 @@ export const Pieces: CollectionConfig = {
       admin: { hidden: true },
     },
     {
-      name: "drop",
-      type: "relationship",
-      relationTo: "drops",
-      index: true,
-      filterOptions: { releasedAt: { exists: false } },
-      admin: { position: "sidebar" },
-    },
-    { name: "title", type: "text", required: true },
-    {
       name: "slug",
       type: "slug",
       useAsSlug: "title",
@@ -70,6 +61,7 @@ export const Pieces: CollectionConfig = {
         position: "sidebar",
       },
     },
+    { name: "title", type: "text", required: true },
     {
       name: "photos",
       type: "upload",
@@ -85,6 +77,7 @@ export const Pieces: CollectionConfig = {
       relationTo: "brands",
       hasMany: true,
       index: true,
+      required: true,
       admin: {
         description: "A collaboration has several Brands.",
         position: "sidebar",
@@ -95,9 +88,18 @@ export const Pieces: CollectionConfig = {
       type: "relationship",
       relationTo: "categories",
       index: true,
+      required: true,
       admin: {
         position: "sidebar",
       },
+    },
+    {
+      name: "drop",
+      type: "relationship",
+      relationTo: "drops",
+      index: true,
+      filterOptions: { releasedAt: { exists: false } },
+      admin: { position: "sidebar" },
     },
     {
       name: "styles",
@@ -105,6 +107,11 @@ export const Pieces: CollectionConfig = {
       relationTo: "styles",
       hasMany: true,
       index: true,
+      admin: {
+        position: "sidebar",
+        description:
+          "Pieces can have several Styles, for example 'gorecore' and 'goth'.",
+      },
     },
     {
       type: "row",

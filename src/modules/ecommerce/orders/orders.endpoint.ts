@@ -4,7 +4,8 @@ import { z } from "zod";
 import { loadCommerce } from "@/modules/ecommerce/commerce/load-commerce";
 import { hasRole, STAFF_ROLES } from "@/modules/system/auth/roles";
 
-const orderId = (req: PayloadRequest) =>
+/** The ID of the document in the route. */
+const routeId = (req: PayloadRequest) =>
   z.string().min(1).safeParse(req.routeParams?.id);
 
 const cancelBody = z.object({
@@ -12,18 +13,20 @@ const cancelBody = z.object({
   outcomes: z.record(z.string(), z.enum(["available", "retired"])).optional(),
 });
 
-async function staffAction(
+/** Runs a commerce action for Staff on the document in the route, answering in JSON. */
+export async function staffAction(
   req: PayloadRequest,
-  action: (id: string) => Promise<void>
+  action: (id: string) => Promise<void>,
+  what = "Order"
 ): Promise<Response> {
   if (!hasRole(req.user, ...STAFF_ROLES)) {
     return Response.json({ message: "Staff only." }, { status: 403 });
   }
 
-  const id = orderId(req);
+  const id = routeId(req);
 
   if (!id.success) {
-    return Response.json({ message: "Which Order?" }, { status: 400 });
+    return Response.json({ message: `Which ${what}?` }, { status: 400 });
   }
 
   const { CommerceError } =
@@ -64,15 +67,5 @@ export const orderEndpoints: Endpoint[] = [
         await shop.cancelOrder(id, { by: "staff", ...body.data });
       });
     },
-  },
-  {
-    path: "/:id/delivered",
-    method: "post",
-    handler: async (req) =>
-      await staffAction(req, async (id) => {
-        const shop = await loadCommerce();
-
-        await shop.markDelivered(id);
-      }),
   },
 ];

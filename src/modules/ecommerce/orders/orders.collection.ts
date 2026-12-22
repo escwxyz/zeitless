@@ -6,6 +6,7 @@ import {
 } from "@/modules/ecommerce/checkout/checkout.field";
 import {
   chargedAmountField,
+  never,
   writtenByCommerce,
 } from "@/modules/ecommerce/commerce/commerce.field";
 import { COUNTRY_OPTIONS } from "@/modules/ecommerce/shipping/countries";
@@ -16,11 +17,10 @@ import type { Order } from "@/payload-types";
 import { ORDER_STATE_LABELS, ORDER_STATES } from "./order-state";
 import { readOrders } from "./orders.access";
 import { orderEndpoints } from "./orders.endpoint";
-import { shipmentInput } from "./orders.field";
-import { shipOnTracking } from "./orders.hook";
+import { listPiecesToSend } from "./orders.hook";
 
 // What a Checkout becomes once its payment succeeds. Created and moved between states only by
-// the commerce module; Staff fill in the Shipment.
+// the commerce module; Staff send its Pieces in Shipments.
 export const Orders: CollectionConfig = {
   slug: "orders",
   admin: {
@@ -44,9 +44,6 @@ export const Orders: CollectionConfig = {
     },
   },
   endpoints: orderEndpoints,
-  hooks: {
-    afterChange: [shipOnTracking],
-  },
   access: {
     read: readOrders,
     create: nobody,
@@ -188,48 +185,27 @@ export const Orders: CollectionConfig = {
       ],
     },
     {
-      name: "shipment",
-      type: "group",
+      name: "piecesToSend",
+      type: "relationship",
+      relationTo: "pieces",
+      hasMany: true,
+      virtual: true,
+      access: { read: isStaffField, create: never, update: never },
+      hooks: { afterRead: [listPiecesToSend] },
+      admin: {
+        readOnly: true,
+        description: "The Pieces not in a sent Shipment yet.",
+      },
+    },
+    {
+      name: "shipments",
+      type: "join",
+      collection: "shipments",
+      on: "order",
       admin: {
         description:
-          "Enter the carrier and tracking number once the parcel is sent.",
+          "The Shipments this Order's Pieces travel in. Create one once it has been sent.",
       },
-      fields: [
-        {
-          type: "row",
-          fields: [
-            {
-              name: "carrier",
-              type: "text",
-              access: shipmentInput,
-              admin: { width: "50%" },
-            },
-            {
-              name: "trackingNumber",
-              type: "text",
-              access: shipmentInput,
-              admin: { width: "50%" },
-            },
-          ],
-        },
-        {
-          type: "row",
-          fields: [
-            {
-              name: "shippedAt",
-              type: "date",
-              access: writtenByCommerce,
-              admin: { readOnly: true, width: "50%" },
-            },
-            {
-              name: "deliveredAt",
-              type: "date",
-              access: writtenByCommerce,
-              admin: { readOnly: true, width: "50%" },
-            },
-          ],
-        },
-      ],
     },
     {
       name: "cancellation",

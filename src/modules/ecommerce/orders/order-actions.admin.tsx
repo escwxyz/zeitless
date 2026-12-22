@@ -141,7 +141,6 @@ function CancelAction({
 /** Staff actions on an Order that the commerce module carries out. */
 export function OrderActions() {
   const { id, initialData } = useDocumentInfo();
-  const [pending, startTransition] = useTransition();
   const order = orderData.safeParse(initialData);
 
   if (id === undefined || !order.success) {
@@ -153,19 +152,6 @@ export function OrderActions() {
 
   return (
     <div className={styles.actions}>
-      {state === "shipped" ? (
-        <Button
-          buttonStyle="secondary"
-          disabled={pending}
-          onClick={() => {
-            startTransition(async () => {
-              showOutcome(await post(`/api/orders/${orderId}/delivered`));
-            });
-          }}
-        >
-          Mark delivered
-        </Button>
-      ) : null}
       {state === "paid" || state === "confirmed" ? (
         <CancelAction id={orderId} lines={lines} />
       ) : null}
