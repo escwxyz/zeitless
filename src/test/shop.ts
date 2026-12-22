@@ -335,7 +335,11 @@ async function listingDetails(payload: BasePayload) {
 
     const brand = await payload.create({
       collection: "brands",
-      data: { name: unique("Brand"), slug: unique("brand") },
+      data: {
+        name: unique("Brand"),
+        slug: unique("brand"),
+        description: "A Brand every seeded Piece is listed with.",
+      },
       ...asStaff,
     });
 

@@ -24,6 +24,7 @@ import { Users } from "@/modules/system/auth/users.collection";
 import { Verifications } from "@/modules/system/auth/verifications.collection";
 import { Images } from "@/modules/system/media/images.collection";
 import { Videos } from "@/modules/system/media/videos.collection";
+import { plugins } from "@/plugins";
 
 const { dirname } = import.meta;
 
@@ -82,4 +83,5 @@ export default buildConfig({
       collections: { images: true },
     }),
   ],
+  plugins,
 });
