@@ -1,0 +1,40 @@
+# Runs the Vitest suite inside workerd through Cloudflare's Vitest plugin, against a local D1,
+# Durable Objects and Queues. Nothing reaches Cloudflare or Stripe.
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: voidzero-dev/setup-vp@18364cd6654b7cbd8e66ce9e864c858e19681f28 # v1.23.1
+        with:
+          cache: true
+
+      # Miniflare reads the Worker's secrets from `.dev.vars`, which is gitignored. The tests
+      # only need these to be set, so throwaway values are enough.
+      - name: Write test secrets
+        run: |
+          {
+            echo "PAYLOAD_SECRET=$(openssl rand -hex 32)"
+            echo "BETTER_AUTH_SECRET=$(openssl rand -hex 32)"
+            echo "BETTER_AUTH_URL=http://localhost:3000"
+          } > .dev.vars
+
+      - name: Run tests
+        run: vp test
