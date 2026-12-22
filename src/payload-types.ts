@@ -164,6 +164,7 @@ export interface Config {
     images: Image;
     videos: Video;
     orders: Order;
+    shipments: Shipment;
     checkouts: Checkout;
     withdrawals: Withdrawal;
     'payment-events': PaymentEvent;
@@ -186,6 +187,7 @@ export interface Config {
       pieces: 'pieces';
     };
     orders: {
+      shipments: 'shipments';
       withdrawals: 'withdrawals';
     };
   };
@@ -198,6 +200,7 @@ export interface Config {
     images: ImagesSelect<false> | ImagesSelect<true>;
     videos: VideosSelect<false> | VideosSelect<true>;
     orders: OrdersSelect<false> | OrdersSelect<true>;
+    shipments: ShipmentsSelect<false> | ShipmentsSelect<true>;
     checkouts: CheckoutsSelect<false> | CheckoutsSelect<true>;
     withdrawals: WithdrawalsSelect<false> | WithdrawalsSelect<true>;
     'payment-events': PaymentEventsSelect<false> | PaymentEventsSelect<true>;
@@ -851,13 +854,16 @@ export interface Order {
       | 'ZW';
   };
   /**
-   * Enter the carrier and tracking number once the parcel is sent.
+   * The Pieces not in a sent Shipment yet.
    */
-  shipment?: {
-    carrier?: string | null;
-    trackingNumber?: string | null;
-    shippedAt?: string | null;
-    deliveredAt?: string | null;
+  piecesToSend?: (string | Piece)[] | null;
+  /**
+   * The Shipments this Order's Pieces travel in. Create one once it has been sent.
+   */
+  shipments?: {
+    docs?: (string | Shipment)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
   };
   cancellation?: {
     cancelledAt?: string | null;
@@ -1481,6 +1487,32 @@ export interface ShippingZone {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "shipments".
+ */
+export interface Shipment {
+  id: string;
+  order: string | Order;
+  /**
+   * The Order's Pieces in this Shipment. Each Piece travels in exactly one Shipment.
+   */
+  pieces: (string | Piece)[];
+  carrier: string;
+  trackingNumber: string;
+  sentAt?: string | null;
+  deliveredAt?: string | null;
+  createdBy?: {
+    relationTo: 'users';
+    value: string | User;
+  } | null;
+  updatedBy?: {
+    relationTo: 'users';
+    value: string | User;
+  } | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "withdrawals".
  */
 export interface Withdrawal {
@@ -1713,6 +1745,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'orders';
         value: string | Order;
+      } | null)
+    | ({
+        relationTo: 'shipments';
+        value: string | Shipment;
       } | null)
     | ({
         relationTo: 'checkouts';
@@ -2030,14 +2066,8 @@ export interface OrdersSelect<T extends boolean = true> {
         region?: T;
         country?: T;
       };
-  shipment?:
-    | T
-    | {
-        carrier?: T;
-        trackingNumber?: T;
-        shippedAt?: T;
-        deliveredAt?: T;
-      };
+  piecesToSend?: T;
+  shipments?: T;
   cancellation?:
     | T
     | {
@@ -2056,6 +2086,22 @@ export interface OrdersSelect<T extends boolean = true> {
       };
   linkTokenHash?: T;
   withdrawals?: T;
+  createdBy?: T;
+  updatedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "shipments_select".
+ */
+export interface ShipmentsSelect<T extends boolean = true> {
+  order?: T;
+  pieces?: T;
+  carrier?: T;
+  trackingNumber?: T;
+  sentAt?: T;
+  deliveredAt?: T;
   createdBy?: T;
   updatedBy?: T;
   updatedAt?: T;
@@ -2335,6 +2381,7 @@ export interface CollectionQueryWidget {
       | 'images'
       | 'videos'
       | 'orders'
+      | 'shipments'
       | 'checkouts'
       | 'withdrawals'
       | 'payment-events'
@@ -2376,6 +2423,7 @@ export interface ActivityWidget {
           | 'images'
           | 'videos'
           | 'orders'
+          | 'shipments'
           | 'checkouts'
           | 'withdrawals'
           | 'payment-events'

@@ -12,6 +12,8 @@ const shipped: EmailMessage = {
   kind: "order-shipped",
   to: "alex@example.com",
   orderNumber: "Z270301-ABCDE",
+  pieces: ["Arc'teryx Beta LT"],
+  moreToFollow: false,
   carrier: "DHL",
   trackingNumber: "00340434",
   trackingUrl: "https://www.dhl.de/track?piececode=00340434",
@@ -105,7 +107,7 @@ describe(deliverEmails, () => {
     expect(text).toContain("$92.00");
     expect(text).toContain("https://zeitless.com/orders/token");
     expect(text).toContain("Import duties and taxes are paid on delivery");
-    expect(text).toContain("within 14 days of delivery");
+    expect(text).toContain("within 14 days of receiving its last");
     expect(text).toContain("return postage");
   });
 });

@@ -4,9 +4,9 @@ import { Text } from "react-email";
 export function WithdrawalNotice() {
   return (
     <Text className="text-muted-foreground my-4 text-sm leading-5">
-      You may withdraw from this purchase within 14 days of delivery. You pay
-      the return postage, and we may deduct any loss in value caused by handling
-      the Pieces beyond what is needed to check them.
+      You may withdraw from this purchase within 14 days of receiving its last
+      Piece. You pay the return postage, and we may deduct any loss in value
+      caused by handling the Pieces beyond what is needed to check them.
     </Text>
   );
 }

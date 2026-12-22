@@ -14,6 +14,7 @@ import type { Order } from "@/payload-types";
 
 import { orderSummary } from "./order-summary.server";
 import { findOrder } from "./orders.server";
+import { shippedPieces } from "./shipments.server";
 import type { PieceOutcome } from "./withdrawals.server";
 
 // A cancellation left unfinished this long ago is finished by the scheduled work. Until then
@@ -32,7 +33,7 @@ export type CancelledBy =
 export interface OrderCancellationDeps {
   payload: BasePayload;
   payments: Pick<PaymentPort, "refund">;
-  moves: Pick<StateMoves, "order" | "returnSoldPieces">;
+  moves: Pick<StateMoves, "cancelOrder" | "returnSoldPieces">;
   notifications: Notifications;
   clock: Clock;
 }
@@ -155,9 +156,16 @@ export function createOrderCancellation({
 
     if (
       !from.includes(order.state) ||
-      !(await moves.order(orderId, from, "cancelled"))
+      !(await moves.cancelOrder(orderId, from))
     ) {
-      throw notCancellable();
+      const shipped = await shippedPieces(payload, orderId);
+
+      throw shipped.size > 0
+        ? new CommerceError(
+            "partly-shipped",
+            "Part of this Order has already been sent, so it can no longer be cancelled."
+          )
+        : notCancellable();
     }
 
     const outcomes =

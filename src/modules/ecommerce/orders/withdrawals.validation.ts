@@ -5,10 +5,11 @@ import { DAY_MS } from "@/lib/clock";
 import { relationId } from "@/lib/relations";
 import type { Withdrawal } from "@/payload-types";
 
+import { lastDeliveredAt } from "./shipments.server";
 import { WITHDRAWAL_DAYS } from "./withdrawal-period";
 
 // A Withdrawal belongs to a Delivered Order, covers only that Order's Pieces, and is notified
-// within 14 days of delivery
+// within 14 days of its last Shipment's delivery
 export const checkWithdrawal: CollectionBeforeChangeHook<Withdrawal> = async ({
   data,
   originalDoc,
@@ -39,12 +40,11 @@ export const checkWithdrawal: CollectionBeforeChangeHook<Withdrawal> = async ({
       });
     }
 
-    const deliveredAt = order.shipment?.deliveredAt;
+    const deliveredAt = await lastDeliveredAt(req.payload, order.id);
     const { notifiedAt } = withdrawal;
 
     if (
       deliveredAt !== null &&
-      deliveredAt !== undefined &&
       notifiedAt !== undefined &&
       new Date(notifiedAt).getTime() - new Date(deliveredAt).getTime() >
         WITHDRAWAL_DAYS * DAY_MS

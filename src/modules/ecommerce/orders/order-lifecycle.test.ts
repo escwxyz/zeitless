@@ -34,10 +34,18 @@ async function deliveredOrder(pieces: string[]) {
   const order = await paidOrder(shop, customer(), pieces);
   shop.clock.advance(61 * MINUTE);
   await runCron(shop);
-  await shop.commerce.shipOrder(order.id, "DHL", "1234");
-  shop.clock.advance(DAY);
 
-  return await shop.commerce.markDelivered(order.id);
+  const shipment = await shop.commerce.sendShipment(
+    order.id,
+    pieces,
+    "DHL",
+    "1234"
+  );
+
+  shop.clock.advance(DAY);
+  await shop.commerce.markShipmentDelivered(shipment.id);
+
+  return order;
 }
 
 /** Starts a cancellation that Stripe's refund interrupts: the Order is already Cancelled. */
@@ -273,7 +281,7 @@ describe("Orders", () => {
 
       // Staff can't ship inside the Cancellation Window
       await expect(
-        shop.commerce.shipOrder(order.id, "DHL", "00340434")
+        shop.commerce.sendShipment(order.id, [piece.id], "DHL", "00340434")
       ).rejects.toThrow(/Confirmed/u);
 
       shop.clock.advance(59 * MINUTE);
@@ -297,16 +305,14 @@ describe("Orders", () => {
       shop.clock.advance(60 * MINUTE);
       await runCron(shop);
 
-      const shipped = await shop.commerce.shipOrder(
+      const shipment = await shop.commerce.sendShipment(
         order.id,
+        [piece.id],
         "DHL",
         "00340434"
       );
 
-      expect(shipped).toMatchObject({
-        state: "shipped",
-        shipment: { carrier: "DHL", trackingNumber: "00340434" },
-      });
+      await expect(orderState(order.id)).resolves.toBe("shipped");
       expect(shop.emails.at(-1)).toMatchObject({
         kind: "order-shipped",
         to: who.email,
@@ -314,12 +320,9 @@ describe("Orders", () => {
       });
 
       shop.clock.advance(2 * DAY);
-      const delivered = await shop.commerce.markDelivered(order.id);
+      await shop.commerce.markShipmentDelivered(shipment.id);
 
-      expect(delivered).toMatchObject({
-        state: "delivered",
-        shipment: { deliveredAt: shop.clock.now().toISOString() },
-      });
+      await expect(orderState(order.id)).resolves.toBe("delivered");
       // A Delivered Order is no longer cancellable, by anyone
       await expect(
         shop.commerce.cancelOrder(order.id, { by: "staff" })
@@ -478,28 +481,6 @@ describe("Orders", () => {
   });
 
   describe("Staff in the admin", () => {
-    it("ship an Order by saving its carrier and tracking number", async () => {
-      const who = customer();
-      const piece = await seedPiece(shop.payload);
-      const order = await paidOrder(shop, who, [piece.id]);
-      shop.clock.advance(61 * MINUTE);
-      await runCron(shop);
-
-      await shop.payload.update({
-        collection: "orders",
-        id: order.id,
-        data: { shipment: { carrier: "DPD", trackingNumber: "0152" } },
-        overrideAccess: true,
-      });
-
-      await expect(orderState(order.id)).resolves.toBe("shipped");
-      expect(shop.emails.at(-1)).toMatchObject({
-        kind: "order-shipped",
-        to: who.email,
-        trackingNumber: "0152",
-      });
-    });
-
     it("settle a Withdrawal once they enter when its Pieces came back", async () => {
       const piece = await seedPiece(shop.payload, { price: 5000 });
       const order = await deliveredOrder([piece.id]);

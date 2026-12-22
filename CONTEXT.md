@@ -100,22 +100,22 @@ An Order is always in exactly one of these states:
 
 **Confirmed**: The Cancellation Window has closed. The Order is locked: the Customer can no longer change or cancel it, and Staff may pack it.
 
-**Shipped**: Its Shipment has been sent and has a tracking number.
+**Shipped**: Every one of its Pieces is in a Shipment that has been sent with a tracking number. Until then, an Order whose Pieces have only partly left stays Confirmed.
 
-**Delivered**: Its Shipment has reached the Customer.
+**Delivered**: Every one of its Shipments has reached the Customer.
 
-**Cancelled**: Stopped before shipping, by the Customer inside the Cancellation Window or by Staff, and fully refunded. Its Pieces become Available again, or Retired if they cannot be sold. An Order is Cancelled from the moment its Cancellation starts, even while the refund is still outstanding.
+**Cancelled**: Stopped before any of its Shipments was sent, by the Customer inside the Cancellation Window or by Staff, and fully refunded. Its Pieces become Available again, or Retired if they cannot be sold. An Order is Cancelled from the moment its Cancellation starts, even while the refund is still outstanding.
 
 **Cancellation**: The stopping of one Order: who cancelled it and why, where Staff sent each Piece, and how far it has got. It is complete only once the Customer is refunded, every Piece is Available or Retired, and the Customer has been told. Until then, cancelling again, by anyone and even after the Cancellation Window has closed, finishes it the way it began rather than starting over, and the shop finishes it on its own if nobody does. A Piece that another Order has bought in the meantime stays with that Order. _Avoid_: Refund, void
 
-**Withdrawal**: A Customer's statutory right to return Pieces from a Delivered Order within 14 days of delivery, and the record of one such return: which Pieces, when they came back and what was refunded. The shop discourages it: the Customer pays return postage and any loss in value is deducted. Each returned Piece becomes Available or Retired. _Avoid_: Return, refund, revocation
+**Withdrawal**: A Customer's statutory right to return Pieces from a Delivered Order within 14 days of the day its last Shipment was delivered, and the record of one such return: which Pieces, when they came back and what was refunded. The shop discourages it: the Customer pays return postage and any loss in value is deducted. Each returned Piece becomes Available or Retired. _Avoid_: Return, refund, revocation
 
 ### Shipping
 
 **Shipping Zone**: A group of destination countries that share one Shipping Rate, configured by Staff (for example Germany, EU, UK, rest of world). _Avoid_: Region, area
 
-**Shipping Rate**: The flat amount, in the Base Currency, charged once per Order for delivery to a Shipping Zone, regardless of how many Pieces it holds. Converted like a Price. _Avoid_: Postage, delivery fee
+**Shipping Rate**: The flat amount, in the Base Currency, charged once per Order for delivery to a Shipping Zone, regardless of how many Pieces it holds or how many Shipments it takes. Converted like a Price. _Avoid_: Postage, delivery fee
 
-**Shipment**: The parcel that carries an Order's Pieces to the Customer, with the carrier and tracking number Staff enter once it is sent. _Avoid_: Delivery, package, parcel
+**Shipment**: One parcel carrying some of an Order's Pieces to the Customer, with the carrier and tracking number Staff enter once it is sent. An Order has one or more Shipments, and each of its Pieces travels in exactly one of them, so it never has more Shipments than Pieces. _Avoid_: Delivery, package, parcel
 
 Import duties and taxes outside the EU are paid by the Customer on arrival; the shop never collects them.
