@@ -462,12 +462,12 @@ export function PhotoStage({ piece }: { piece: PieceView }) {
 
         {photos.length > 1 ? (
           <div className="flex items-center justify-between gap-4 px-5 sm:px-0">
-            <div className="flex items-center gap-1">
+            <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
               {photos.map((photo, index) => (
                 <button
                   aria-current={index === mobileIndex ? "true" : undefined}
                   aria-label={`Go to photo ${index + 1}`}
-                  className="inline-flex min-h-11 items-center justify-center px-1"
+                  className="inline-flex min-h-11 shrink-0 items-center justify-center px-1"
                   key={`dot-${photo.url}-${index}`}
                   onClick={() => {
                     scrollMobileTo(index);
@@ -487,7 +487,7 @@ export function PhotoStage({ piece }: { piece: PieceView }) {
               ))}
             </div>
             <button
-              className="eyebrow text-ink-muted hover:text-ink inline-flex min-h-11 items-center gap-1.5 sm:min-h-9"
+              className="eyebrow text-ink-muted hover:text-ink inline-flex min-h-11 shrink-0 items-center gap-1.5 sm:min-h-9"
               onClick={() => {
                 openLightboxAt(mobileIndex);
               }}
