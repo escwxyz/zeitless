@@ -20,7 +20,8 @@
     "cf-typegen": "wrangler types",
     "deploy:app": "bun run build && wrangler deploy",
     "deploy:database": "NODE_ENV=production PAYLOAD_CLOUDFLARE_REMOTE=true payload migrate && wrangler d1 execute DATABASE --command \"PRAGMA optimize\" --remote",
-    "payload": "payload"
+    "payload": "payload",
+    "seed": "payload run src/endpoints/seed/run.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
