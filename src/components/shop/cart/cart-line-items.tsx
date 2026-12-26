@@ -44,11 +44,11 @@ export function CartLineItems({
     <ul className="border-hairline flex flex-col border-t lg:col-span-7">
       {pieces.map((piece) => (
         <li
-          className="border-hairline flex items-center gap-5 border-b py-5"
+          className="border-hairline flex items-center gap-3.5 border-b py-5 sm:gap-5"
           key={piece.id}
         >
           <Link
-            className="aspect-piece bg-surface-subtle w-20 shrink-0 overflow-hidden sm:w-24"
+            className="aspect-piece bg-surface-subtle w-16 shrink-0 overflow-hidden sm:w-24"
             params={{ slug: piece.slug }}
             to="/pieces/$slug"
           >
@@ -63,7 +63,7 @@ export function CartLineItems({
               {piece.brands.join(" × ")}
             </span>
             <Link
-              className="text-ink hover:text-ink-secondary truncate font-medium transition-colors"
+              className="text-ink hover:text-ink-secondary line-clamp-2 font-medium transition-colors sm:truncate"
               params={{ slug: piece.slug }}
               to="/pieces/$slug"
             >
@@ -73,7 +73,7 @@ export function CartLineItems({
               Size {piece.sizeLabel} · {piece.condition}
             </span>
           </div>
-          <div className="flex flex-col items-end gap-2.5">
+          <div className="flex shrink-0 flex-col items-end gap-2.5">
             <PiecePrice className="text-base" piece={piece} />
             <button
               aria-label={`Remove ${piece.title}`}

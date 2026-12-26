@@ -37,7 +37,11 @@ function CartAction({
 
   return (
     <button
-      className={cn(inCart ? "btn-secondary" : "btn-primary", wide && "w-full")}
+      className={cn(
+        inCart ? "btn-secondary" : "btn-primary",
+        "px-4 whitespace-nowrap sm:px-6",
+        wide && "w-full"
+      )}
       onClick={(event) => {
         if (inCart) {
           openCart(true);
@@ -349,12 +353,12 @@ export function StickyMobileBar({
     <div
       aria-hidden={hidden}
       className={cn(
-        "sticky-mobile-bar border-hairline bg-surface-elevated/95 fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-4 border-t px-5 py-3 backdrop-blur-md transition-transform duration-200 lg:hidden",
+        "sticky-mobile-bar border-hairline bg-surface-elevated/95 fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-3 border-t py-3 backdrop-blur-md transition-transform duration-200 lg:hidden",
         hidden && "pointer-events-none translate-y-full opacity-0"
       )}
       inert={hidden}
     >
-      <PiecePrice className="text-base" piece={piece} />
+      <PiecePrice className="min-w-0 text-base" piece={piece} />
       <CartAction piece={piece} />
     </div>
   );

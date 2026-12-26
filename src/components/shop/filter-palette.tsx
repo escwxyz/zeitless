@@ -111,7 +111,7 @@ function ChipGroup({
             <Link
               aria-current={active ? "true" : undefined}
               className={cn(
-                "inline-flex min-h-9 items-center gap-1.5 border px-3 text-xs font-medium transition-colors",
+                "inline-flex min-h-11 items-center gap-1.5 border px-3 text-xs font-medium transition-colors sm:min-h-9",
                 active
                   ? "border-ink bg-ink text-surface-elevated"
                   : "border-hairline bg-surface text-ink-secondary hover:border-hairline-strong hover:text-ink"
@@ -218,7 +218,7 @@ export function FilterPalette() {
     >
       <DrawerBackdrop />
       <DrawerContent className="flex h-dvh w-full max-w-[460px] flex-col border-l shadow-2xl">
-        <div className="border-hairline flex items-center justify-between gap-4 border-b px-6 py-4">
+        <div className="border-hairline flex items-center justify-between gap-4 border-b px-5 py-4 sm:px-6">
           <div className="flex flex-col gap-0.5">
             <DrawerTitle className="eyebrow text-ink">
               Filter Archive
@@ -230,20 +230,20 @@ export function FilterPalette() {
           </div>
           <DrawerClose
             aria-label="Close Filters"
-            className="text-ink-secondary hover:text-ink inline-flex size-10 items-center justify-center transition-colors"
+            className="text-ink-secondary hover:text-ink inline-flex size-11 items-center justify-center transition-colors"
           >
             <XIcon aria-hidden="true" className="size-4" />
           </DrawerClose>
         </div>
 
-        <div className="border-hairline bg-surface flex items-center gap-2.5 border-b px-6 py-2">
+        <div className="border-hairline bg-surface flex items-center gap-2.5 border-b px-5 py-2 sm:px-6">
           <MagnifyingGlassIcon
             aria-hidden="true"
             className="text-ink-muted size-4 shrink-0"
           />
           <input
             aria-label="Search filter options"
-            className="text-ink placeholder:text-ink-muted h-10 min-w-0 flex-1 bg-transparent text-sm outline-none"
+            className="text-ink placeholder:text-ink-muted h-11 min-w-0 flex-1 bg-transparent text-base outline-none sm:h-10 sm:text-sm"
             onChange={(event) => {
               setQuery(event.target.value);
             }}
@@ -254,7 +254,7 @@ export function FilterPalette() {
           {query === "" ? null : (
             <button
               aria-label="Clear filter search"
-              className="text-ink-muted hover:text-ink inline-flex size-8 items-center justify-center"
+              className="text-ink-muted hover:text-ink inline-flex size-10 items-center justify-center"
               onClick={() => {
                 setQuery("");
               }}
@@ -265,7 +265,7 @@ export function FilterPalette() {
           )}
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-6">
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-6 sm:px-6">
           <div className="flex flex-col gap-7">
             <ChipGroup
               label="Category"
@@ -303,7 +303,7 @@ export function FilterPalette() {
           </div>
         </div>
 
-        <div className="border-hairline bg-surface-elevated flex items-center justify-between gap-4 border-t px-6 py-4">
+        <div className="safe-pb-4 border-hairline bg-surface-elevated flex items-center justify-between gap-4 border-t px-5 pt-4 sm:px-6">
           <Link
             className="eyebrow text-ink-muted hover:text-ink min-h-10 content-center transition-colors"
             onClick={() => {

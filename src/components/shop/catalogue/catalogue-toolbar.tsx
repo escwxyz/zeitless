@@ -37,7 +37,7 @@ function CategoryChip({
     <Link
       aria-current={current ? "true" : undefined}
       className={cn(
-        "inline-flex min-h-9 shrink-0 items-center border px-3 text-xs font-medium transition-colors",
+        "inline-flex min-h-11 shrink-0 items-center border px-3 text-xs font-medium transition-colors sm:min-h-9",
         selected
           ? "border-ink bg-ink text-surface-elevated"
           : "border-hairline text-ink-secondary hover:border-hairline-strong hover:text-ink"
@@ -69,7 +69,7 @@ function CategoryChips({
     <nav aria-label="Categories" className="flex min-w-0 flex-col gap-1.5">
       {rows.map(({ parent, options }) => (
         <div
-          className="no-scrollbar flex items-center gap-1.5 overflow-x-auto py-0.5"
+          className="no-scrollbar -mx-4 flex items-center gap-1.5 overflow-x-auto px-4 py-0.5 sm:-mx-5 sm:px-5 md:mx-0 md:px-0"
           key={parent?.value ?? ""}
         >
           <CategoryChip
@@ -120,7 +120,7 @@ export function CatalogueToolbar({
 
         <div className="flex items-center justify-between gap-3 md:justify-end">
           <button
-            className="eyebrow border-hairline-strong text-ink hover:bg-surface-subtle inline-flex min-h-10 items-center gap-2 border px-3.5 transition-colors"
+            className="eyebrow border-hairline-strong text-ink hover:bg-surface-subtle inline-flex min-h-11 items-center gap-2 border px-3.5 transition-colors sm:min-h-10"
             onClick={() => {
               openFilter(true);
             }}
