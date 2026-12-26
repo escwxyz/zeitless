@@ -4,7 +4,10 @@ import { MINUTE_MS } from "@/lib/clock";
 import { relationId } from "@/lib/relations";
 import { base64Url, hashToken } from "@/lib/tokens";
 import { asCommerce } from "@/modules/ecommerce/commerce/commerce.access";
-import type { PaymentEvent } from "@/modules/ecommerce/payments/payment.port";
+import type {
+  PaymentEvent,
+  ShippingAddress,
+} from "@/modules/ecommerce/payments/payment.port";
 import { isCountryCode } from "@/modules/ecommerce/shipping/countries";
 import { dutiesOnDelivery } from "@/modules/ecommerce/shipping/shipping-zones.server";
 import type { Notifications } from "@/modules/system/notifications/email.queue";
@@ -61,6 +64,36 @@ function orderLines(checkout: Checkout) {
   }));
 }
 
+const present = (value: string | null | undefined): value is string =>
+  value !== null && value !== undefined && value !== "";
+
+const orUnknown = (value: string | null | undefined) =>
+  present(value) ? value : "Unknown";
+
+/** The Checkout's own address, or the one Stripe collected for a Checkout without it. */
+function orderAddress(
+  { country, shippingAddress }: Checkout,
+  collected: ShippingAddress | null
+): Order["shippingAddress"] {
+  const own = present(shippingAddress?.line1) ? shippingAddress : undefined;
+  const address = own ?? collected;
+
+  return {
+    name: orUnknown(address?.name),
+    line1: orUnknown(address?.line1),
+    line2: address?.line2,
+    postalCode: address?.postalCode,
+    city: orUnknown(address?.city),
+    region: address?.region,
+    country:
+      own === undefined &&
+      collected !== null &&
+      isCountryCode(collected.country)
+        ? collected.country
+        : country,
+  };
+}
+
 export interface OrderIntakeDeps {
   payload: BasePayload;
   notifications: Notifications;
@@ -100,8 +133,6 @@ export function createOrderIntake({
       event.paymentIntentId
     );
 
-    const address = event.shippingAddress;
-
     return await payload.create({
       collection: "orders",
       data: {
@@ -120,18 +151,7 @@ export function createOrderIntake({
         shippingZone: relationId(checkout.shippingZone)!,
         shippingAmount: checkout.shippingAmount,
         total: checkout.total,
-        shippingAddress: {
-          name: address?.name === "" ? "Unknown" : (address?.name ?? "Unknown"),
-          line1: address?.line1 ?? "Unknown",
-          line2: address?.line2,
-          postalCode: address?.postalCode,
-          city: address?.city ?? "Unknown",
-          region: address?.region,
-          country:
-            address !== null && isCountryCode(address.country)
-              ? address.country
-              : checkout.country,
-        },
+        shippingAddress: orderAddress(checkout, event.shippingAddress),
         stripe: {
           checkoutSessionId: event.sessionId,
           paymentIntentId: event.paymentIntentId,

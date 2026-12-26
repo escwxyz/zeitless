@@ -51,7 +51,18 @@ const input: CreateSessionInput = {
   email: "jo@example.com",
   currency: "USD",
   lines: [{ name: "Gore-Tex Shell", amount: 9200 }],
-  shipping: { name: "Rest of world", amount: 3800, country: "US" },
+  shipping: {
+    name: "Rest of world",
+    amount: 3800,
+    address: {
+      name: "Jo",
+      line1: "1 Main St",
+      postalCode: "02110",
+      city: "Boston",
+      region: "MA",
+      country: "US",
+    },
+  },
   shippingNote: "Import duties and taxes are paid on delivery.",
   expiresAt: new Date("2027-03-01T10:31:00Z"),
   successUrl: "https://zeitless.com/checkout/complete",
@@ -122,7 +133,9 @@ describe("the Stripe adapter", () => {
       expect(Object.fromEntries(request?.body ?? [])).toMatchObject({
         "line_items[0][price_data][currency]": "usd",
         "line_items[0][price_data][unit_amount]": "9200",
-        "shipping_address_collection[allowed_countries][0]": "US",
+        "payment_intent_data[shipping][name]": "Jo",
+        "payment_intent_data[shipping][address][line1]": "1 Main St",
+        "payment_intent_data[shipping][address][country]": "US",
         "shipping_options[0][shipping_rate_data][fixed_amount][amount]": "3800",
         expires_at: String(Math.floor(input.expiresAt.getTime() / 1000)),
       });
@@ -188,6 +201,26 @@ describe("the Stripe adapter", () => {
         ]);
       }
     );
+
+    it("finds the payment of a paid session only", async () => {
+      const paid = fakeStripe(() => ({
+        status: 200,
+        json: { ...session, payment_status: "paid" },
+      }));
+
+      const unpaid = fakeStripe(() => ({
+        status: 200,
+        json: { ...session, payment_status: "unpaid" },
+      }));
+
+      await expect(paid.payments.findPayment("cs_1")).resolves.toMatchObject({
+        id: "retrieved-cs_1",
+        type: "paid",
+        checkoutId: "checkout-1",
+        paymentIntentId: "pi_1",
+      });
+      await expect(unpaid.payments.findPayment("cs_1")).resolves.toBeNull();
+    });
 
     it("propagates expiration failures", async () => {
       const unauthorised = fakeStripe(() => ({

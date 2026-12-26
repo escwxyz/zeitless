@@ -52,8 +52,13 @@ export function createCommerce(deps: CommerceDeps) {
     queueReminders,
   });
 
-  const { startCheckout, abandonCheckout, expireCheckout, sweepCheckouts } =
-    createCheckout(deps);
+  const {
+    startCheckout,
+    abandonCheckout,
+    confirmCheckout,
+    expireCheckout,
+    sweepCheckouts,
+  } = createCheckout(deps);
 
   const { confirmDueOrders, resumeCancellations, ...orders } =
     createOrderLifecycle(deps);
@@ -102,6 +107,7 @@ export function createCommerce(deps: CommerceDeps) {
   return {
     startCheckout,
     abandonCheckout,
+    confirmCheckout,
     expireCheckout,
     recordPayment,
     ...orders,

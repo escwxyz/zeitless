@@ -1,14 +1,13 @@
 import { CheckIcon, CopyIcon } from "@phosphor-icons/react";
-import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 
 import { LocalTime } from "@/components/shop/local-time";
 import { useServerNow } from "@/hooks/use-now";
 import { cn } from "@/lib/utils";
 import type { OrderView } from "@/modules/ecommerce/orders/order-view.server";
-import { formatMoney } from "@/modules/ecommerce/pricing/money";
 
 import { CancellationWindow } from "./cancellation-window";
+import { Receipt } from "./order-receipt";
 import { RouteLine } from "./route-line";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -172,56 +171,6 @@ function Withdrawal({ order, readAt }: { order: OrderView; readAt: string }) {
         the Customer, and any loss in value is deducted.
       </p>
     </aside>
-  );
-}
-
-function Receipt({ order }: { order: OrderView }) {
-  return (
-    <section className="border-hairline bg-surface-elevated flex flex-col gap-5 border p-6">
-      <header className="border-hairline flex items-baseline justify-between gap-4 border-b pb-3.5">
-        <h3 className="eyebrow text-ink">Receipt</h3>
-        <span className="meta-mono text-ink-muted">
-          Paid <LocalTime iso={order.paidAt} />
-        </span>
-      </header>
-      <ul className="flex flex-col gap-3 text-sm">
-        {order.lines.map((line) => (
-          <li
-            className="flex items-baseline justify-between gap-4"
-            key={line.title}
-          >
-            {line.slug === null ? (
-              <span className="text-ink">{line.title}</span>
-            ) : (
-              <Link
-                className="link-editorial text-ink"
-                params={{ slug: line.slug }}
-                to="/pieces/$slug"
-              >
-                {line.title}
-              </Link>
-            )}
-            <span className="meta-mono text-ink shrink-0">
-              {formatMoney(line.price)}
-            </span>
-          </li>
-        ))}
-        <li className="text-ink-secondary flex items-baseline justify-between gap-4">
-          <span>Shipping</span>
-          <span className="meta-mono">{formatMoney(order.shipping)}</span>
-        </li>
-      </ul>
-      <p className="border-hairline flex items-baseline justify-between gap-4 border-t pt-4">
-        <span className="eyebrow text-ink">Total</span>
-        <span className="meta-mono text-ink text-xl font-medium">
-          {formatMoney(order.total)}
-        </span>
-      </p>
-      <p className="text-ink-muted text-xs">
-        Margin Scheme (<span lang="de">Differenzbesteuerung</span>): VAT is not
-        itemized separately.
-      </p>
-    </section>
   );
 }
 

@@ -1,15 +1,18 @@
-import { CaretDownIcon } from "@phosphor-icons/react";
-import { useState, useTransition } from "react";
+import { useState } from "react";
 
 import type { PieceView } from "@/modules/ecommerce/catalogue/piece-view";
 import { startCheckout } from "@/modules/ecommerce/checkout/checkout.function";
 import type { CheckoutResult } from "@/modules/ecommerce/checkout/checkout.function";
-import { parseEmailForm } from "@/modules/ecommerce/checkout/checkout.schema";
+import { deliverySchema } from "@/modules/ecommerce/checkout/checkout.schema";
+import type { DeliveryInput } from "@/modules/ecommerce/checkout/checkout.schema";
 import type { Currency } from "@/modules/ecommerce/pricing/currencies";
 import { CurrencySwitcher } from "@/modules/ecommerce/pricing/currency-switcher.component";
 import { formatMoney } from "@/modules/ecommerce/pricing/money";
 import type { Money } from "@/modules/ecommerce/pricing/money";
 import type { ShippingQuote } from "@/modules/ecommerce/shipping/shipping.function";
+
+import { DeliveryFields } from "./delivery-fields";
+import { useDeliveryForm } from "./delivery-form";
 
 const sum = (amounts: readonly Money[], currency: Currency): Money => ({
   amount: amounts.reduce((total, { amount }) => total + amount, 0),
@@ -58,115 +61,80 @@ export function CheckoutSummary({
   onRemoveUnavailable: (...ids: string[]) => void;
 }) {
   const [message, setMessage] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+
+  const defaultValues: DeliveryInput = {
+    email: accountEmail ?? "",
+    name: "",
+    line1: "",
+    line2: "",
+    postalCode: "",
+    city: "",
+    region: "",
+    country,
+  };
+
+  const form = useDeliveryForm({
+    defaultValues,
+    validators: { onSubmit: deliverySchema },
+    listeners: {
+      onChange({ fieldApi, formApi }) {
+        if (fieldApi.name === "country") {
+          onCountryChange(formApi.state.values.country);
+        }
+      },
+    },
+    async onSubmit({ value }) {
+      setMessage(null);
+
+      try {
+        const result = await startCheckout({
+          data: {
+            delivery: value,
+            pieces: buyable.map(({ id }) => id),
+            currency,
+          },
+        });
+
+        if (result.kind === "started") {
+          window.location.assign(result.url);
+
+          return;
+        }
+
+        if (result.kind === "unavailable") {
+          onRemoveUnavailable(...result.pieces);
+        }
+
+        setMessage(checkoutProblem(result));
+      } catch {
+        setMessage("We could not start your Checkout. Please try again.");
+      }
+    },
+  });
 
   const subtotal = sum(
     buyable.flatMap(({ price }) => (price === null ? [] : [price])),
     currency
   );
 
-  function onSubmit(event: React.SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    if (quote === null) {
-      return;
-    }
-
-    const form = parseEmailForm(new FormData(event.currentTarget));
-
-    if (!form.success) {
-      setMessage(form.error.issues[0]?.message ?? "Check your details.");
-
-      return;
-    }
-
-    startTransition(async () => {
-      const result = await startCheckout({
-        data: {
-          email: form.data.email,
-          pieces: buyable.map(({ id }) => id),
-          country,
-          currency,
-        },
-      });
-
-      if (result.kind === "started") {
-        window.location.assign(result.url);
-
-        return;
-      }
-
-      if (result.kind === "unavailable") {
-        onRemoveUnavailable(...result.pieces);
-      }
-
-      setMessage(checkoutProblem(result));
-    });
-  }
-
   return (
     <form
       className="border-hairline bg-surface-elevated flex flex-col gap-6 self-start border p-6 sm:p-8 lg:col-span-5"
-      onSubmit={onSubmit}
+      onSubmit={(event) => {
+        event.preventDefault();
+        void form.handleSubmit();
+      }}
     >
       <div className="border-hairline flex items-center justify-between gap-4 border-b pb-4">
         <h2 className="eyebrow text-ink">Delivery &amp; Summary</h2>
         <CurrencySwitcher currencies={currencies} currency={currency} />
       </div>
 
-      <div className="flex flex-col gap-1.5">
-        <label className="eyebrow text-ink-muted" htmlFor="checkout-email">
-          Email Address
-        </label>
-        <span className="text-ink-muted text-xs" id="checkout-email-hint">
-          Order confirmation and private tracking link are sent here.
-        </span>
-        <input
-          aria-describedby="checkout-email-hint"
-          autoComplete="email"
-          className="editorial-input read-only:bg-surface-subtle"
-          defaultValue={accountEmail}
-          id="checkout-email"
-          name="email"
-          placeholder="you@example.com"
-          readOnly={accountEmail !== undefined}
-          required
-          type="email"
-        />
-        <span className="field-error-text">
-          Enter an email address in the format you@example.com.
-        </span>
-      </div>
-
-      <div className="flex flex-col gap-1.5">
-        <label className="eyebrow text-ink-muted" htmlFor="checkout-country">
-          Destination Country
-        </label>
-        <span className="relative">
-          <select
-            className="editorial-input appearance-none pr-10"
-            id="checkout-country"
-            onChange={(event) => {
-              onCountryChange(event.target.value);
-            }}
-            required
-            value={country}
-          >
-            <option disabled value="">
-              Choose a country
-            </option>
-            {countries.map(({ value, label }) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-          <CaretDownIcon
-            aria-hidden="true"
-            className="text-ink-muted pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2"
-          />
-        </span>
-      </div>
+      <DeliveryFields
+        countries={countries}
+        emailLocked={accountEmail !== undefined}
+        form={form}
+      />
 
       <dl className="meta-mono border-hairline flex flex-col gap-2.5 border-t pt-5 text-sm">
         <div className="flex justify-between gap-4">
@@ -210,13 +178,17 @@ export function CheckoutSummary({
         </p>
       )}
 
-      <button
-        className="btn-primary w-full"
-        disabled={pending || quote === null}
-        type="submit"
-      >
-        {pending ? "Placing Hold…" : "Continue to Payment"}
-      </button>
+      <form.Subscribe selector={({ isSubmitting }) => isSubmitting}>
+        {(pending) => (
+          <button
+            className="btn-primary w-full"
+            disabled={pending || quote === null}
+            type="submit"
+          >
+            {pending ? "Placing Hold…" : "Continue to Payment"}
+          </button>
+        )}
+      </form.Subscribe>
     </form>
   );
 }

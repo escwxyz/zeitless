@@ -3,23 +3,38 @@ import { z } from "zod";
 
 import type {
   CreateSessionInput,
+  PaidEvent,
   PaymentEvent,
   PaymentPort,
   ShippingAddress,
 } from "./payment.port";
 
-/** A Checkout Session that charges exactly the Checkout's amounts, shipping to one country. */
+/** A Checkout Session that charges exactly the Checkout's amounts, shipping to its address. */
 export function sessionParams(
   input: CreateSessionInput
 ): Stripe.Checkout.SessionCreateParams {
   const currency = input.currency.toLowerCase();
+  const { address } = input.shipping;
 
   const params: Stripe.Checkout.SessionCreateParams = {
     mode: "payment",
     customer_email: input.email,
     client_reference_id: input.checkoutId,
     metadata: { checkoutId: input.checkoutId },
-    payment_intent_data: { metadata: { checkoutId: input.checkoutId } },
+    payment_intent_data: {
+      metadata: { checkoutId: input.checkoutId },
+      shipping: {
+        name: address.name,
+        address: {
+          line1: address.line1,
+          line2: address.line2,
+          postal_code: address.postalCode,
+          city: address.city,
+          state: address.region,
+          country: address.country,
+        },
+      },
+    },
     expires_at: Math.floor(input.expiresAt.getTime() / 1000),
     success_url: input.successUrl,
     cancel_url: input.cancelUrl,
@@ -31,9 +46,6 @@ export function sessionParams(
         product_data: { name: line.name },
       },
     })),
-    shipping_address_collection: {
-      allowed_countries: [input.shipping.country],
-    },
     shipping_options: [
       {
         shipping_rate_data: {
@@ -46,7 +58,7 @@ export function sessionParams(
   };
 
   if (input.shippingNote !== undefined) {
-    params.custom_text = { shipping_address: { message: input.shippingNote } };
+    params.custom_text = { submit: { message: input.shippingNote } };
   }
 
   return params;
@@ -93,6 +105,29 @@ const paymentIntentRef = z
 const paymentIntentId = ({ payment_intent }: Stripe.Checkout.Session) =>
   paymentIntentRef.parse(payment_intent) ?? "";
 
+/** The payment a session carries, or `null` when it isn't a paid Checkout of the shop's. */
+function sessionPayment(
+  id: string,
+  session: Stripe.Checkout.Session
+): PaidEvent | null {
+  const checkoutId = sessionCheckout(session);
+
+  if (!present(checkoutId) || session.payment_status !== "paid") {
+    return null;
+  }
+
+  return {
+    id,
+    type: "paid",
+    checkoutId,
+    sessionId: session.id,
+    paymentIntentId: paymentIntentId(session),
+    currency: (session.currency ?? "").toUpperCase(),
+    amountTotal: session.amount_total ?? 0,
+    shippingAddress: shippingAddress(session),
+  };
+}
+
 // What Stripe answers when asked to expire a session that is already complete or expired
 const invalidRequest = z.object({
   type: z.literal("StripeInvalidRequestError"),
@@ -111,23 +146,7 @@ export function toPaymentEvent(event: Stripe.Event): PaymentEvent {
     event.type === "checkout.session.completed" ||
     event.type === "checkout.session.async_payment_succeeded"
   ) {
-    const session = event.data.object;
-    const checkoutId = sessionCheckout(session);
-
-    if (!present(checkoutId) || session.payment_status !== "paid") {
-      return ignored;
-    }
-
-    return {
-      id: event.id,
-      type: "paid",
-      checkoutId,
-      sessionId: session.id,
-      paymentIntentId: paymentIntentId(session),
-      currency: (session.currency ?? "").toUpperCase(),
-      amountTotal: session.amount_total ?? 0,
-      shippingAddress: shippingAddress(session),
-    };
+    return sessionPayment(event.id, event.data.object) ?? ignored;
   }
 
   if (
@@ -216,6 +235,13 @@ export function stripePayments({
       }
 
       return session.status === "expired" ? "expired" : "pending";
+    },
+
+    async findPayment(sessionId) {
+      const session = await stripe().checkout.sessions.retrieve(sessionId);
+
+      // Always the same ID, so asking again counts as one event
+      return sessionPayment(`retrieved-${session.id}`, session);
     },
 
     async refund({ paymentIntentId: paymentIntent, amount, idempotencyKey }) {

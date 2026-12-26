@@ -2,10 +2,15 @@ import type { BasePayload } from "payload";
 
 import { MINUTE_MS } from "@/lib/clock";
 import type { Clock } from "@/lib/clock";
+import { relationId } from "@/lib/relations";
 import { hashToken } from "@/lib/tokens";
 import { asCommerce } from "@/modules/ecommerce/commerce/commerce.access";
 import type { StateMoves } from "@/modules/ecommerce/commerce/state-moves.d1";
-import type { PaymentPort } from "@/modules/ecommerce/payments/payment.port";
+import type {
+  PaymentOutcome,
+  PaymentPort,
+  SettlementEvent,
+} from "@/modules/ecommerce/payments/payment.port";
 import type { Checkout } from "@/payload-types";
 
 import { findCheckout } from "./checkouts.server";
@@ -30,7 +35,8 @@ export async function releaseHolds(
 export interface CheckoutEndingDeps {
   payload: BasePayload;
   releaseCheckout: (id: string) => Promise<boolean>;
-  payments: Pick<PaymentPort, "expireSession">;
+  payments: Pick<PaymentPort, "expireSession" | "findPayment">;
+  settlePayment: (event: SettlementEvent) => Promise<PaymentOutcome>;
   moves: Pick<StateMoves, "checkout">;
   clock: Clock;
 }
@@ -68,9 +74,61 @@ export function createCheckoutEnding({
   payload,
   releaseCheckout,
   payments,
+  settlePayment,
   moves,
   clock,
 }: CheckoutEndingDeps) {
+  /** Settles a session Stripe says is paid, without waiting for its webhook. */
+  async function settleSession(sessionId: string) {
+    const payment = await payments.findPayment(sessionId);
+
+    if (payment !== null) {
+      await settlePayment(payment);
+    }
+  }
+
+  /**
+   * The Customer came back from paying. Creates the Order now if the webhook hasn't yet, so
+   * a late or missing webhook costs them nothing. `null` for a session the shop doesn't know.
+   */
+  async function confirmCheckout(sessionId: string): Promise<Checkout | null> {
+    const {
+      docs: [checkout],
+    } = await payload.find({
+      collection: "checkouts",
+      where: { stripeSessionId: { equals: sessionId } },
+      depth: 0,
+      limit: 1,
+      ...asCommerce,
+    });
+
+    if (checkout === undefined) {
+      return null;
+    }
+
+    const awaitsOrder =
+      (checkout.state === "active" || checkout.state === "completed") &&
+      relationId(checkout.order) === undefined &&
+      checkout.releaseBlocked !== true;
+
+    if (!awaitsOrder) {
+      return checkout;
+    }
+
+    try {
+      await settleSession(sessionId);
+    } catch (error) {
+      // The settlement's own alarm, the webhook or the Hold's expiry finishes it
+      console.error(
+        "Could not confirm Checkout",
+        checkout.id,
+        error instanceof Error ? error.name : "unknown"
+      );
+    }
+
+    return await findCheckout(payload, checkout.id);
+  }
+
   /** Ends an active Checkout, or finishes the release of one that already ended. */
   async function endAndRelease(
     checkout: Checkout,
@@ -145,6 +203,16 @@ export function createCheckoutEnding({
         }
 
         return false;
+      }
+
+      // At the deadline a paid session's webhook is overdue, so ask Stripe for the payment. A
+      // disputed Checkout waits for Staff.
+      if (
+        status === "paid" &&
+        to === "expired" &&
+        checkout.releaseBlocked !== true
+      ) {
+        await settleSession(sessionId);
       }
 
       if (status !== "expired") {
@@ -246,6 +314,7 @@ export function createCheckoutEnding({
 
   return {
     abandonCheckout,
+    confirmCheckout,
     expireCheckout,
     failCheckout,
     sweepCheckouts,
