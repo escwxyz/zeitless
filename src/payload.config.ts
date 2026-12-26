@@ -18,6 +18,8 @@ import { Withdrawals } from "@/modules/ecommerce/orders/withdrawals.collection";
 import { PaymentEvents } from "@/modules/ecommerce/payments/payment-events.collection";
 import { ExchangeRates } from "@/modules/ecommerce/pricing/exchange-rates.collection";
 import { ShippingZones } from "@/modules/ecommerce/shipping/shipping-zones.collection";
+import { ArticleCategories } from "@/modules/marketing/articles/article-categories.collection";
+import { Articles } from "@/modules/marketing/articles/articles.collection";
 import { DropReminders } from "@/modules/marketing/drop-reminders/drop-reminders.collection";
 import { Accounts } from "@/modules/system/auth/accounts.collection";
 import { Customers } from "@/modules/system/auth/customers.collection";
@@ -57,6 +59,8 @@ export default buildConfig({
     ExchangeRates,
     ShippingZones,
     // Marketing
+    Articles,
+    ArticleCategories,
     DropReminders,
     // Staff
     Users,

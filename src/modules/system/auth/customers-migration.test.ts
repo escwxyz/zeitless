@@ -92,6 +92,12 @@ async function fillAsBefore() {
       path: "updatedBy",
       users_id: "jo",
     }),
+    insertInto("articles", { id: "article" }),
+    insertInto("articles_rels", {
+      parent_id: "article",
+      path: "createdBy",
+      users_id: "ada",
+    }),
     insertInto("shipping_zones", { id: "zone" }),
     insertInto("pieces", { id: "piece" }),
     insertInto("orders", {
@@ -145,6 +151,9 @@ describe("Customers migration", () => {
   it("keeps who among Staff wrote a document", async () => {
     await expect(
       rows("select path, users_id from brands_rels")
+    ).resolves.toStrictEqual([{ path: "createdBy", users_id: "ada" }]);
+    await expect(
+      rows("select path, users_id from articles_rels")
     ).resolves.toStrictEqual([{ path: "createdBy", users_id: "ada" }]);
   });
 

@@ -103,6 +103,14 @@ export function PrimaryNav() {
             Archive
           </NavigationMenuLink>
         </NavigationMenuItem>
+        <NavigationMenuItem>
+          <NavigationMenuLink
+            className={navLinkClass}
+            render={<Link to="/journal" />}
+          >
+            Journal
+          </NavigationMenuLink>
+        </NavigationMenuItem>
       </NavigationMenuList>
     </NavigationMenu>
   );

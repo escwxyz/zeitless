@@ -9,7 +9,7 @@ src/
 ├── app/          TanStack file routes only (they must live here)
 ├── modules/
 │   ├── ecommerce/   catalogue, drops, pricing, shipping, checkout, payments, orders, commerce
-│   ├── marketing/   drop-reminders
+│   ├── marketing/   articles, drop-reminders
 │   └── system/      auth, media, notifications
 ├── components/   shared UI: shadcn primitives (ui/) and the storefront shell (shop/)
 ├── hooks/        React hooks used by frontend components (use-*.ts)
@@ -23,7 +23,7 @@ src/
 
 `ecommerce/commerce` is the single way into buying. It composes the other ecommerce modules and holds their shared kernel: the commerce access options, `CommerceError`, the money fields and compare-and-set state moves. Other modules don't import each other's internals for things the kernel provides.
 
-The groups follow the sections of `CONTEXT.md` and the shop's admin groups: what is bought and how (ecommerce), opt-ins to be told about Drops (marketing), and the platform beneath (system).
+The groups follow the sections of `CONTEXT.md` and the shop's admin groups: what is bought and how (ecommerce), Articles and opt-ins to be told about Drops (marketing), and the platform beneath (system).
 
 ## Suffixes
 
@@ -32,6 +32,7 @@ The groups follow the sections of `CONTEXT.md` and the shop's admin groups: what
 | `.collection.ts` | A Payload `CollectionConfig` |
 | `.hook.ts` | Payload collection hooks (not React hooks, which are `hooks/use-*.ts`) |
 | `.field.ts` | Reusable Payload fields |
+| `.block.ts` | Payload blocks, such as those in an Article's rich text |
 | `.access.ts` | Payload access functions, or Local API access options |
 | `.endpoint.ts` | Payload REST endpoints |
 | `.validation.ts` | Payload field and document validation |

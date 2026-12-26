@@ -22,6 +22,8 @@ import { Route as FrontendGuestSignUpRouteImport } from './app/_frontend/_guest/
 import { Route as FrontendCheckoutCancelledRouteImport } from './app/_frontend/checkout.cancelled'
 import { Route as FrontendCheckoutCompleteRouteImport } from './app/_frontend/checkout.complete'
 import { Route as FrontendDropsSlugRouteImport } from './app/_frontend/drops.$slug'
+import { Route as FrontendJournalIndexRouteImport } from './app/_frontend/journal.index'
+import { Route as FrontendJournalSlugRouteImport } from './app/_frontend/journal.$slug'
 import { Route as FrontendOrdersTokenRouteImport } from './app/_frontend/orders.$token'
 import { Route as FrontendPiecesSlugRouteImport } from './app/_frontend/pieces.$slug'
 import { Route as PayloadAdminIndexRouteImport } from './app/_payload/admin.index'
@@ -93,6 +95,16 @@ const FrontendDropsSlugRoute = FrontendDropsSlugRouteImport.update({
   path: '/drops/$slug',
   getParentRoute: () => FrontendRoute,
 } as any)
+const FrontendJournalIndexRoute = FrontendJournalIndexRouteImport.update({
+  id: '/journal/',
+  path: '/journal/',
+  getParentRoute: () => FrontendRoute,
+} as any)
+const FrontendJournalSlugRoute = FrontendJournalSlugRouteImport.update({
+  id: '/journal/$slug',
+  path: '/journal/$slug',
+  getParentRoute: () => FrontendRoute,
+} as any)
 const FrontendOrdersTokenRoute = FrontendOrdersTokenRouteImport.update({
   id: '/orders/$token',
   path: '/orders/$token',
@@ -139,12 +151,14 @@ export interface FileRoutesByFullPath {
   '/checkout/cancelled': typeof FrontendCheckoutCancelledRoute
   '/checkout/complete': typeof FrontendCheckoutCompleteRoute
   '/drops/$slug': typeof FrontendDropsSlugRoute
+  '/journal/$slug': typeof FrontendJournalSlugRoute
   '/orders/$token': typeof FrontendOrdersTokenRoute
   '/pieces/$slug': typeof FrontendPiecesSlugRoute
   '/admin/$': typeof PayloadAdminSplatRoute
   '/api/$': typeof PayloadApiSplatRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/stripe/webhook': typeof ApiStripeWebhookRoute
+  '/journal/': typeof FrontendJournalIndexRoute
   '/admin/': typeof PayloadAdminIndexRoute
 }
 export interface FileRoutesByTo {
@@ -157,12 +171,14 @@ export interface FileRoutesByTo {
   '/checkout/cancelled': typeof FrontendCheckoutCancelledRoute
   '/checkout/complete': typeof FrontendCheckoutCompleteRoute
   '/drops/$slug': typeof FrontendDropsSlugRoute
+  '/journal/$slug': typeof FrontendJournalSlugRoute
   '/orders/$token': typeof FrontendOrdersTokenRoute
   '/pieces/$slug': typeof FrontendPiecesSlugRoute
   '/admin/$': typeof PayloadAdminSplatRoute
   '/api/$': typeof PayloadApiSplatRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/stripe/webhook': typeof ApiStripeWebhookRoute
+  '/journal': typeof FrontendJournalIndexRoute
   '/admin': typeof PayloadAdminIndexRoute
 }
 export interface FileRoutesById {
@@ -180,12 +196,14 @@ export interface FileRoutesById {
   '/_frontend/checkout/cancelled': typeof FrontendCheckoutCancelledRoute
   '/_frontend/checkout/complete': typeof FrontendCheckoutCompleteRoute
   '/_frontend/drops/$slug': typeof FrontendDropsSlugRoute
+  '/_frontend/journal/$slug': typeof FrontendJournalSlugRoute
   '/_frontend/orders/$token': typeof FrontendOrdersTokenRoute
   '/_frontend/pieces/$slug': typeof FrontendPiecesSlugRoute
   '/_payload/admin/$': typeof PayloadAdminSplatRoute
   '/_payload/api/$': typeof PayloadApiSplatRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/stripe/webhook': typeof ApiStripeWebhookRoute
+  '/_frontend/journal/': typeof FrontendJournalIndexRoute
   '/_payload/admin/': typeof PayloadAdminIndexRoute
 }
 export interface FileRouteTypes {
@@ -200,12 +218,14 @@ export interface FileRouteTypes {
     | '/checkout/cancelled'
     | '/checkout/complete'
     | '/drops/$slug'
+    | '/journal/$slug'
     | '/orders/$token'
     | '/pieces/$slug'
     | '/admin/$'
     | '/api/$'
     | '/api/auth/$'
     | '/api/stripe/webhook'
+    | '/journal/'
     | '/admin/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -218,12 +238,14 @@ export interface FileRouteTypes {
     | '/checkout/cancelled'
     | '/checkout/complete'
     | '/drops/$slug'
+    | '/journal/$slug'
     | '/orders/$token'
     | '/pieces/$slug'
     | '/admin/$'
     | '/api/$'
     | '/api/auth/$'
     | '/api/stripe/webhook'
+    | '/journal'
     | '/admin'
   id:
     | '__root__'
@@ -240,12 +262,14 @@ export interface FileRouteTypes {
     | '/_frontend/checkout/cancelled'
     | '/_frontend/checkout/complete'
     | '/_frontend/drops/$slug'
+    | '/_frontend/journal/$slug'
     | '/_frontend/orders/$token'
     | '/_frontend/pieces/$slug'
     | '/_payload/admin/$'
     | '/_payload/api/$'
     | '/api/auth/$'
     | '/api/stripe/webhook'
+    | '/_frontend/journal/'
     | '/_payload/admin/'
   fileRoutesById: FileRoutesById
 }
@@ -349,6 +373,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FrontendDropsSlugRouteImport
       parentRoute: typeof FrontendRoute
     }
+    '/_frontend/journal/': {
+      id: '/_frontend/journal/'
+      path: '/journal'
+      fullPath: '/journal/'
+      preLoaderRoute: typeof FrontendJournalIndexRouteImport
+      parentRoute: typeof FrontendRoute
+    }
+    '/_frontend/journal/$slug': {
+      id: '/_frontend/journal/$slug'
+      path: '/journal/$slug'
+      fullPath: '/journal/$slug'
+      preLoaderRoute: typeof FrontendJournalSlugRouteImport
+      parentRoute: typeof FrontendRoute
+    }
     '/_frontend/orders/$token': {
       id: '/_frontend/orders/$token'
       path: '/orders/$token'
@@ -436,8 +474,10 @@ interface FrontendRouteChildren {
   FrontendCheckoutCancelledRoute: typeof FrontendCheckoutCancelledRoute
   FrontendCheckoutCompleteRoute: typeof FrontendCheckoutCompleteRoute
   FrontendDropsSlugRoute: typeof FrontendDropsSlugRoute
+  FrontendJournalSlugRoute: typeof FrontendJournalSlugRoute
   FrontendOrdersTokenRoute: typeof FrontendOrdersTokenRoute
   FrontendPiecesSlugRoute: typeof FrontendPiecesSlugRoute
+  FrontendJournalIndexRoute: typeof FrontendJournalIndexRoute
 }
 
 const FrontendRouteChildren: FrontendRouteChildren = {
@@ -449,8 +489,10 @@ const FrontendRouteChildren: FrontendRouteChildren = {
   FrontendCheckoutCancelledRoute: FrontendCheckoutCancelledRoute,
   FrontendCheckoutCompleteRoute: FrontendCheckoutCompleteRoute,
   FrontendDropsSlugRoute: FrontendDropsSlugRoute,
+  FrontendJournalSlugRoute: FrontendJournalSlugRoute,
   FrontendOrdersTokenRoute: FrontendOrdersTokenRoute,
   FrontendPiecesSlugRoute: FrontendPiecesSlugRoute,
+  FrontendJournalIndexRoute: FrontendJournalIndexRoute,
 }
 
 const FrontendRouteWithChildren = FrontendRoute._addFileChildren(
