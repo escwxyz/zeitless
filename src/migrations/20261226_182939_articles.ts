@@ -136,13 +136,9 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
 }
 
 export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
-  await db.run(sql`DROP TABLE \`articles\`;`)
-  await db.run(sql`DROP TABLE \`articles_rels\`;`)
-  await db.run(sql`DROP TABLE \`_articles_v\`;`)
-  await db.run(sql`DROP TABLE \`_articles_v_rels\`;`)
-  await db.run(sql`DROP TABLE \`article_categories_breadcrumbs\`;`)
-  await db.run(sql`DROP TABLE \`article_categories\`;`)
-  await db.run(sql`DROP TABLE \`article_categories_rels\`;`)
+  // Edit locks reference Articles and their categories without a delete rule, so the locks on them
+  // go, and the references with them, before the tables do
+  await db.run(sql`DELETE FROM \`payload_locked_documents\` WHERE \`id\` IN (SELECT \`parent_id\` FROM \`payload_locked_documents_rels\` WHERE \`articles_id\` IS NOT NULL OR \`article_categories_id\` IS NOT NULL);`)
   await db.run(sql`PRAGMA foreign_keys=OFF;`)
   await db.run(sql`CREATE TABLE \`__new_payload_locked_documents_rels\` (
   	\`id\` integer PRIMARY KEY NOT NULL,
@@ -219,4 +215,11 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   await db.run(sql`CREATE INDEX \`payload_locked_documents_rels_accounts_id_idx\` ON \`payload_locked_documents_rels\` (\`accounts_id\`);`)
   await db.run(sql`CREATE INDEX \`payload_locked_documents_rels_verifications_id_idx\` ON \`payload_locked_documents_rels\` (\`verifications_id\`);`)
   await db.run(sql`CREATE INDEX \`payload_locked_documents_rels_search_id_idx\` ON \`payload_locked_documents_rels\` (\`search_id\`);`)
+  await db.run(sql`DROP TABLE \`articles\`;`)
+  await db.run(sql`DROP TABLE \`articles_rels\`;`)
+  await db.run(sql`DROP TABLE \`_articles_v\`;`)
+  await db.run(sql`DROP TABLE \`_articles_v_rels\`;`)
+  await db.run(sql`DROP TABLE \`article_categories_breadcrumbs\`;`)
+  await db.run(sql`DROP TABLE \`article_categories\`;`)
+  await db.run(sql`DROP TABLE \`article_categories_rels\`;`)
 }
