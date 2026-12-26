@@ -29,6 +29,8 @@
   "vars": {
     "BETTER_AUTH_URL": "https://zeitless.com",
     "SHOP_URL": "https://zeitless.com",
+    // The public domain of the R2 bucket below
+    "ASSETS_URL": "https://assets.zeitless.com",
     "EMAIL_FROM": "orders@zeitless.com",
   },
   // Hold coordination per Piece and Customer, settlement per Checkout.

@@ -26,6 +26,7 @@ import { Customers } from "@/modules/system/auth/customers.collection";
 import { Sessions } from "@/modules/system/auth/sessions.collection";
 import { Users } from "@/modules/system/auth/users.collection";
 import { Verifications } from "@/modules/system/auth/verifications.collection";
+import { imageFileUrl } from "@/modules/system/media/image-file-url";
 import { Images } from "@/modules/system/media/images.collection";
 import { Videos } from "@/modules/system/media/videos.collection";
 import { plugins } from "@/plugins";
@@ -89,7 +90,14 @@ export default buildConfig({
   storage: [
     r2Storage({
       bucket: env.R2,
-      collections: { images: true },
+      collections: {
+        // The public domain only serves the deployed bucket. In development, files are in the local
+        // one, which Payload serves from `/api/images/file`.
+        images:
+          process.env.NODE_ENV === "production"
+            ? { generateFileURL: imageFileUrl }
+            : true,
+      },
     }),
   ],
   email: configEmailAdapter(),
