@@ -3,9 +3,9 @@
 name: Test
 
 on:
-  push:
-    branches: [main]
   pull_request:
+  # Pushes to main run this from deploy.yml, which only deploys when it passes
+  workflow_call:
 
 permissions:
   contents: read
@@ -38,3 +38,10 @@ jobs:
 
       - name: Run tests
         run: vp test
+
+      # The same CLI the deploy runs, against a fresh local D1, so a migration that can't load
+      # or apply fails here rather than halfway through a deploy
+      - name: Apply migrations
+        env:
+          NODE_ENV: production
+        run: vp run payload migrate

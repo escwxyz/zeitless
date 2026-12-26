@@ -1,4 +1,5 @@
-import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-d1-sqlite'
+import type { MigrateUpArgs, MigrateDownArgs } from "@payloadcms/db-d1-sqlite";
+import { sql } from "@payloadcms/db-d1-sqlite";
 
 // Hand-trimmed from `payload migrate:create`. It generated table rebuilds that are left out:
 // - `pieces` and `_pieces_v`, to make `category_id` NOT NULL. D1 ignores `PRAGMA foreign_keys=OFF`,

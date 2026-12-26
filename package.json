@@ -11,7 +11,7 @@
     "generate-routes": "vp build",
     "generate:importmap": "payload generate:importmap",
     "generate:types": "bun run cf-typegen && payload generate:types",
-    "build": "payload build",
+    "build": "payload generate:importmap && payload generate:types && vp build",
     "preview": "bun run build && vp preview",
     "deploy": "bun run build && bun run deploy:database && wrangler deploy",
     "check": "vp check",
