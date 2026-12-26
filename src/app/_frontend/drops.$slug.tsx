@@ -1,98 +1,122 @@
-import { createFileRoute, getRouteApi } from "@tanstack/react-router";
-
-import { Pagination } from "@/components/shop/pagination";
-import { useFormSubmit } from "@/hooks/use-form-submit";
+import { ArrowDownIcon } from "@phosphor-icons/react";
 import {
-  dropSearch,
-  getDrop,
-} from "@/modules/ecommerce/catalogue/catalogue.function";
+  createFileRoute,
+  getRouteApi,
+  useRouter,
+} from "@tanstack/react-router";
+import { useEffect } from "react";
+
+import { DropCountdown } from "@/components/shop/drop/drop-countdown";
+import { DropReminderForm } from "@/components/shop/drop/drop-reminder-form";
+import { VeiledPiece } from "@/components/shop/drop/veiled-piece";
+import { LocalTime } from "@/components/shop/local-time";
+import { Pagination } from "@/components/shop/pagination";
+import { ArchivalCanvas } from "@/components/shop/shaders/archival-canvas";
+import { useServerNow } from "@/hooks/use-now";
+import { storefront } from "@/mocks/storefront";
+import { dropSearch } from "@/modules/ecommerce/catalogue/catalogue.function";
 import { PieceCard } from "@/modules/ecommerce/catalogue/piece-card.component";
-import { parseReminderForm } from "@/modules/marketing/drop-reminders/drop-reminder.schema";
-import { remindMeOfDrop } from "@/modules/marketing/drop-reminders/drop-reminders.function";
 
 const route = getRouteApi("/_frontend/drops/$slug");
 
-function DropReminderForm({ dropId }: { dropId: string }) {
-  const { error, onSubmit, pending } = useFormSubmit(async (formData) => {
-    const form = parseReminderForm(formData);
-
-    if (!form.success) {
-      return form.error.issues[0]?.message ?? "Check the form.";
-    }
-
-    const failure = await remindMeOfDrop({
-      data: { email: form.data.email, drop: dropId, consent: true },
-    });
-
-    return failure ?? "Done: we'll email you when it's released.";
-  });
-
-  return (
-    <form className="flex flex-col gap-2" onSubmit={onSubmit}>
-      <label className="flex flex-col gap-1">
-        Email
-        <input
-          autoComplete="email"
-          className="rounded border px-3 py-2"
-          name="email"
-          required
-          type="email"
-        />
-      </label>
-      <label className="flex items-start gap-2 text-sm">
-        <input name="consent" required type="checkbox" />
-        Email me once when this Drop is released. Nothing else.
-      </label>
-      <button
-        className="bg-primary text-primary-foreground self-start rounded px-3 py-2 disabled:opacity-50"
-        disabled={pending}
-        type="submit"
-      >
-        Remind me
-      </button>
-      <output>{error}</output>
-    </form>
-  );
-}
-
 function DropPage() {
-  const { drop, pieces, pagination } = route.useLoaderData();
-  const releaseAt = new Date(drop.releaseAt);
+  const { drop, pieces, pagination, readAt } = route.useLoaderData();
+  const router = useRouter();
+  const now = useServerNow(readAt);
+  const live = drop.released || now >= Date.parse(drop.releaseAt);
+  const firstNumber = (pagination.page - 1) * 24 + 1;
+
+  useEffect(() => {
+    if (live && !drop.released) {
+      void router.invalidate();
+    }
+  }, [live, drop.released, router]);
 
   return (
-    <main className="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-8">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-3xl font-semibold">{drop.name}</h1>
-        <p>
-          {drop.released ? "Released" : "Releases"}{" "}
-          <time dateTime={drop.releaseAt}>
-            {releaseAt.toLocaleString("en", {
-              dateStyle: "full",
-              timeStyle: "short",
-            })}
-          </time>
-        </p>
-        {drop.dropLimit === null ? null : (
-          <p className="text-sm">
-            At most {drop.dropLimit} Pieces per Customer.
+    <main className="flex flex-col" id="main">
+      <section className="border-hairline relative isolate flex min-h-[72dvh] flex-col items-center justify-center gap-8 overflow-hidden border-b px-5 py-16 text-center md:px-10 md:py-24">
+        <ArchivalCanvas variant="drop" />
+
+        <div className="relative z-10 flex max-w-3xl flex-col items-center gap-6">
+          <p className="eyebrow text-ink-secondary flex items-center gap-2.5">
+            <span aria-hidden="true" className="status-dot" />
+            <span>
+              Drop · {live ? "Released" : "Releases"}{" "}
+              <LocalTime iso={drop.releaseAt} />
+            </span>
           </p>
+
+          <h1 className="font-editorial text-display text-ink">{drop.name}</h1>
+
+          {drop.description === null ? null : (
+            <p className="text-ink-secondary max-w-[54ch] text-base text-pretty">
+              {drop.description}
+            </p>
+          )}
+
+          <DropCountdown live={live} now={now} releaseAt={drop.releaseAt} />
+
+          <div className="flex w-full flex-col items-center gap-4 pt-2">
+            {drop.dropLimit === null ? null : (
+              <p className="eyebrow border-hairline-strong bg-surface-elevated/85 text-ink border px-3.5 py-1.5 backdrop-blur-xs">
+                Drop Limit · {drop.dropLimit} per Customer
+              </p>
+            )}
+            {live ? (
+              <a className="btn-primary" href="#pieces">
+                <span>Browse Drop Pieces</span>
+                <ArrowDownIcon aria-hidden="true" className="size-3.5" />
+              </a>
+            ) : (
+              <DropReminderForm dropId={drop.id} />
+            )}
+          </div>
+        </div>
+      </section>
+
+      <section
+        aria-labelledby="pieces-heading"
+        className="mx-auto flex w-full max-w-[1440px] flex-col gap-8 px-5 pt-14 pb-12 md:px-10"
+        id="pieces"
+      >
+        <div className="border-hairline flex flex-wrap items-end justify-between gap-4 border-b pb-5">
+          <div className="flex flex-col gap-1">
+            <p className="eyebrow text-ink-muted">
+              {live ? "Available Now" : "Scheduled Preview"}
+            </p>
+            <h2
+              className="font-editorial text-headline text-ink"
+              id="pieces-heading"
+            >
+              Pieces in this Drop
+            </h2>
+          </div>
+          <span className="meta-mono text-ink-muted">
+            {String(pagination.totalPieces).padStart(3, "0")}{" "}
+            {pagination.totalPieces === 1 ? "Piece" : "Pieces"}
+          </span>
+        </div>
+
+        {pieces.length === 0 ? (
+          <p className="text-ink-secondary text-sm">
+            No Pieces have been assigned to this Drop yet.
+          </p>
+        ) : (
+          <ul className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-7 lg:gap-y-14">
+            {pieces.map((piece, index) => (
+              <li key={piece.id}>
+                {live && piece.state !== "scheduled" ? (
+                  <PieceCard number={firstNumber + index} piece={piece} />
+                ) : (
+                  <VeiledPiece number={firstNumber + index} piece={piece} />
+                )}
+              </li>
+            ))}
+          </ul>
         )}
-        {drop.description === null ? null : <p>{drop.description}</p>}
-      </header>
-      {drop.released ? null : <DropReminderForm dropId={drop.id} />}
-      {pieces.length === 0 && pagination.page === 1 ? (
-        <p>No Pieces in this Drop yet.</p>
-      ) : null}
-      {pieces.length > 0 ? (
-        <ul className="grid grid-cols-2 gap-6 lg:grid-cols-4">
-          {pieces.map((piece) => (
-            <li key={piece.id}>
-              <PieceCard piece={piece} />
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      <Pagination {...pagination} />
+
+        <Pagination {...pagination} />
+      </section>
     </main>
   );
 }
@@ -101,9 +125,9 @@ export const Route = createFileRoute("/_frontend/drops/$slug")({
   validateSearch: dropSearch,
   loaderDeps: ({ search }) => search,
   loader: async ({ params, deps }) =>
-    await getDrop({ data: { slug: params.slug, page: deps.page } }),
+    await storefront.drop(params.slug, deps.page),
   component: DropPage,
   head: ({ loaderData }) => ({
-    meta: [{ title: loaderData?.drop.name ?? "Drop" }],
+    meta: [{ title: `${loaderData?.drop.name ?? "Drop"} · Zeitless` }],
   }),
 });

@@ -1,156 +1,148 @@
-import { createFileRoute, getRouteApi, Link } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi, redirect } from "@tanstack/react-router";
+import { z } from "zod";
 
-import { Pagination } from "@/components/shop/pagination";
+import { CatalogueResults } from "@/components/shop/catalogue/catalogue-results";
+import { CatalogueToolbar } from "@/components/shop/catalogue/catalogue-toolbar";
+import type { CatalogueView } from "@/components/shop/catalogue/catalogue-toolbar";
 import {
-  catalogueFilters,
-  getCatalogue,
-} from "@/modules/ecommerce/catalogue/catalogue.function";
-import type { CatalogueFilters } from "@/modules/ecommerce/catalogue/catalogue.function";
-import { parseSizeForm } from "@/modules/ecommerce/catalogue/catalogue.schema";
-import { PieceCard } from "@/modules/ecommerce/catalogue/piece-card.component";
-import { CurrencySwitcher } from "@/modules/ecommerce/pricing/currency-switcher.component";
+  EditorialHero,
+  ManifestoBand,
+} from "@/components/shop/catalogue/editorial-hero";
+import { FILTER_NAMES } from "@/components/shop/filter-palette";
+import { Pagination } from "@/components/shop/pagination";
+import { storefront } from "@/mocks/storefront";
+import { catalogueFilters } from "@/modules/ecommerce/catalogue/catalogue.schema";
 
 const route = getRouteApi("/_frontend/");
+const layout = getRouteApi("/_frontend");
 
-const CONDITIONS = [
-  { value: "deadstock", label: "Deadstock" },
-  { value: "like-new", label: "Like new" },
-  { value: "good", label: "Good" },
-  { value: "worn", label: "Worn" },
-] as const;
+const homeSearch = catalogueFilters.extend({
+  view: z.enum(["gallery", "editorial", "index", "sheet", "line"]).optional(),
+  at: z.string().optional(),
+});
 
-const FITS = [
-  { value: "menswear", label: "Menswear" },
-  { value: "womenswear", label: "Womenswear" },
-  { value: "unisex", label: "Unisex" },
-] as const;
+function normalizeView(
+  view: "gallery" | "editorial" | "index" | "sheet" | "line" | undefined
+): CatalogueView {
+  if (view === "editorial" || view === "index") {
+    return view;
+  }
 
-const ERAS = ["Pre-1970s", "1970s", "1980s", "1990s", "Y2K", "2010s", "2020s"];
-
-function FilterGroup({
-  name,
-  label,
-  options,
-}: {
-  name: Exclude<keyof CatalogueFilters, "page" | "archive">;
-  label: string;
-  options: readonly { value: string; label: string }[];
-}) {
-  const search = route.useSearch();
-  const current = search[name];
-
-  return (
-    <fieldset className="flex flex-col gap-1">
-      <legend className="mb-1 text-xs font-medium uppercase">{label}</legend>
-      {options.map((option) => (
-        <Link
-          className={current === option.value ? "font-medium underline" : ""}
-          key={option.value}
-          search={(previous) => ({
-            ...previous,
-            page: undefined,
-            [name]: current === option.value ? undefined : option.value,
-          })}
-          to="/"
-        >
-          {option.label}
-        </Link>
-      ))}
-    </fieldset>
-  );
+  return "gallery";
 }
 
-function SizeFilter() {
+function CataloguePage() {
+  const { pieces, pagination, facets } = route.useLoaderData();
+  const { piecesOnLine, nextDrop, readAt } = layout.useLoaderData();
   const search = route.useSearch();
   const navigate = route.useNavigate();
 
-  function onSubmit(event: React.SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = parseSizeForm(new FormData(event.currentTarget));
+  const view = normalizeView(search.view);
+  const offset = (pagination.page - 1) * 24;
 
-    if (form.success) {
+  const activeFilterCount = FILTER_NAMES.filter(
+    (name) => search[name] !== undefined
+  ).length;
+
+  const showHero = activeFilterCount === 0 && pagination.page === 1;
+  const visiblePieces = pieces.filter((piece) => piece.state !== "scheduled");
+
+  const spotlight =
+    visiblePieces.find((piece) => piece.buyable) ?? visiblePieces[0];
+
+  const handleViewChange = (next: string | null) => {
+    if (next === "gallery" || next === "editorial" || next === "index") {
       void navigate({
         search: (previous) => ({
           ...previous,
-          page: undefined,
-          size: form.data.size,
+          view: next === "gallery" ? undefined : next,
         }),
+        replace: true,
+        resetScroll: false,
       });
     }
-  }
+  };
 
   return (
-    <form className="flex flex-col gap-1" onSubmit={onSubmit}>
-      <label className="text-xs font-medium uppercase" htmlFor="size">
-        Size Label
-      </label>
-      <input
-        className="rounded border px-2 py-1"
-        defaultValue={search.size}
-        id="size"
-        key={search.size}
-        name="size"
-        placeholder="M, 32/32, EU 43"
-      />
-    </form>
-  );
-}
+    <main id="main">
+      {showHero ? (
+        <>
+          <EditorialHero
+            nextDrop={nextDrop}
+            piecesOnLine={piecesOnLine}
+            readAt={readAt}
+            spotlight={spotlight}
+          />
+          <ManifestoBand />
+        </>
+      ) : null}
 
-function BrowsePage() {
-  const { pieces, facets, currency, currencies, pagination } =
-    route.useLoaderData();
+      <section
+        aria-labelledby="catalogue-heading"
+        className="mx-auto max-w-[1440px] px-5 pt-12 md:px-10 md:pt-16"
+        id="catalogue"
+      >
+        <div className="flex flex-wrap items-end justify-between gap-4 pb-6">
+          <div className="flex flex-col gap-1.5">
+            <p className="eyebrow text-ink-muted">Current Catalogue</p>
+            <h2
+              className="font-editorial text-headline text-ink"
+              id="catalogue-heading"
+            >
+              {activeFilterCount > 0 ? "Filtered Archive" : "Available Pieces"}
+            </h2>
+          </div>
+          <p className="meta-mono text-ink-muted">
+            {String(pagination.totalPieces).padStart(3, "0")}{" "}
+            {pagination.totalPieces === 1 ? "Piece" : "Pieces"}
+          </p>
+        </div>
 
-  const search = route.useSearch();
-
-  return (
-    <main className="mx-auto grid max-w-7xl gap-8 px-4 py-8 md:grid-cols-[200px_1fr]">
-      <aside className="flex flex-col gap-6 text-sm">
-        <CurrencySwitcher currencies={currencies} currency={currency} />
-        <FilterGroup label="Brand" name="brand" options={facets.brands} />
-        <FilterGroup
-          label="Category"
-          name="category"
-          options={facets.categories}
+        <CatalogueToolbar
+          activeCategory={search.category}
+          activeFilterCount={activeFilterCount}
+          categories={facets.categories}
+          onViewChange={handleViewChange}
+          view={view}
         />
-        <FilterGroup label="Style" name="style" options={facets.styles} />
-        <FilterGroup
-          label="Era"
-          name="era"
-          options={ERAS.map((era) => ({ value: era, label: era }))}
-        />
-        <SizeFilter />
-        <FilterGroup label="Condition" name="condition" options={CONDITIONS} />
-        <FilterGroup label="Fit" name="fit" options={FITS} />
-        <Link search={{ archive: search.archive }} to="/">
-          Clear filters
-        </Link>
-      </aside>
-      <section className="flex flex-col gap-4">
-        <h1 className="text-2xl font-semibold">
-          {search.archive === true ? "Archive" : "Available now"}
-        </h1>
-        {pieces.length === 0 && pagination.page === 1 ? (
-          <p>Nothing matches these filters.</p>
-        ) : null}
-        {pieces.length > 0 ? (
-          <ul className="grid grid-cols-2 gap-6 lg:grid-cols-4">
-            {pieces.map((piece) => (
-              <li key={piece.id}>
-                <PieceCard piece={piece} />
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        <Pagination {...pagination} />
+
+        <div className="pt-8 md:pt-10">
+          <CatalogueResults
+            offset={offset}
+            pieces={visiblePieces}
+            showHero={showHero}
+            view={view}
+          />
+        </div>
+
+        <div className="mt-14">
+          <Pagination {...pagination} />
+        </div>
       </section>
     </main>
   );
 }
 
 export const Route = createFileRoute("/_frontend/")({
-  validateSearch: catalogueFilters,
-  loaderDeps: ({ search }) => search,
-  loader: async ({ deps }) => await getCatalogue({ data: deps }),
-  component: BrowsePage,
-  head: () => ({ meta: [{ title: "Zeitless" }] }),
+  validateSearch: homeSearch,
+  beforeLoad: ({ search }) => {
+    if (search.archive === true) {
+      const { archive: _archive, view: _view, at: _at, ...filters } = search;
+
+      throw redirect({ to: "/archive", search: filters });
+    }
+  },
+  loaderDeps: ({ search: { view: _view, at: _at, ...filters } }) => filters,
+  loader: async ({ deps }) => await storefront.catalogue(deps),
+  component: CataloguePage,
+  head: () => ({
+    meta: [
+      { title: "Zeitless · Curated Fashion Archive" },
+      {
+        name: "description",
+        content:
+          "Curated secondhand fashion archive pieces. Every Piece is one of one, documented and measured flat.",
+      },
+    ],
+  }),
 });

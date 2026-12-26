@@ -37,55 +37,101 @@ function SignUpPage() {
   });
 
   return (
-    <main className="mx-auto flex max-w-sm flex-col gap-6 px-4 py-16">
-      <h1 className="text-2xl font-semibold">Create an account</h1>
-      <form className="flex flex-col gap-4" onSubmit={onSubmit}>
-        <label className="flex flex-col gap-1">
-          Name
+    <main
+      className="mx-auto flex w-full max-w-md flex-col gap-8 px-5 py-16 md:py-24"
+      id="main"
+    >
+      <header className="flex flex-col gap-2.5">
+        <p className="eyebrow text-ink-muted">Customer Account</p>
+        <h1 className="font-editorial text-headline text-ink">
+          Create an Account
+        </h1>
+        <p className="text-ink-secondary text-sm text-pretty">
+          Your Account collects every Order placed with your email address,
+          including earlier Guest Orders.
+        </p>
+      </header>
+
+      <form
+        className="border-hairline bg-surface-elevated flex flex-col gap-5 border p-6 sm:p-8"
+        onSubmit={onSubmit}
+      >
+        <div className="flex flex-col gap-1.5">
+          <label className="eyebrow text-ink-muted" htmlFor="signup-name">
+            Full Name
+          </label>
           <input
             autoComplete="name"
-            className="rounded border px-3 py-2"
+            className="editorial-input"
+            id="signup-name"
             name="name"
             required
           />
-        </label>
-        <label className="flex flex-col gap-1">
-          Email
+          <span className="field-error-text">Enter your name.</span>
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <label className="eyebrow text-ink-muted" htmlFor="signup-email">
+            Email Address
+          </label>
           <input
             autoComplete="email"
-            className="rounded border px-3 py-2"
+            className="editorial-input"
+            id="signup-email"
             name="email"
+            placeholder="you@example.com"
             required
             type="email"
           />
-        </label>
-        <label className="flex flex-col gap-1">
-          Password
+          <span className="field-error-text">
+            Enter an email address in the format you@example.com.
+          </span>
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <label className="eyebrow text-ink-muted" htmlFor="signup-password">
+            Password
+          </label>
+          <span className="text-ink-muted text-xs" id="signup-password-hint">
+            Must be at least 8 characters.
+          </span>
           <input
+            aria-describedby="signup-password-hint"
             autoComplete="new-password"
-            className="rounded border px-3 py-2"
+            className="editorial-input"
+            id="signup-password"
             minLength={8}
             name="password"
             required
             type="password"
           />
-        </label>
+          <span className="field-error-text">
+            Password must be at least 8 characters.
+          </span>
+        </div>
+
         {error === null ? null : (
-          <p className="text-destructive" role="alert">
+          <p className="text-accent text-xs font-medium" role="alert">
             {error}
           </p>
         )}
+
         <button
-          className="bg-primary text-primary-foreground rounded px-3 py-2 disabled:opacity-50"
+          className="btn-primary mt-1 w-full"
           disabled={pending}
           type="submit"
         >
-          {pending ? "Creating account…" : "Create account"}
+          {pending ? "Creating Account…" : "Create Account"}
         </button>
       </form>
-      <p>
-        Already have an account?{" "}
-        <Link className="underline" search={{ redirect }} to="/sign-in">
+
+      <p className="text-ink-secondary text-sm">
+        Already have an Account?{" "}
+        <Link
+          className="link-editorial text-ink font-medium"
+          search={{ redirect }}
+          to="/sign-in"
+        >
           Sign in
         </Link>
       </p>
@@ -95,6 +141,6 @@ function SignUpPage() {
 
 export const Route = createFileRoute("/_frontend/sign-up")({
   component: SignUpPage,
-  head: () => ({ meta: [{ title: "Create an account" }] }),
+  head: () => ({ meta: [{ title: "Create an Account · Zeitless" }] }),
   validateSearch: redirectSearchSchema,
 });
