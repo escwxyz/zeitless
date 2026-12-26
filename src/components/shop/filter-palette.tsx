@@ -21,6 +21,7 @@ import { filterOpenAtom } from "@/atoms/ui";
 import { cn } from "@/lib/utils";
 import { parseSizeForm } from "@/modules/ecommerce/catalogue/catalogue.schema";
 import type { CatalogueFilters } from "@/modules/ecommerce/catalogue/catalogue.schema";
+import { flattenCategories } from "@/modules/ecommerce/catalogue/category-tree";
 
 const layout = getRouteApi("/_frontend");
 
@@ -269,7 +270,7 @@ export function FilterPalette() {
             <ChipGroup
               label="Category"
               name="category"
-              options={facets.categories}
+              options={flattenCategories(facets.categories)}
               query={query}
             />
             <ChipGroup

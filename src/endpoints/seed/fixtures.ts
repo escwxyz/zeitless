@@ -54,16 +54,13 @@ export const MOCK_BRANDS = [
   "Vantage Alpine",
 ];
 
-export const MOCK_CATEGORIES = [
-  "Jackets",
-  "Fleece",
-  "Vests",
-  "Shirts",
-  "Tees",
-  "Trousers",
-  "Footwear",
-  "Headwear",
-  "Bags",
+/** Top-level Categories and the ones under each. */
+export const MOCK_CATEGORIES: { name: string; children: string[] }[] = [
+  { name: "Outerwear", children: ["Jackets", "Fleece", "Vests"] },
+  { name: "Tops", children: ["Shirts", "Tees"] },
+  { name: "Bottoms", children: ["Trousers"] },
+  { name: "Footwear", children: [] },
+  { name: "Accessories", children: ["Headwear", "Bags"] },
 ];
 
 export const MOCK_STYLES = [

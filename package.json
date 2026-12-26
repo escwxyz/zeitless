@@ -29,6 +29,7 @@
     "@fontsource-variable/hanken-grotesk": "^6.0.0",
     "@fontsource-variable/jetbrains-mono": "^5.3.1",
     "@payloadcms/db-d1-sqlite": "4.0.0-beta.15",
+    "@payloadcms/plugin-nested-docs": "4.0.0-beta.15",
     "@payloadcms/plugin-search": "4.0.0-beta.15",
     "@payloadcms/richtext-lexical": "4.0.0-beta.15",
     "@payloadcms/storage-r2": "4.0.0-beta.15",
@@ -86,7 +87,7 @@
   "devEngines": {
     "packageManager": {
       "name": "bun",
-      "version": "1.4.5",
+      "version": "1.5.0",
       "onFail": "download"
     }
   },

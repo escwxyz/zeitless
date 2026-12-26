@@ -6,6 +6,7 @@ import { asVisitor } from "@/lib/visitor.access";
 import type { Currency } from "@/modules/ecommerce/pricing/currencies";
 
 import type { CatalogueFilters } from "./catalogue.schema";
+import { categoryAndDescendants, categoryTree } from "./category-tree";
 import { ARCHIVED_PIECE_STATES, LISTED_PIECE_STATES } from "./piece-state";
 import { DROP_SUMMARY_FIELDS, PIECE_FIELDS } from "./piece-view";
 import type { DropSummary, PublicPiece } from "./piece-view";
@@ -92,7 +93,7 @@ export function createCatalogue(payload: BasePayload, pricing: Pricing) {
       styles,
       facets: {
         brands: facet(brands.docs),
-        categories: facet(categories.docs),
+        categories: categoryTree(categories.docs),
         styles: facet(styles.docs),
       },
     };
@@ -140,18 +141,14 @@ export function createCatalogue(payload: BasePayload, pricing: Pricing) {
   async function browse(filters: CatalogueFilters) {
     const { brands, categories, styles, facets } = await readTaxonomy();
 
-    const category = bySlug(categories.docs, filters.category) ?? "";
-
-    // A Category includes the ones under it
+    // A Category includes every one under it
     const categoryIds =
       filters.category === undefined
         ? undefined
-        : [
-            category,
-            ...categories.docs
-              .filter(({ parent }) => parent === category)
-              .map(({ id }) => id),
-          ];
+        : categoryAndDescendants(
+            categories.docs,
+            bySlug(categories.docs, filters.category) ?? ""
+          );
 
     const visible =
       filters.archive === true ? ARCHIVED_PIECE_STATES : LISTED_PIECE_STATES;

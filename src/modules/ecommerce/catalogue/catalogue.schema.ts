@@ -2,23 +2,32 @@ import { z } from "zod";
 
 import { formParser } from "@/lib/form";
 
-export const dropSearch = z.object({ page: z.int().positive().optional() });
+// Anyone can edit or mangle a URL. A search param that makes no sense is dropped, so the page still
+// opens instead of failing.
+
+export const dropSearch = z.object({
+  page: z.int().positive().optional().catch(undefined),
+});
 
 /** The filters a Customer can browse Pieces by, as search params. */
 export const catalogueFilters = dropSearch.extend({
-  brand: z.string().optional(),
-  category: z.string().optional(),
-  style: z.string().optional(),
+  brand: z.string().optional().catch(undefined),
+  category: z.string().optional().catch(undefined),
+  style: z.string().optional().catch(undefined),
   season: z
     .string()
     .regex(/^\d{4}(?:ss|aw)$/u)
-    .optional(),
-  era: z.string().optional(),
-  size: z.string().optional(),
-  condition: z.enum(["deadstock", "like-new", "good", "worn"]).optional(),
-  fit: z.enum(["menswear", "womenswear", "unisex"]).optional(),
+    .optional()
+    .catch(undefined),
+  era: z.string().optional().catch(undefined),
+  size: z.string().optional().catch(undefined),
+  condition: z
+    .enum(["deadstock", "like-new", "good", "worn"])
+    .optional()
+    .catch(undefined),
+  fit: z.enum(["menswear", "womenswear", "unisex"]).optional().catch(undefined),
   /** The archive of Sold and Retired Pieces is shown on request. */
-  archive: z.boolean().optional(),
+  archive: z.boolean().optional().catch(undefined),
 });
 
 export type CatalogueFilters = z.infer<typeof catalogueFilters>;
