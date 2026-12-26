@@ -70,6 +70,9 @@ export default buildConfig({
     Accounts,
     Verifications,
   ],
+  // Deployed Workers refuse more PBKDF2 iterations than this. The local runtime doesn't, so
+  // Payload's default of 600,000 only fails in production.
+  auth: { passwordHashIterations: 100_000 },
   editor: lexicalEditor(),
   // In the CLI, `env` comes from `.dev.vars`. A `PAYLOAD_SECRET` set in the shell wins, so
   // `bun run deploy:database` can run with the deployed Worker's secret.
