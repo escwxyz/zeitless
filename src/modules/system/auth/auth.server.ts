@@ -1,9 +1,12 @@
 import { betterAuth } from "better-auth";
+import { emailOTP } from "better-auth/plugins";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
 import { env } from "cloudflare:workers";
 
-import { ROLES } from "./roles";
+import { EMAIL_CODE_LENGTH, EMAIL_CODE_MINUTES } from "./email-code";
 
+// Signs Customers in. Staff have Payload's own login (`users.collection.ts`).
+//
 // Better Auth reads and writes the tables Payload's collections create, so Payload's
 // migrations are the only schema source. Model and column names below follow the Payload
 // collection slugs and its snake_case column naming.
@@ -17,53 +20,23 @@ function createAuth() {
     baseURL: env.BETTER_AUTH_URL,
     secret: env.BETTER_AUTH_SECRET,
     database: env.DATABASE,
-    emailAndPassword: {
-      enabled: true,
-    },
+    telemetry: { enabled: false },
     socialProviders:
       clientId !== "" && clientSecret !== ""
         ? {
             google: {
               clientId,
               clientSecret,
-              // The storefront asks for sign-up explicitly. The admin panel doesn't, so a
-              // mistyped Google account there never leaves a customer account behind.
-              disableImplicitSignUp: true,
               prompt: "select_account",
             },
           }
         : {},
-    // Guest Orders attach to an Account by email, so the Account must prove it owns that email
-    emailVerification: {
-      sendOnSignUp: true,
-      autoSignInAfterVerification: true,
-      sendVerificationEmail: async ({ user, url }) => {
-        await env.EMAILS.send({ kind: "verify-email", to: user.email, url });
-      },
-      afterEmailVerification: async (user) => {
-        const { getCommerce } =
-          await import("@/modules/ecommerce/commerce/runtime.server");
-
-        const commerce = await getCommerce();
-
-        await commerce.attachGuestOrders(user.email, user.id);
-      },
-    },
     user: {
-      modelName: "users",
+      modelName: "customers",
       fields: {
         emailVerified: "email_verified",
         createdAt: "created_at",
         updatedAt: "updated_at",
-      },
-      additionalFields: {
-        role: {
-          type: [...ROLES],
-          defaultValue: "customer",
-          // Never settable from sign-up or update-user requests
-          input: false,
-          required: true,
-        },
       },
     },
     session: {
@@ -100,31 +73,32 @@ function createAuth() {
         updatedAt: "updated_at",
       },
     },
-    databaseHooks: {
-      user: {
-        create: {
-          // The first account becomes the admin, like Payload's own create-first-user screen.
-          // Everyone after that signs up as a customer, and an admin promotes staff in Payload.
-          before: async (user, ctx) => {
-            const existing = await ctx?.context.adapter.count({
-              model: "user",
-            });
-
-            return {
-              data: { ...user, role: existing === 0 ? "admin" : "customer" },
-            };
-          },
-        },
-      },
-    },
     advanced: {
       database: {
         // Payload's `idType: "uuid"`
         generateId: "uuid",
       },
     },
-    // Must stay last
-    plugins: [tanstackStartCookies()],
+    plugins: [
+      emailOTP({
+        otpLength: EMAIL_CODE_LENGTH,
+        expiresIn: EMAIL_CODE_MINUTES * 60,
+        storeOTP: "hashed",
+        sendVerificationOTP: async ({ email, otp, type }) => {
+          // The plugin's endpoints also issue codes for passwords and address changes, which
+          // Customers don't have
+          if (type === "sign-in") {
+            await env.EMAILS.send({
+              kind: "sign-in-code",
+              to: email,
+              code: otp,
+            });
+          }
+        },
+      }),
+      // Must stay last
+      tanstackStartCookies(),
+    ],
   });
 }
 

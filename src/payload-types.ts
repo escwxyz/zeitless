@@ -192,6 +192,7 @@ export interface Config {
     'article-categories': ArticleCategory;
     'drop-reminders': DropReminder;
     users: User;
+    customers: Customer;
     sessions: Session;
     accounts: Account;
     verifications: Verification;
@@ -230,6 +231,7 @@ export interface Config {
     'article-categories': ArticleCategoriesSelect<false> | ArticleCategoriesSelect<true>;
     'drop-reminders': DropRemindersSelect<false> | DropRemindersSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
+    customers: CustomersSelect<false> | CustomersSelect<true>;
     sessions: SessionsSelect<false> | SessionsSelect<true>;
     accounts: AccountsSelect<false> | AccountsSelect<true>;
     verifications: VerificationsSelect<false> | VerificationsSelect<true>;
@@ -420,10 +422,7 @@ export interface Image {
 export interface User {
   id: string;
   name: string;
-  email: string;
-  emailVerified: boolean;
-  image?: string | null;
-  role: 'admin' | 'editor' | 'customer';
+  role: 'admin' | 'editor';
   createdBy?: {
     relationTo: 'users';
     value: string | User;
@@ -434,6 +433,29 @@ export interface User {
   } | null;
   updatedAt: string;
   createdAt: string;
+  email: string;
+  resetPasswordToken?: string | null;
+  resetPasswordExpiration?: string | null;
+  salt?: string | null;
+  hash?: string | null;
+  resetPasswordRequestedAt?: string | null;
+  loginAttempts?: number | null;
+  lockUntil?: string | null;
+  sessions?:
+    | {
+        id: string;
+        createdAt?: string | null;
+        expiresAt: string;
+        refreshCount?: number | null;
+        refreshedAt?: string | null;
+        label?: string | null;
+        type?: string | null;
+        metadata?: {
+          [k: string]: unknown;
+        } | null;
+      }[]
+    | null;
+  password?: string | null;
   collection: 'users';
 }
 /**
@@ -597,7 +619,7 @@ export interface Order {
    */
   cancellationWindowClosesAt: string;
   email: string;
-  account?: (string | null) | User;
+  account?: (string | null) | Customer;
   checkout?: (string | null) | Checkout;
   currency: 'EUR' | 'USD' | 'GBP' | 'CHF' | 'SEK' | 'DKK' | 'NOK' | 'PLN' | 'CZK' | 'CAD' | 'AUD';
   /**
@@ -926,6 +948,19 @@ export interface Order {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "customers".
+ */
+export interface Customer {
+  id: string;
+  name?: string | null;
+  email: string;
+  emailVerified: boolean;
+  image?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "checkouts".
  */
 export interface Checkout {
@@ -938,7 +973,7 @@ export interface Checkout {
    */
   releaseBlocked?: boolean | null;
   email?: string | null;
-  account?: (string | null) | User;
+  account?: (string | null) | Customer;
   currency: 'EUR' | 'USD' | 'GBP' | 'CHF' | 'SEK' | 'DKK' | 'NOK' | 'PLN' | 'CZK' | 'CAD' | 'AUD';
   /**
    * 1 for EUR; otherwise the rate in force when the Checkout started.
@@ -1718,7 +1753,7 @@ export interface DropReminder {
  */
 export interface Session {
   id: string;
-  user: string | User;
+  user: string | Customer;
   token: string;
   expiresAt: string;
   ipAddress?: string | null;
@@ -1732,7 +1767,7 @@ export interface Session {
  */
 export interface Account {
   id: string;
-  user: string | User;
+  user: string | Customer;
   accountId: string;
   providerId: string;
   scope?: string | null;
@@ -1874,6 +1909,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'users';
         value: string | User;
+      } | null)
+    | ({
+        relationTo: 'customers';
+        value: string | Customer;
       } | null)
     | ({
         relationTo: 'sessions';
@@ -2371,12 +2410,41 @@ export interface DropRemindersSelect<T extends boolean = true> {
  */
 export interface UsersSelect<T extends boolean = true> {
   name?: T;
-  email?: T;
-  emailVerified?: T;
-  image?: T;
   role?: T;
   createdBy?: T;
   updatedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  email?: T;
+  resetPasswordToken?: T;
+  resetPasswordExpiration?: T;
+  salt?: T;
+  hash?: T;
+  resetPasswordRequestedAt?: T;
+  loginAttempts?: T;
+  lockUntil?: T;
+  sessions?:
+    | T
+    | {
+        id?: T;
+        createdAt?: T;
+        expiresAt?: T;
+        refreshCount?: T;
+        refreshedAt?: T;
+        label?: T;
+        type?: T;
+        metadata?: T;
+      };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "customers_select".
+ */
+export interface CustomersSelect<T extends boolean = true> {
+  name?: T;
+  email?: T;
+  emailVerified?: T;
+  image?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -2535,6 +2603,7 @@ export interface CollectionQueryWidget {
       | 'article-categories'
       | 'drop-reminders'
       | 'users'
+      | 'customers'
       | 'sessions'
       | 'accounts'
       | 'search';
@@ -2579,6 +2648,7 @@ export interface ActivityWidget {
           | 'article-categories'
           | 'drop-reminders'
           | 'users'
+          | 'customers'
           | 'sessions'
           | 'accounts'
           | 'search'

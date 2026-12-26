@@ -1,29 +1,24 @@
-import {
-  createFileRoute,
-  getRouteApi,
-  redirect,
-  useNavigate,
-} from "@tanstack/react-router";
+import { createFileRoute, getRouteApi, redirect } from "@tanstack/react-router";
 import { useTransition } from "react";
 
 import { AccountOrders } from "@/components/shop/dispatch/account-orders";
+import { useSessionChange } from "@/hooks/use-session-change";
 import { getAccountOrders } from "@/modules/ecommerce/orders/orders.function";
 import { authClient } from "@/modules/system/auth/auth-client";
-import { getSession } from "@/modules/system/auth/auth.function";
-import { hasRole, STAFF_ROLES } from "@/modules/system/auth/roles";
+import { forgetCurrentUser } from "@/modules/system/auth/current-user";
 
-const route = getRouteApi("/_frontend/account");
+const route = getRouteApi("/_frontend/_authed/account");
 
 function AccountPage() {
-  const { user } = route.useRouteContext();
+  const { currentUser: user } = route.useRouteContext();
   const { orders, readAt } = route.useLoaderData();
-  const navigate = useNavigate();
+  const changeSession = useSessionChange();
   const [pending, startTransition] = useTransition();
 
   function handleSignOut() {
     startTransition(async () => {
       await authClient.signOut();
-      await navigate({ to: "/" });
+      await changeSession("/");
     });
   }
 
@@ -35,15 +30,12 @@ function AccountPage() {
       <header className="border-hairline flex flex-col gap-6 border-b pb-8 md:flex-row md:items-end md:justify-between">
         <div className="flex flex-col gap-2.5">
           <p className="eyebrow text-ink-muted">Customer Account</p>
-          <h1 className="font-editorial text-display text-ink">{user.name}</h1>
+          <h1 className="font-editorial text-display text-ink">
+            {user.name === "" ? "Your Account" : user.name}
+          </h1>
           <p className="meta-mono text-ink-secondary">{user.email}</p>
         </div>
         <div className="flex flex-wrap gap-3">
-          {hasRole(user, ...STAFF_ROLES) ? (
-            <a className="btn-secondary btn-sm" href="/admin">
-              Admin Panel
-            </a>
-          ) : null}
           <button
             className="btn-secondary btn-sm"
             disabled={pending}
@@ -79,20 +71,19 @@ function AccountPage() {
   );
 }
 
-export const Route = createFileRoute("/_frontend/account")({
-  beforeLoad: async ({ location }) => {
-    const session = await getSession();
+export const Route = createFileRoute("/_frontend/_authed/account")({
+  loader: async ({ location }) => {
+    const account = await getAccountOrders();
 
-    if (!session) {
-      throw redirect({
-        search: { redirect: location.href },
-        to: "/sign-in",
-      });
+    // Signed out since the layout's guard last looked, for example in another tab
+    if (account === null) {
+      forgetCurrentUser();
+
+      throw redirect({ search: { redirect: location.href }, to: "/sign-in" });
     }
 
-    return { user: session.user };
+    return account;
   },
-  loader: async () => await getAccountOrders(),
   // Loading attaches Guest Orders to the Account, which a hover must not do
   preload: false,
   component: AccountPage,

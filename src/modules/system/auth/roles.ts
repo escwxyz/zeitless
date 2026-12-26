@@ -1,9 +1,10 @@
-export const ROLES = ["admin", "editor", "customer"] as const;
+/** Staff roles. Customers are a collection of their own and have none. */
+export const ROLES = ["admin", "editor"] as const;
 
 export type Role = (typeof ROLES)[number];
 
 /** Roles that may sign in to the Payload admin panel. */
-export const STAFF_ROLES: readonly Role[] = ["admin", "editor"];
+export const STAFF_ROLES: readonly Role[] = ROLES;
 
 export function hasRole(
   user: { role?: string | null } | null | undefined,

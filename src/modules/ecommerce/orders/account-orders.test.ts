@@ -1,5 +1,4 @@
 import { env } from "cloudflare:workers";
-import type { AuthenticatedUser } from "payload";
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 
 import {
@@ -17,27 +16,21 @@ import { orderView } from "./order-view.server";
 let shop: Shop;
 
 /** An Account, written as Better Auth would. */
-async function account(role: "customer" | "admin"): Promise<AuthenticatedUser> {
+async function account() {
   const id = crypto.randomUUID();
+  const email = `${id}@example.com`;
 
   await env.DATABASE.prepare(
-    "INSERT INTO users (id, name, email, email_verified, role) VALUES (?, 'Alex', ?, 1, ?)"
+    "INSERT INTO customers (id, name, email, email_verified) VALUES (?, 'Alex', ?, 1)"
   )
-    .bind(id, `${id}@example.com`, role)
+    .bind(id, email)
     .run();
 
-  const user = await shop.payload.findByID({
-    collection: "users",
-    id,
-    depth: 0,
-    overrideAccess: true,
-  });
-
-  return { ...user, collection: "users" };
+  return { id, email };
 }
 
 /** An Order of one Piece, paid for by an Account. */
-async function orderOf(user: AuthenticatedUser) {
+async function orderOf(user: Awaited<ReturnType<typeof account>>) {
   const piece = await seedPiece(shop.payload);
 
   const order = await paidOrder(
@@ -56,23 +49,24 @@ describe("Orders a Customer sees", () => {
   });
 
   it("gives an Account its own Orders and nobody else's", async () => {
-    const mine = await account("customer");
-    const theirs = await account("customer");
+    const mine = await account();
+    const theirs = await account();
     const { order } = await orderOf(mine);
     await orderOf(theirs);
 
-    const orders = await accountOrders(shop.payload, mine);
+    const orders = await accountOrders(shop.payload, mine.id);
 
     expect(orders.map(({ orderNumber }) => orderNumber)).toStrictEqual([
       order.orderNumber,
     ]);
   });
 
-  it("does not show Staff every Order on their own Account page", async () => {
-    const staff = await account("admin");
-    await orderOf(await account("customer"));
+  it("shows Orders over the API to Staff only", async () => {
+    await orderOf(await account());
 
-    await expect(accountOrders(shop.payload, staff)).resolves.toStrictEqual([]);
+    await expect(
+      shop.payload.find({ collection: "orders", overrideAccess: false })
+    ).rejects.toThrow(/not allowed/u);
   });
 
   it("names a Piece taken back to Draft without linking to it", async () => {

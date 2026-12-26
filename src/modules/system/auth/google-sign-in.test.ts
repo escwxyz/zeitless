@@ -1,12 +1,5 @@
 import { env } from "cloudflare:workers";
-import {
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  vi,
-} from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { getAuth } from "./auth.server";
 
@@ -48,14 +41,13 @@ function answerAsGoogle(email: string, sub = email) {
 }
 
 /** Goes to Google and back, and resolves to where the browser ends up. */
-async function signInWithGoogle(requestSignUp: boolean) {
+async function signInWithGoogle() {
   const start = await getAuth().handler(
     new Request(`${BASE}/api/auth/sign-in/social`, {
       body: JSON.stringify({
         provider: "google",
         callbackURL: "/account",
         errorCallbackURL: "/sign-in?redirect=%2Faccount",
-        requestSignUp,
       }),
       headers: { "content-type": "application/json", origin: BASE },
       method: "POST",
@@ -83,10 +75,10 @@ async function signInWithGoogle(requestSignUp: boolean) {
 
 const findUser = async (email: string) =>
   await env.DATABASE.prepare(
-    "select id, role, email_verified from users where email = ?"
+    "select id, email_verified from customers where email = ?"
   )
     .bind(email)
-    .first<{ id: string; role: string; email_verified: number }>();
+    .first<{ id: string; email_verified: number }>();
 
 const providersOf = async (userId: string) => {
   const { results } = await env.DATABASE.prepare(
@@ -98,33 +90,24 @@ const providersOf = async (userId: string) => {
   return results.map((row) => row.provider_id);
 };
 
-async function signUpWithPassword(email: string) {
-  await getAuth().api.signUpEmail({
-    body: { email, name: "Test Person", password: "a-long-password" },
-  });
+/** An Account opened with an emailed code, or one whose address was never confirmed. */
+async function openAccount(email: string, verified: boolean) {
+  await env.DATABASE.prepare(
+    "insert into customers (id, name, email, email_verified) values (?, '', ?, ?)"
+  )
+    .bind(crypto.randomUUID(), email, verified ? 1 : 0)
+    .run();
 }
 
 describe("Google sign-in", () => {
-  beforeEach(async () => {
-    vi.spyOn(env.EMAILS, "send").mockResolvedValue({
-      metadata: { metrics: { backlogBytes: 0, backlogCount: 0 } },
-    });
-
-    // Every test starts with an admin, so later accounts are customers
-    if ((await findUser("admin@example.com")) === null) {
-      await signUpWithPassword("admin@example.com");
-    }
-  });
-
   afterEach(() => {
     vi.unstubAllGlobals();
-    vi.restoreAllMocks();
   });
 
-  it("creates a verified customer from the storefront", async () => {
+  it("opens a verified Account on first use", async () => {
     answerAsGoogle("new@example.com");
 
-    const { callback, google, location } = await signInWithGoogle(true);
+    const { callback, google, location } = await signInWithGoogle();
 
     expect(google.origin).toBe("https://accounts.google.com");
     expect(callback.origin + callback.pathname).toBe(
@@ -132,51 +115,33 @@ describe("Google sign-in", () => {
     );
     expect(location).toBe("/account");
     await expect(findUser("new@example.com")).resolves.toMatchObject({
-      role: "customer",
       email_verified: 1,
     });
   });
 
-  it("creates no account from the admin panel", async () => {
-    answerAsGoogle("stranger@example.com");
-
-    const { location } = await signInWithGoogle(false);
-
-    expect(location).toBe("/sign-in?redirect=%2Faccount&error=signup_disabled");
-    await expect(findUser("stranger@example.com")).resolves.toBeNull();
-  });
-
   it("links Google to an account whose email is verified", async () => {
-    await signUpWithPassword("verified@example.com");
-    await env.DATABASE.prepare(
-      "update users set email_verified = 1 where email = ?"
-    )
-      .bind("verified@example.com")
-      .run();
+    await openAccount("verified@example.com", true);
     answerAsGoogle("verified@example.com");
 
-    const { location } = await signInWithGoogle(false);
+    const { location } = await signInWithGoogle();
 
     const user = await findUser("verified@example.com");
 
     expect(location).toBe("/account");
     await expect(providersOf(user?.id ?? "")).resolves.toStrictEqual([
-      "credential",
       "google",
     ]);
   });
 
   it("refuses to link an account whose email is not verified", async () => {
-    await signUpWithPassword("unverified@example.com");
+    await openAccount("unverified@example.com", false);
     answerAsGoogle("unverified@example.com");
 
-    const { location } = await signInWithGoogle(true);
+    const { location } = await signInWithGoogle();
 
     const user = await findUser("unverified@example.com");
 
     expect(location).toContain("error=account_not_linked");
-    await expect(providersOf(user?.id ?? "")).resolves.toStrictEqual([
-      "credential",
-    ]);
+    await expect(providersOf(user?.id ?? "")).resolves.toStrictEqual([]);
   });
 });

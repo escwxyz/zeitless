@@ -1,12 +1,15 @@
 import type { CollectionConfig } from "payload";
 
-import { betterAuthStrategy } from "./auth-strategy.server";
-import { isAdmin, isAdminField, isAdminOrSelf, nobody } from "./auth.access";
-import { getAuth } from "./auth.server";
-import { hasRole, ROLES, STAFF_ROLES } from "./roles";
+import { isAdmin, isAdminField, isAdminOrSelf } from "./auth.access";
+import { ROLES } from "./roles";
+import { firstUserIsAdmin, inviteUser } from "./users.hook";
+import { staffPasswordEmail } from "./users.server";
 
-// Better Auth's `user` model. Its columns (name, email, email_verified, image, role) are read
-// and written by Better Auth directly, so keep the field names in step with `auth.server.ts`.
+/**
+ * Staff, who sign in to the admin panel with Payload's own login. While there are none, `/admin`
+ * offers to create the first. After that only an admin creates them, and each gets an invitation.
+ * Customers are in `customers`, so nothing on the storefront can create Staff.
+ */
 export const Users: CollectionConfig = {
   slug: "users",
   admin: {
@@ -14,39 +17,28 @@ export const Users: CollectionConfig = {
     defaultColumns: ["email", "name", "role", "createdAt"],
   },
   access: {
-    // Customers have accounts but no admin panel
-    admin: ({ req }) => hasRole(req.user, ...STAFF_ROLES),
-    // Accounts are created by signing up through Better Auth, which also stores the password
-    create: nobody,
+    create: isAdmin,
     read: isAdminOrSelf,
     update: isAdminOrSelf,
     delete: isAdmin,
+    unlock: isAdmin,
   },
   auth: {
-    disableLocalStrategy: true,
-    strategies: [betterAuthStrategy],
+    forgotPassword: {
+      generateEmailHTML: async (args) => {
+        const { html } = await staffPasswordEmail(args);
+
+        return html;
+      },
+      generateEmailSubject: async (args) => {
+        const { subject } = await staffPasswordEmail(args);
+
+        return subject;
+      },
+    },
   },
   hooks: {
-    afterLogout: [
-      // The admin panel's logout calls Payload's endpoint, so revoke the Better Auth session too
-      async ({ req }) => {
-        await getAuth().api.signOut({ headers: req.headers });
-      },
-    ],
-    beforeDelete: [
-      async ({ id, req }) => {
-        await Promise.all(
-          (["sessions", "accounts"] as const).map(async (collection) => {
-            await req.payload.delete({
-              collection,
-              where: { user: { equals: id } },
-              overrideAccess: true,
-              req,
-            });
-          })
-        );
-      },
-    ],
+    afterChange: [inviteUser],
   },
   fields: [
     {
@@ -55,32 +47,13 @@ export const Users: CollectionConfig = {
       required: true,
     },
     {
-      name: "email",
-      type: "email",
-      required: true,
-      unique: true,
-      // Changing an email should go through Better Auth's change-email flow
-      access: { update: isAdminField },
-    },
-    {
-      name: "emailVerified",
-      type: "checkbox",
-      defaultValue: false,
-      required: true,
-      access: { update: isAdminField },
-      admin: { position: "sidebar" },
-    },
-    {
-      name: "image",
-      type: "text",
-    },
-    {
       name: "role",
       type: "select",
       options: [...ROLES],
-      defaultValue: "customer",
+      defaultValue: "editor",
       required: true,
       access: { update: isAdminField },
+      hooks: { beforeValidate: [firstUserIsAdmin] },
       admin: { position: "sidebar" },
     },
   ],

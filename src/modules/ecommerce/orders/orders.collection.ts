@@ -10,12 +10,15 @@ import {
   writtenByCommerce,
 } from "@/modules/ecommerce/commerce/commerce.field";
 import { COUNTRY_OPTIONS } from "@/modules/ecommerce/shipping/countries";
-import { isStaffField, nobody } from "@/modules/system/auth/auth.access";
+import {
+  isStaff,
+  isStaffField,
+  nobody,
+} from "@/modules/system/auth/auth.access";
 import { hasRole, STAFF_ROLES } from "@/modules/system/auth/roles";
 import type { Order } from "@/payload-types";
 
 import { ORDER_STATE_LABELS, ORDER_STATES } from "./order-state";
-import { readOrders } from "./orders.access";
 import { orderEndpoints } from "./orders.endpoint";
 import { listPiecesToSend } from "./orders.hook";
 
@@ -45,7 +48,7 @@ export const Orders: CollectionConfig = {
   },
   endpoints: orderEndpoints,
   access: {
-    read: readOrders,
+    read: isStaff,
     create: nobody,
     update: ({ req }) => hasRole(req.user, ...STAFF_ROLES),
     delete: nobody,
@@ -106,7 +109,7 @@ export const Orders: CollectionConfig = {
     {
       name: "account",
       type: "relationship",
-      relationTo: "users",
+      relationTo: "customers",
       index: true,
       access: writtenByCommerce,
       admin: { readOnly: true, position: "sidebar" },

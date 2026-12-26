@@ -55,9 +55,16 @@ export type EmailMessage =
       deduction: Money;
     }
   | {
-      kind: "verify-email";
+      kind: "sign-in-code";
+      to: string;
+      code: string;
+    }
+  | {
+      kind: "staff-password";
       to: string;
       url: string;
+      /** Whether an admin just created the account, rather than its owner forgetting. */
+      invited: boolean;
     }
   | {
       kind: "drop-reminder";

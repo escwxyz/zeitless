@@ -24,6 +24,8 @@ export function MobileMenu() {
   const { currency, currencies, facets, nextDrop, piecesOnLine } =
     layout.useLoaderData();
 
+  const { currentUser } = layout.useRouteContext();
+
   const close = () => {
     setOpen(false);
   };
@@ -99,7 +101,7 @@ export function MobileMenu() {
             preload={false}
             to="/account"
           >
-            Account
+            {currentUser === null ? "Sign In" : "Account"}
           </Link>
         </nav>
 

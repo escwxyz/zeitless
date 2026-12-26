@@ -11,6 +11,7 @@ import { MobileMenu } from "@/components/shop/mobile-menu";
 import { OffTheLine } from "@/components/shop/off-the-line";
 import { SiteFooter } from "@/components/shop/site-footer";
 import { getShell } from "@/modules/ecommerce/catalogue/catalogue.function";
+import { loadCurrentUser } from "@/modules/system/auth/current-user";
 
 import styles from "../styles.css?url";
 
@@ -37,6 +38,7 @@ function FrontendLayout() {
 }
 
 export const Route = createFileRoute("/_frontend")({
+  beforeLoad: async () => ({ currentUser: await loadCurrentUser() }),
   loader: async () => await getShell(),
   component: FrontendLayout,
   errorComponent: LayoutError,

@@ -19,6 +19,7 @@ const layout = getRouteApi("/_frontend");
 
 export function Hud() {
   const { currency, currencies } = layout.useLoaderData();
+  const { currentUser } = layout.useRouteContext();
   const cart = useCart();
   const openCart = useSetAtom(cartOpenAtom);
   const openFilter = useSetAtom(filterOpenAtom);
@@ -66,7 +67,7 @@ export function Hud() {
             preload={false}
             to="/account"
           >
-            Account
+            {currentUser === null ? "Sign In" : "Account"}
           </Link>
 
           <button

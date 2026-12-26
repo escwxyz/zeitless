@@ -31,7 +31,7 @@ export function AccountOrders({
         <p className="text-ink-secondary max-w-md text-sm text-pretty">
           {emailVerified
             ? "No Orders placed with this email yet. Explore the current archive catalogue to find one-of-one Pieces."
-            : "Confirm your email address to see Orders placed with it, including Guest Orders placed before creating your Account."}
+            : "Confirm your email address to see Orders placed with it, including earlier Guest Orders. Sign out and back in with an emailed code."}
         </p>
         <Link className="btn-primary btn-sm" to="/">
           Browse Catalogue

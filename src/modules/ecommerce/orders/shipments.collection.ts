@@ -6,11 +6,7 @@ import {
 } from "@/modules/ecommerce/commerce/commerce.field";
 import { isStaff, nobody } from "@/modules/system/auth/auth.access";
 
-import {
-  piecesLeftToSend,
-  readShipments,
-  shippableOrders,
-} from "./shipments.access";
+import { piecesLeftToSend, shippableOrders } from "./shipments.access";
 import { shipmentEndpoints } from "./shipments.endpoint";
 import { correctTracking, sendOnCreate } from "./shipments.hook";
 import { checkShipment } from "./shipments.validation";
@@ -44,7 +40,7 @@ export const Shipments: CollectionConfig = {
     afterChange: [sendOnCreate, correctTracking],
   },
   access: {
-    read: readShipments,
+    read: isStaff,
     create: isStaff,
     update: isStaff,
     delete: nobody,
