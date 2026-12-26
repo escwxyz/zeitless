@@ -30,6 +30,7 @@ export const Pieces: CollectionConfig = {
   hooks: {
     beforeChange: [checkState, recordPrice],
   },
+  versions: false,
   fields: [
     {
       name: "state",

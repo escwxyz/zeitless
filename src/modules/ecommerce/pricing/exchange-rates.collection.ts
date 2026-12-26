@@ -19,6 +19,7 @@ export const ExchangeRates: CollectionConfig = {
     update: isStaff,
     delete: isAdmin,
   },
+  versions: false,
   fields: [
     {
       name: "currency",

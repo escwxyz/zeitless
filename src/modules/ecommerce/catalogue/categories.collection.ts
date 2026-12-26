@@ -17,6 +17,7 @@ export const Categories: CollectionConfig = {
     update: isAdmin,
     delete: isAdmin,
   },
+  versions: false,
   fields: [
     { name: "name", type: "text", required: true },
     { name: "slug", type: "slug", useAsSlug: "name" },

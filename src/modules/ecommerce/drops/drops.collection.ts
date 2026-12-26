@@ -21,6 +21,7 @@ export const Drops: CollectionConfig = {
     update: isStaff,
     delete: deleteUnreleased,
   },
+  versions: false,
   fields: [
     { name: "name", type: "text", required: true },
     { name: "slug", type: "slug", useAsSlug: "name" },

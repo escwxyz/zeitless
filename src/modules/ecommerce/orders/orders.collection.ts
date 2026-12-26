@@ -50,6 +50,7 @@ export const Orders: CollectionConfig = {
     update: ({ req }) => hasRole(req.user, ...STAFF_ROLES),
     delete: nobody,
   },
+  versions: false,
   fields: [
     {
       name: "orderNumber",

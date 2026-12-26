@@ -4,6 +4,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import * as progress from "@/migrations/20261221_185217_checkout_release_progress";
 import * as ownership from "@/migrations/20261221_191306_hold_ownership";
+import * as versions from "@/migrations/20261226_154249_disable_versions";
 import {
   customer,
   openShop,
@@ -51,6 +52,7 @@ describe("Checkout migration", () => {
       req: await createPayloadRequest({ payload }),
     };
 
+    await versions.down(args);
     await ownership.down(args);
     await progress.down(args);
 
@@ -89,6 +91,7 @@ describe("Checkout migration", () => {
 
     await progress.up(args);
     await ownership.up(args);
+    await versions.up(args);
 
     const pendingRows = await env.DATABASE.prepare(
       "SELECT id FROM checkouts WHERE state != 'active' AND released_at IS NULL AND release_blocked = 0"

@@ -24,6 +24,7 @@ export const ShippingZones: CollectionConfig = {
   hooks: {
     beforeChange: [checkCoverage],
   },
+  versions: false,
   fields: [
     { name: "name", type: "text", required: true, unique: true },
     {
