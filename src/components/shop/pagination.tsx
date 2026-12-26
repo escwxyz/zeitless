@@ -4,7 +4,8 @@ import { Link } from "@tanstack/react-router";
 interface PaginationProps {
   page: number;
   totalPages: number;
-  totalPieces: number;
+  total: number;
+  unit?: "Piece" | "Article";
 }
 
 const pad = (value: number) => String(value).padStart(2, "0");
@@ -34,7 +35,12 @@ function PageLink({
   );
 }
 
-export function Pagination({ page, totalPages, totalPieces }: PaginationProps) {
+export function Pagination({
+  page,
+  totalPages,
+  total,
+  unit = "Piece",
+}: PaginationProps) {
   if (page > 1 && page > totalPages) {
     return (
       <p className="text-ink-secondary text-sm">
@@ -56,7 +62,7 @@ export function Pagination({ page, totalPages, totalPieces }: PaginationProps) {
 
   return (
     <nav
-      aria-label="Catalogue pages"
+      aria-label={`${unit} pages`}
       className="border-hairline grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-t pt-8 sm:gap-4"
     >
       <div className="justify-self-start">
@@ -72,7 +78,7 @@ export function Pagination({ page, totalPages, totalPieces }: PaginationProps) {
           <span className="text-ink-muted"> / {pad(totalPages)}</span>
         </p>
         <p className="meta-mono text-ink-muted mt-0.5 text-xs">
-          {totalPieces} {totalPieces === 1 ? "Piece" : "Pieces"}
+          {total} {total === 1 ? unit : `${unit}s`}
         </p>
       </div>
       <div className="justify-self-end">

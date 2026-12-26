@@ -62,7 +62,7 @@ All existing routes and search parameters remain fully compatible with backend l
 
 - Sticky top bar (`64px` initial → `52px` condensed on scroll via CSS `animation-timeline: scroll(block root)` with `@supports` detection and `scroll-padding-top` synchronization).
 - **Left:** `ZEITLESS` editorial wordmark.
-- **Center (desktop):** `Shop` (`/`), `Drop` (`/drops/$slug` when a Drop is active/upcoming), `Archive` (`/archive`).
+- **Center (desktop):** `Shop` (`/`), `Drop` (`/drops/$slug` when a Drop is active/upcoming), `Archive` (`/archive`), `Journal` (`/journal`).
 - **Right:** `Filter` trigger (`/` or `⌘K`), Currency switcher (`@ui-sdk/react/select`), `Account`, and `Cart` count trigger (`@ui-sdk/react/drawer`).
 - **Mobile:** Compact bar with `ZEITLESS`, Filter icon, Cart count, and Menu drawer (`@ui-sdk/react/drawer`).
 
@@ -90,6 +90,11 @@ All existing routes and search parameters remain fully compatible with backend l
 ### Archive (`/archive`)
 
 - Museum-catalogue record of Sold and Retired Pieces with `@ui-sdk/react/segmented-control` switch between **Index Ledger** (semantic `<table>` with `<caption>`, `<th scope>`, and subtle cursor-follow preview on fine pointers) and **Gallery Grid**.
+
+### Journal (`/journal`, `/journal/$slug`)
+
+- **Index:** 3-col grid of Article cards (3:2 cover, category and date in mono, Bodoni Moda title), with Article Category pills above.
+- **Article:** Centred headline and cover, then one `42rem` text column. Photos marked wide and blocks of three or more Pieces break out to `72rem`. Mentions show the Piece's current Price or state; Piece blocks reuse `PieceCard`.
 
 ### Cart, Checkout, Dispatch & Account
 

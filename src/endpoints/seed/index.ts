@@ -8,6 +8,7 @@ import { EU_COUNTRIES } from "@/modules/ecommerce/shipping/countries";
 import type { CountryCode } from "@/modules/ecommerce/shipping/countries";
 import type { Piece } from "@/payload-types";
 
+import { seedArticles } from "./articles";
 import {
   MOCK_BRANDS,
   MOCK_CATEGORIES,
@@ -121,6 +122,8 @@ const SEED_SHIPPING_ZONES: {
 
 const COLLECTIONS_TO_CLEAR = [
   "search",
+  "articles",
+  "article-categories",
   "drop-reminders",
   "pieces",
   "drops",
@@ -505,7 +508,7 @@ async function createSeedPiece(
 
 /**
  * Seeds the local Payload database with the Zeitless mock catalogue, Drops,
- * Exchange Rates, Shipping Zones, and uploaded Unsplash imagery.
+ * Exchange Rates, Shipping Zones, Journal Articles, and uploaded Unsplash imagery.
  *
  * Follows the Payload website template seed structure; preserves `users` and auth tables.
  */
@@ -570,6 +573,9 @@ export async function seed({
       })
     );
   }
+
+  payload.logger.info("— Seeding Journal articles...");
+  await seedArticles(payload, dropIds, now, req);
 
   payload.logger.info("Seeded local Zeitless storefront successfully.");
 }

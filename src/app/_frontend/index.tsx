@@ -123,7 +123,7 @@ function CataloguePage() {
         </div>
 
         <div className="mt-14">
-          <Pagination {...pagination} />
+          <Pagination {...pagination} total={pagination.totalPieces} />
         </div>
       </section>
     </main>

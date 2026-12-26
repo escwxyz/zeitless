@@ -139,6 +139,24 @@ export type SupportedTimezones =
   | 'Pacific/Fiji';
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "LexicalNodes_C70EC329".
+ */
+export type LexicalNodes_C70EC329 =
+  | SerializedTextNode
+  | SerializedTabNode
+  | SerializedLineBreakNode
+  | SerializedParagraphNode<LexicalNodes_C70EC329>
+  | SerializedBlockNode<PiecesBlock | PhotoBlock | CalloutBlock>
+  | SerializedInlineBlockNode<PieceMentionBlock>
+  | SerializedAutoLinkNode<LexicalNodes_C70EC329, LexicalLinkFields>
+  | SerializedLinkNode<LexicalNodes_C70EC329, LexicalLinkFields>
+  | SerializedHorizontalRuleNode
+  | SerializedQuoteNode<LexicalNodes_C70EC329>
+  | SerializedListNode<LexicalNodes_C70EC329>
+  | SerializedListItemNode<LexicalNodes_C70EC329>
+  | SerializedHeadingNode<LexicalNodes_C70EC329, 'h2' | 'h3'>;
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "LexicalNodes_3DE324E4".
  */
 export type LexicalNodes_3DE324E4 =
@@ -170,6 +188,8 @@ export interface Config {
     'payment-events': PaymentEvent;
     'exchange-rates': ExchangeRate;
     'shipping-zones': ShippingZone;
+    articles: Article;
+    'article-categories': ArticleCategory;
     'drop-reminders': DropReminder;
     users: User;
     sessions: Session;
@@ -206,6 +226,8 @@ export interface Config {
     'payment-events': PaymentEventsSelect<false> | PaymentEventsSelect<true>;
     'exchange-rates': ExchangeRatesSelect<false> | ExchangeRatesSelect<true>;
     'shipping-zones': ShippingZonesSelect<false> | ShippingZonesSelect<true>;
+    articles: ArticlesSelect<false> | ArticlesSelect<true>;
+    'article-categories': ArticleCategoriesSelect<false> | ArticleCategoriesSelect<true>;
     'drop-reminders': DropRemindersSelect<false> | DropRemindersSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     sessions: SessionsSelect<false> | SessionsSelect<true>;
@@ -1611,6 +1633,65 @@ export interface ExchangeRate {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "articles".
+ */
+export interface Article {
+  id: string;
+  title: string;
+  /**
+   * One or two sentences for the Journal, search engines and shared links.
+   */
+  excerpt: string;
+  cover: string | Image;
+  content: LexicalRichText<LexicalNodes_C70EC329>;
+  slug: string;
+  category?: (string | null) | ArticleCategory;
+  /**
+   * Set when published. A published Article with a later date stays hidden until then.
+   */
+  publishedAt?: string | null;
+  createdBy?: {
+    relationTo: 'users';
+    value: string | User;
+  } | null;
+  updatedBy?: {
+    relationTo: 'users';
+    value: string | User;
+  } | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "article-categories".
+ */
+export interface ArticleCategory {
+  id: string;
+  name: string;
+  slug: string;
+  parent?: (string | null) | ArticleCategory;
+  breadcrumbs?:
+    | {
+        doc?: (string | null) | ArticleCategory;
+        url?: string | null;
+        label?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  createdBy?: {
+    relationTo: 'users';
+    value: string | User;
+  } | null;
+  updatedBy?: {
+    relationTo: 'users';
+    value: string | User;
+  } | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "drop-reminders".
  */
 export interface DropReminder {
@@ -1777,6 +1858,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'shipping-zones';
         value: string | ShippingZone;
+      } | null)
+    | ({
+        relationTo: 'articles';
+        value: string | Article;
+      } | null)
+    | ({
+        relationTo: 'article-categories';
+        value: string | ArticleCategory;
       } | null)
     | ({
         relationTo: 'drop-reminders';
@@ -2224,6 +2313,45 @@ export interface ShippingZonesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "articles_select".
+ */
+export interface ArticlesSelect<T extends boolean = true> {
+  title?: T;
+  excerpt?: T;
+  cover?: T;
+  content?: T;
+  slug?: T;
+  category?: T;
+  publishedAt?: T;
+  createdBy?: T;
+  updatedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "article-categories_select".
+ */
+export interface ArticleCategoriesSelect<T extends boolean = true> {
+  name?: T;
+  slug?: T;
+  parent?: T;
+  breadcrumbs?:
+    | T
+    | {
+        doc?: T;
+        url?: T;
+        label?: T;
+        id?: T;
+      };
+  createdBy?: T;
+  updatedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "drop-reminders_select".
  */
 export interface DropRemindersSelect<T extends boolean = true> {
@@ -2403,6 +2531,8 @@ export interface CollectionQueryWidget {
       | 'payment-events'
       | 'exchange-rates'
       | 'shipping-zones'
+      | 'articles'
+      | 'article-categories'
       | 'drop-reminders'
       | 'users'
       | 'sessions'
@@ -2445,6 +2575,8 @@ export interface ActivityWidget {
           | 'payment-events'
           | 'exchange-rates'
           | 'shipping-zones'
+          | 'articles'
+          | 'article-categories'
           | 'drop-reminders'
           | 'users'
           | 'sessions'
@@ -2464,6 +2596,62 @@ export interface UploadDropzoneWidget {
     excludedCollections?: ('images' | 'videos')[] | null;
   };
   width: 'x-small' | 'small' | 'medium' | 'large' | 'x-large' | 'full';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "PiecesBlock".
+ */
+export interface PiecesBlock {
+  id: string;
+  blockType: 'pieces';
+  heading?: string | null;
+  /**
+   * A Draft stays hidden from Customers until it is listed. State and Price are always the current ones.
+   */
+  pieces: (string | Piece)[];
+  blockName?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "PhotoBlock".
+ */
+export interface PhotoBlock {
+  id: string;
+  blockType: 'photo';
+  image: string | Image;
+  caption?: string | null;
+  /**
+   * Wider than the text.
+   */
+  wide?: boolean | null;
+  blockName?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "CalloutBlock".
+ */
+export interface CalloutBlock {
+  id: string;
+  blockType: 'callout';
+  title: string;
+  text: string;
+  blockName?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "PieceMentionBlock".
+ */
+export interface PieceMentionBlock {
+  id: string;
+  blockType: 'pieceMention';
+  /**
+   * A Draft stays hidden from Customers until it is listed. State and Price are always the current ones.
+   */
+  piece: string | Piece;
+  /**
+   * How the sentence names the Piece, for example “this shell”.
+   */
+  text: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2522,6 +2710,50 @@ export interface SerializedParagraphNode<TChildren> extends SerializedLexicalEle
   type: 'paragraph';
   textFormat: number;
   textStyle: string;
+}
+
+export type SerializedBlockNode<TFields extends { blockType: string }> = TFields extends unknown ? {
+  type: 'block';
+  format: LexicalElementFormat;
+  /** @deprecated Ignored when loading. Typed as required only to match Lexical's types: rich text sent through the API, CLI or MCP may not contain it. */
+  version: number;
+  fields: { id: string; blockName?: string | null } & Omit<TFields, 'id' | 'blockName'>;
+} : never;
+export type SerializedInlineBlockNode<TFields extends { blockType: string }> = TFields extends unknown ? {
+  type: 'inlineBlock';
+  /** @deprecated Ignored when loading. Typed as required only to match Lexical's types: rich text sent through the API, CLI or MCP may not contain it. */
+  version: number;
+  fields: { id: string } & Omit<TFields, 'id'>;
+} : never;
+
+export interface LexicalLinkFields {
+  [k: string]: unknown;
+  doc?: {
+    relationTo: string;
+    value: Config['db']['defaultIDType'] | { [k: string]: unknown; id: Config['db']['defaultIDType'] };
+  } | null;
+  linkType: 'custom' | 'internal';
+  newTab: boolean;
+  url?: string;
+}
+export interface SerializedLinkNode<TChildren, TFields = LexicalLinkFields> extends SerializedLexicalElementBase<TChildren> {
+  type: 'link';
+  fields: TFields;
+  id?: string;
+}
+export interface SerializedAutoLinkNode<TChildren, TFields = LexicalLinkFields> extends SerializedLexicalElementBase<TChildren> {
+  type: 'autolink';
+  fields: TFields;
+}
+
+export interface SerializedHorizontalRuleNode {
+  type: 'horizontalrule';
+  /** @deprecated Ignored when loading. Typed as required only to match Lexical's types: rich text sent through the API, CLI or MCP may not contain it. */
+  version: number;
+}
+
+export interface SerializedQuoteNode<TChildren> extends SerializedLexicalElementBase<TChildren> {
+  type: 'quote';
 }
 
 export interface SerializedListNode<TChildren> extends SerializedLexicalElementBase<TChildren> {

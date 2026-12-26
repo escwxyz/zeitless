@@ -53,6 +53,14 @@ export function SiteFooter() {
                     Sold &amp; Retired Archive
                   </Link>
                 </li>
+                <li>
+                  <Link
+                    className="link-editorial text-ink-secondary hover:text-ink"
+                    to="/journal"
+                  >
+                    Journal
+                  </Link>
+                </li>
                 {nextDrop === null ? null : (
                   <li>
                     <Link

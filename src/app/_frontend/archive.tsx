@@ -120,7 +120,7 @@ function ArchivePage() {
         view={view}
       />
 
-      <Pagination {...pagination} />
+      <Pagination {...pagination} total={pagination.totalPieces} />
       {view === "index" ? <LogbookPreview piece={hovered} /> : null}
     </main>
   );
