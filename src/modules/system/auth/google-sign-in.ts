@@ -10,11 +10,7 @@ export function googleErrorMessage(code: string): string {
     }
 
     case "account_not_linked": {
-      return "An account with this email already exists, but the email isn't confirmed yet. Open the link in the confirmation email, then try Google again.";
-    }
-
-    case "signup_disabled": {
-      return "No account uses this Google email.";
+      return "An Account with this email already exists. Sign in with an emailed code instead.";
     }
 
     default: {
@@ -25,13 +21,11 @@ export function googleErrorMessage(code: string): string {
 
 /**
  * Sends the browser to Google, which returns it to `callbackURL`, or to `errorCallbackURL` with
- * an `?error=` code. Resolves to an error message when Google sign-in can't start.
+ * an `?error=` code. Opens an Account on first use. Resolves to an error message when Google sign-in can't start.
  */
 export async function startGoogleSignIn(options: {
   callbackURL: string;
   errorCallbackURL: string;
-  /** Create an account when none uses the Google email */
-  requestSignUp: boolean;
 }): Promise<string | null> {
   const { error } = await authClient.signIn.social({
     provider: "google",

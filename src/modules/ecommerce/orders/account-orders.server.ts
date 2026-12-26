@@ -1,25 +1,23 @@
-import type { AuthenticatedUser, BasePayload } from "payload";
+import type { BasePayload } from "payload";
+
+import { asCommerce } from "@/modules/ecommerce/commerce/commerce.access";
 
 import { ORDER_FIELDS, orderView } from "./order-view.server";
 import type { OrderView } from "./order-view.server";
 
-/**
- * Every Order of a signed-in Account, newest first. Read as that user, so Payload's access rules
- * apply. The Account is matched as well because Staff may read everyone's Orders.
- */
+/** Every Order of one Account, newest first. The caller has checked who is signed in. */
 export async function accountOrders(
   payload: BasePayload,
-  user: AuthenticatedUser
+  accountId: string
 ): Promise<OrderView[]> {
   const { docs } = await payload.find({
     collection: "orders",
-    where: { account: { equals: user.id } },
+    where: { account: { equals: accountId } },
     select: ORDER_FIELDS,
     depth: 0,
     sort: "-paidAt",
     pagination: false,
-    overrideAccess: false,
-    user,
+    ...asCommerce,
   });
 
   return await Promise.all(

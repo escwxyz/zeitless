@@ -36,6 +36,7 @@ function checkoutProblem(
 }
 
 export function CheckoutSummary({
+  accountEmail,
   buyable,
   countries,
   country,
@@ -45,6 +46,8 @@ export function CheckoutSummary({
   onCountryChange,
   onRemoveUnavailable,
 }: {
+  /** Signed in, the Order always goes to the Account's own address */
+  accountEmail: string | undefined;
   buyable: readonly PieceView[];
   countries: readonly { value: string; label: string }[];
   country: string;
@@ -121,10 +124,12 @@ export function CheckoutSummary({
         <input
           aria-describedby="checkout-email-hint"
           autoComplete="email"
-          className="editorial-input"
+          className="editorial-input read-only:bg-surface-subtle"
+          defaultValue={accountEmail}
           id="checkout-email"
           name="email"
           placeholder="you@example.com"
+          readOnly={accountEmail !== undefined}
           required
           type="email"
         />

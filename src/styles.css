@@ -438,6 +438,41 @@ body {
   gap: 0.375rem;
 }
 
+/* One digit of an emailed code (ui-sdk OTP Input) */
+.otp-slot {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  max-width: 3rem;
+  height: 48px;
+  border: 1px solid var(--hairline-strong);
+  background: var(--surface-elevated);
+  color: var(--ink);
+  font-size: 1.25rem;
+}
+
+.otp-slot[data-active] {
+  border-color: var(--ink);
+  outline: 2px solid var(--ink);
+  outline-offset: -1px;
+}
+
+[data-slot="otp-input"]:has([aria-invalid="true"])
+  .otp-slot:not([data-active]) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.otp-slot[data-fake-caret]::after {
+  content: "";
+  width: 1px;
+  height: 1.25rem;
+  background: var(--ink);
+}
+
 /* ---------- WebGPU Canvas CSS fallback ---------- */
 
 .archival-light-fallback {

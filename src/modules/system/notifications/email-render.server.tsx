@@ -5,7 +5,8 @@ import DropReminder from "@/emails/drop-reminder";
 import OrderCancelled from "@/emails/order-cancelled";
 import OrderConfirmation from "@/emails/order-confirmation";
 import OrderShipped from "@/emails/order-shipped";
-import VerifyEmail from "@/emails/verify-email";
+import SignInCode from "@/emails/sign-in-code";
+import StaffPassword from "@/emails/staff-password";
 import WithdrawalRecorded from "@/emails/withdrawal-recorded";
 
 import type { EmailMessage, RenderedEmail } from "./email-message";
@@ -46,10 +47,19 @@ function compose(message: EmailMessage): ComposedEmail {
       };
     }
 
-    case "verify-email": {
+    case "sign-in-code": {
       return {
-        subject: "Confirm your email address",
-        email: <VerifyEmail {...message} />,
+        subject: `${message.code} is your sign-in code`,
+        email: <SignInCode {...message} />,
+      };
+    }
+
+    case "staff-password": {
+      return {
+        subject: message.invited
+          ? "Your Zeitless admin account"
+          : "Reset your Zeitless admin password",
+        email: <StaffPassword {...message} />,
       };
     }
 

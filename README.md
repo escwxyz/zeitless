@@ -65,6 +65,7 @@ To add a secret, add it to `deploy.yml`, `.dev.vars.example` and `src/env.d.ts`.
 2. Create a Cloudflare API token from the **Edit Cloudflare Workers** template, and add the account permissions **D1: Edit** and **Queues: Edit**. Limit it to this account and the `zeitless.com` zone, then run `gh secret set CLOUDFLARE_API_TOKEN`.
 3. In Google's OAuth client, allow `https://zeitless.com/api/auth/callback/google`.
 4. In Stripe, send webhooks to `https://zeitless.com/api/stripe/webhook`.
+5. Right after the first deploy, open `https://zeitless.com/admin` and create the first admin. Until someone does, anyone can.
 
 ## Routing
 

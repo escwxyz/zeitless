@@ -84,7 +84,7 @@ export const Checkouts: CollectionConfig = {
     {
       name: "account",
       type: "relationship",
-      relationTo: "users",
+      relationTo: "customers",
       index: true,
     },
     ...pricingFields(),

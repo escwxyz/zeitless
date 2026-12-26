@@ -2,7 +2,7 @@ import type { CollectionConfig } from "payload";
 
 import { nobody } from "./auth.access";
 
-// Better Auth's `verification` model (email verification and password reset tokens). Written
+// Better Auth's `verification` model (sign-in codes and OAuth state). Written
 // only by Better Auth and never exposed through Payload.
 export const Verifications: CollectionConfig = {
   slug: "verifications",

@@ -525,12 +525,11 @@ describe("Orders", () => {
       await paidOrder(shop, customer(), [pieces[2].id]);
 
       const account = await shop.payload.create({
-        collection: "users",
+        collection: "customers",
         data: {
           name: "Guest",
           email: who.email.toUpperCase(),
           emailVerified: true,
-          role: "customer",
         },
         overrideAccess: true,
       });

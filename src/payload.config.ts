@@ -20,6 +20,7 @@ import { ExchangeRates } from "@/modules/ecommerce/pricing/exchange-rates.collec
 import { ShippingZones } from "@/modules/ecommerce/shipping/shipping-zones.collection";
 import { DropReminders } from "@/modules/marketing/drop-reminders/drop-reminders.collection";
 import { Accounts } from "@/modules/system/auth/accounts.collection";
+import { Customers } from "@/modules/system/auth/customers.collection";
 import { Sessions } from "@/modules/system/auth/sessions.collection";
 import { Users } from "@/modules/system/auth/users.collection";
 import { Verifications } from "@/modules/system/auth/verifications.collection";
@@ -35,10 +36,6 @@ export default buildConfig({
     user: Users.slug,
     importMap: {
       baseDir: dirname,
-    },
-    components: {
-      // Payload hides its own login form when the local strategy is disabled
-      afterLogin: ["/modules/system/auth/auth.admin#AdminAuth"],
     },
   },
   collections: [
@@ -61,8 +58,10 @@ export default buildConfig({
     ShippingZones,
     // Marketing
     DropReminders,
-    // People and auth
+    // Staff
     Users,
+    // Customers and their sign-in
+    Customers,
     Sessions,
     Accounts,
     Verifications,

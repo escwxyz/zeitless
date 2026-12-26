@@ -7,13 +7,10 @@ import { googleErrorMessage, startGoogleSignIn } from "./google-sign-in";
 /** Signs in with Google, creating the Account on first use. */
 export function GoogleSignIn({
   error: errorCode,
-  page,
   redirect,
 }: {
   /** The code a failed attempt returned with */
   error?: string;
-  /** Where a failed attempt returns to */
-  page: "/sign-in" | "/sign-up";
   redirect?: string;
 }) {
   const { error, onSubmit, pending } = useFormSubmit(
@@ -22,9 +19,8 @@ export function GoogleSignIn({
         callbackURL: redirect ?? "/account",
         errorCallbackURL:
           redirect === undefined
-            ? page
-            : `${page}?${new URLSearchParams({ redirect }).toString()}`,
-        requestSignUp: true,
+            ? "/sign-in"
+            : `/sign-in?${new URLSearchParams({ redirect }).toString()}`,
       })
   );
 

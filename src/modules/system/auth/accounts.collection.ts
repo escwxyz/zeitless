@@ -9,8 +9,8 @@ const secret = {
   admin: { hidden: true },
 } satisfies Partial<Field>;
 
-// Better Auth's `account` model: one row per sign-in method (the email/password credential or
-// an OAuth provider). Written only by Better Auth; secrets are never returned by Payload.
+// Better Auth's `account` model: one row per sign-in method (an OAuth
+// provider). Written only by Better Auth; secrets are never returned by Payload.
 export const Accounts: CollectionConfig = {
   slug: "accounts",
   admin: {
@@ -29,7 +29,7 @@ export const Accounts: CollectionConfig = {
     {
       name: "user",
       type: "relationship",
-      relationTo: "users",
+      relationTo: "customers",
       required: true,
       index: true,
     },

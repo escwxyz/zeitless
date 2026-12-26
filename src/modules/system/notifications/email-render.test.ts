@@ -4,7 +4,8 @@ import DropReminder from "@/emails/drop-reminder";
 import OrderCancelled from "@/emails/order-cancelled";
 import OrderConfirmation from "@/emails/order-confirmation";
 import OrderShipped from "@/emails/order-shipped";
-import VerifyEmail from "@/emails/verify-email";
+import SignInCode from "@/emails/sign-in-code";
+import StaffPassword from "@/emails/staff-password";
 import WithdrawalRecorded from "@/emails/withdrawal-recorded";
 
 import type { EmailMessage } from "./email-message";
@@ -19,7 +20,8 @@ const messages: EmailMessage[] = [
   { kind: "order-shipped", to, ...OrderShipped.PreviewProps },
   { kind: "withdrawal-recorded", to, ...WithdrawalRecorded.PreviewProps },
   { kind: "drop-reminder", to, ...DropReminder.PreviewProps },
-  { kind: "verify-email", to, ...VerifyEmail.PreviewProps },
+  { kind: "sign-in-code", to, ...SignInCode.PreviewProps },
+  { kind: "staff-password", to, ...StaffPassword.PreviewProps },
 ];
 
 describe(renderEmail, () => {
@@ -38,23 +40,33 @@ describe(renderEmail, () => {
       "Order Z270301-ABCDE has shipped",
       "Your return for order Z270301-FGHJK",
       "Spring Drop is live",
-      "Confirm your email address",
+      "482913 is your sign-in code",
+      "Your Zeitless admin account",
     ]);
   });
 
   it("links the action in both HTML and plain text", async () => {
     const { html, text } = await renderEmail({
-      kind: "verify-email",
+      kind: "drop-reminder",
       to,
-      ...VerifyEmail.PreviewProps,
+      ...DropReminder.PreviewProps,
     });
 
-    expect(html).toContain(
-      'href="https://zeitless.com/api/auth/verify-email?token=preview"'
-    );
-    expect(text).toContain(
-      "https://zeitless.com/api/auth/verify-email?token=preview"
-    );
+    const { dropUrl } = DropReminder.PreviewProps;
+
+    expect(html).toContain(`href="${dropUrl}"`);
+    expect(text).toContain(dropUrl);
+  });
+
+  it("shows the sign-in code in both HTML and plain text", async () => {
+    const { html, text } = await renderEmail({
+      kind: "sign-in-code",
+      to,
+      code: "012345",
+    });
+
+    expect(html).toContain("012345");
+    expect(text).toContain("012345");
   });
 
   it("lists a Shipment's Pieces and says when more Shipments follow", async () => {

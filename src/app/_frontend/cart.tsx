@@ -27,6 +27,7 @@ function CartPage() {
   const { countries, pieces, missing, currency, currencies, quote } =
     route.useLoaderData();
 
+  const { currentUser } = route.useRouteContext();
   const { country = "" } = route.useSearch();
   const navigate = route.useNavigate();
   const router = useRouter();
@@ -90,6 +91,7 @@ function CartPage() {
         <div className="grid gap-10 lg:grid-cols-12 lg:gap-14">
           <CartLineItems onRemove={remove} pieces={buyable} />
           <CheckoutSummary
+            accountEmail={currentUser?.email}
             buyable={buyable}
             countries={countries}
             country={country}

@@ -59,25 +59,32 @@ export const cancelOrderByLink = createServerFn({ method: "POST" })
     }
   });
 
-/** Every Order of the signed-in Account. */
+/** Every Order of the signed-in Account, or `null` when nobody is signed in. */
 export const getAccountOrders = createServerFn({ method: "GET" }).handler(
   async () => {
-    const [{ getRequestHeaders }, { accountOrders }, { shopPayload }] =
-      await Promise.all([
-        import("@tanstack/react-start/server"),
-        import("./account-orders.server"),
-        import("@/lib/payload.server"),
-      ]);
+    const [
+      { getRequestHeaders },
+      { getAuth },
+      { accountOrders },
+      { shopPayload },
+    ] = await Promise.all([
+      import("@tanstack/react-start/server"),
+      import("@/modules/system/auth/auth.server"),
+      import("./account-orders.server"),
+      import("@/lib/payload.server"),
+    ]);
 
-    const payload = await shopPayload();
     const readAt = new Date().toISOString();
 
-    // The same strategy as the admin panel: the user behind the Better Auth session
-    const { user } = await payload.auth({ headers: getRequestHeaders() });
+    const session = await getAuth().api.getSession({
+      headers: getRequestHeaders(),
+    });
 
-    if (user === null) {
-      return { orders: [], readAt };
+    if (session === null) {
+      return null;
     }
+
+    const { user } = session;
 
     // Guest Orders placed with this email since it was verified
     if (user.emailVerified) {
@@ -89,6 +96,9 @@ export const getAccountOrders = createServerFn({ method: "GET" }).handler(
       await commerce.attachGuestOrders(user.email, user.id);
     }
 
-    return { orders: await accountOrders(payload, user), readAt };
+    return {
+      orders: await accountOrders(await shopPayload(), user.id),
+      readAt,
+    };
   }
 );
