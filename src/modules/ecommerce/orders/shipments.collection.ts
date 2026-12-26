@@ -49,6 +49,7 @@ export const Shipments: CollectionConfig = {
     update: isStaff,
     delete: nobody,
   },
+  versions: false,
   fields: [
     {
       name: "order",

@@ -22,6 +22,7 @@ export const DropReminders: CollectionConfig = {
     { fields: ["email", "drop"], unique: true },
     { fields: ["sentAt", "claimedAt"] },
   ],
+  versions: false,
   fields: [
     { name: "email", type: "email", required: true, index: true },
     {

@@ -4,6 +4,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { relationId } from "@/lib/relations";
 import * as shipments from "@/migrations/20261222_191931_shipments";
+import * as versions from "@/migrations/20261226_154249_disable_versions";
 import {
   customer,
   MINUTE,
@@ -51,6 +52,7 @@ describe("Shipments migration", () => {
     };
 
     // Back to one Shipment stored on each Order
+    await versions.down(args);
     await shipments.down(args);
 
     await env.DATABASE.batch([
@@ -64,6 +66,7 @@ describe("Shipments migration", () => {
     ]);
 
     await shipments.up(args);
+    await versions.up(args);
 
     const found = async (orderId: string) => {
       const { docs } = await payload.find({

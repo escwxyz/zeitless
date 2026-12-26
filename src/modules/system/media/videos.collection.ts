@@ -10,6 +10,7 @@ export const Videos: CollectionConfig = {
     update: isStaff,
     delete: isStaff,
   },
+  versions: false,
   fields: [
     {
       name: "caption",

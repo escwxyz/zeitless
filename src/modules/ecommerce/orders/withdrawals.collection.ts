@@ -28,6 +28,7 @@ export const Withdrawals: CollectionConfig = {
     beforeChange: [checkWithdrawal],
     afterChange: [settleOnReceipt],
   },
+  versions: false,
   fields: [
     {
       name: "order",

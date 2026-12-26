@@ -5,6 +5,7 @@ import * as migration_20261221_185217_checkout_release_progress from './20261221
 import * as migration_20261221_191306_hold_ownership from './20261221_191306_hold_ownership';
 import * as migration_20261222_183042_brand_details from './20261222_183042_brand_details';
 import * as migration_20261222_191931_shipments from './20261222_191931_shipments';
+import * as migration_20261226_154249_disable_versions from './20261226_154249_disable_versions';
 
 export const migrations = [
   {
@@ -40,6 +41,11 @@ export const migrations = [
   {
     up: migration_20261222_191931_shipments.up,
     down: migration_20261222_191931_shipments.down,
-    name: '20261222_191931_shipments'
+    name: '20261222_191931_shipments',
+  },
+  {
+    up: migration_20261226_154249_disable_versions.up,
+    down: migration_20261226_154249_disable_versions.down,
+    name: '20261226_154249_disable_versions'
   },
 ];

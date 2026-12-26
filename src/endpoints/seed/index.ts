@@ -242,14 +242,6 @@ async function clearCollections(payload: Payload, req?: PayloadRequest) {
         `Failed to clear collection "${collection}": ${result.errors.map((err) => err.message).join("; ")}`
       );
     }
-
-    if (payload.collections[collection].config.versions) {
-      await payload.db.deleteVersions({
-        collection,
-        req,
-        where: {},
-      });
-    }
   });
 }
 

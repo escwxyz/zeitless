@@ -16,6 +16,7 @@ export const Brands: CollectionConfig = {
     update: isStaff,
     delete: isAdmin,
   },
+  versions: false,
   fields: [
     { name: "name", type: "text", required: true, unique: true },
     {

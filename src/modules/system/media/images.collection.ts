@@ -10,6 +10,7 @@ export const Images: CollectionConfig = {
     update: isStaff,
     delete: isStaff,
   },
+  versions: false,
   fields: [
     {
       name: "alt",
