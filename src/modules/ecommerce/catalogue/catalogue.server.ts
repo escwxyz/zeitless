@@ -77,7 +77,7 @@ export function createCatalogue(payload: BasePayload, pricing: Pricing) {
     const visible =
       filters.archive === true
         ? [...PUBLIC_PIECE_STATES]
-        : ["available", "held", "scheduled"];
+        : ["available", "held"];
 
     const results = await pageOfPieces(
       {

@@ -13,6 +13,7 @@ import { Route as FrontendRouteImport } from './app/_frontend'
 import { Route as PayloadRouteImport } from './app/_payload'
 import { Route as FrontendIndexRouteImport } from './app/_frontend/index'
 import { Route as FrontendAccountRouteImport } from './app/_frontend/account'
+import { Route as FrontendArchiveRouteImport } from './app/_frontend/archive'
 import { Route as FrontendCartRouteImport } from './app/_frontend/cart'
 import { Route as FrontendSignInRouteImport } from './app/_frontend/sign-in'
 import { Route as FrontendSignUpRouteImport } from './app/_frontend/sign-up'
@@ -43,6 +44,11 @@ const FrontendIndexRoute = FrontendIndexRouteImport.update({
 const FrontendAccountRoute = FrontendAccountRouteImport.update({
   id: '/account',
   path: '/account',
+  getParentRoute: () => FrontendRoute,
+} as any)
+const FrontendArchiveRoute = FrontendArchiveRouteImport.update({
+  id: '/archive',
+  path: '/archive',
   getParentRoute: () => FrontendRoute,
 } as any)
 const FrontendCartRoute = FrontendCartRouteImport.update({
@@ -116,6 +122,7 @@ const ApiStripeWebhookRoute = ApiStripeWebhookRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof FrontendIndexRoute
   '/account': typeof FrontendAccountRoute
+  '/archive': typeof FrontendArchiveRoute
   '/cart': typeof FrontendCartRoute
   '/sign-in': typeof FrontendSignInRoute
   '/sign-up': typeof FrontendSignUpRoute
@@ -133,6 +140,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof FrontendIndexRoute
   '/account': typeof FrontendAccountRoute
+  '/archive': typeof FrontendArchiveRoute
   '/cart': typeof FrontendCartRoute
   '/sign-in': typeof FrontendSignInRoute
   '/sign-up': typeof FrontendSignUpRoute
@@ -152,6 +160,7 @@ export interface FileRoutesById {
   '/_frontend': typeof FrontendRouteWithChildren
   '/_payload': typeof PayloadRouteWithChildren
   '/_frontend/account': typeof FrontendAccountRoute
+  '/_frontend/archive': typeof FrontendArchiveRoute
   '/_frontend/cart': typeof FrontendCartRoute
   '/_frontend/sign-in': typeof FrontendSignInRoute
   '/_frontend/sign-up': typeof FrontendSignUpRoute
@@ -172,6 +181,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/account'
+    | '/archive'
     | '/cart'
     | '/sign-in'
     | '/sign-up'
@@ -189,6 +199,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/account'
+    | '/archive'
     | '/cart'
     | '/sign-in'
     | '/sign-up'
@@ -207,6 +218,7 @@ export interface FileRouteTypes {
     | '/_frontend'
     | '/_payload'
     | '/_frontend/account'
+    | '/_frontend/archive'
     | '/_frontend/cart'
     | '/_frontend/sign-in'
     | '/_frontend/sign-up'
@@ -258,6 +270,13 @@ declare module '@tanstack/react-router' {
       path: '/account'
       fullPath: '/account'
       preLoaderRoute: typeof FrontendAccountRouteImport
+      parentRoute: typeof FrontendRoute
+    }
+    '/_frontend/archive': {
+      id: '/_frontend/archive'
+      path: '/archive'
+      fullPath: '/archive'
+      preLoaderRoute: typeof FrontendArchiveRouteImport
       parentRoute: typeof FrontendRoute
     }
     '/_frontend/cart': {
@@ -356,6 +375,7 @@ declare module '@tanstack/react-router' {
 
 interface FrontendRouteChildren {
   FrontendAccountRoute: typeof FrontendAccountRoute
+  FrontendArchiveRoute: typeof FrontendArchiveRoute
   FrontendCartRoute: typeof FrontendCartRoute
   FrontendSignInRoute: typeof FrontendSignInRoute
   FrontendSignUpRoute: typeof FrontendSignUpRoute
@@ -369,6 +389,7 @@ interface FrontendRouteChildren {
 
 const FrontendRouteChildren: FrontendRouteChildren = {
   FrontendAccountRoute: FrontendAccountRoute,
+  FrontendArchiveRoute: FrontendArchiveRoute,
   FrontendCartRoute: FrontendCartRoute,
   FrontendSignInRoute: FrontendSignInRoute,
   FrontendSignUpRoute: FrontendSignUpRoute,

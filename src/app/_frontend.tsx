@@ -2,22 +2,45 @@
 
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 
-import { ShopHeader } from "@/components/shop/header";
+import { CartFlights } from "@/components/shop/cart-flights";
+import { CartPanel } from "@/components/shop/cart-panel";
+import { FilterPalette } from "@/components/shop/filter-palette";
+import { Hud } from "@/components/shop/hud";
+import { MobileMenu } from "@/components/shop/mobile-menu";
+import { OffTheLine } from "@/components/shop/off-the-line";
+import { SiteFooter } from "@/components/shop/site-footer";
+import { storefront } from "@/mocks/storefront";
 
 import styles from "../styles.css?url";
 
 function FrontendLayout() {
   return (
-    <>
-      <ShopHeader />
-      <Outlet />
-    </>
+    <div className="bg-surface text-ink flex min-h-dvh flex-col">
+      <a
+        className="eyebrow bg-ink text-surface-elevated sr-only z-50 px-4 py-3 focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+        href="#main"
+      >
+        Skip to content
+      </a>
+      <Hud />
+      <div className="flex-1">
+        <Outlet />
+      </div>
+      <SiteFooter />
+      <CartPanel />
+      <FilterPalette />
+      <MobileMenu />
+      <CartFlights />
+    </div>
   );
 }
 
 export const Route = createFileRoute("/_frontend")({
+  loader: async () => await storefront.shell(),
   component: FrontendLayout,
+  notFoundComponent: OffTheLine,
   head: () => ({
     links: [{ rel: "stylesheet", href: styles }],
+    meta: [{ name: "theme-color", content: "#f8f7f3" }],
   }),
 });
