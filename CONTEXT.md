@@ -119,3 +119,13 @@ An Order is always in exactly one of these states:
 **Shipment**: One parcel carrying some of an Order's Pieces to the Customer, with the carrier and tracking number Staff enter once it is sent. An Order has one or more Shipments, and each of its Pieces travels in exactly one of them, so it never has more Shipments than Pieces. _Avoid_: Delivery, package, parcel
 
 Import duties and taxes outside the EU are paid by the Customer on arrival; the shop never collects them.
+
+### Journal
+
+**Journal**: The shop's own writing: every published Article, newest first. _Avoid_: Blog, news, magazine
+
+**Article**: Something Staff write for the Journal, to present Pieces or to teach Customers about sourcing, sizing or care. Customers see it once it is published and its publish date has come. _Avoid_: Post, story, page
+
+**Article Category**: What an Article is about (for example Care, Sizing), from a Staff-managed hierarchy. Unrelated to the Category of a Piece. _Avoid_: Topic, tag
+
+**Mention**: A Piece an Article refers to, in a sentence or as a card. It always shows the Piece as it is now, so a Piece that has since been Sold reads as Sold; a Draft is left out. _Avoid_: Embed, product link

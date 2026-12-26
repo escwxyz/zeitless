@@ -150,7 +150,7 @@ function DropPage() {
           </ul>
         )}
 
-        <Pagination {...pagination} />
+        <Pagination {...pagination} total={pagination.totalPieces} />
       </section>
     </main>
   );
