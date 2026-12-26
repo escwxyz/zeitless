@@ -16,6 +16,7 @@ import react from "ultracite/oxlint/react";
 import shadcn from "ultracite/oxlint/shadcn";
 import tanstack from "ultracite/oxlint/tanstack";
 import vitest from "ultracite/oxlint/vitest";
+import { wgslVitePlugin } from "vgpu/client";
 import { defineConfig, lazyPlugins } from "vite-plus";
 import type { UserConfig } from "vite-plus";
 
@@ -184,6 +185,7 @@ const appConfig = defineConfig(
         },
       },
       plugins: lazyPlugins(() => [
+        wgslVitePlugin({ minify: true }),
         devtools(),
         cloudflare({
           remoteBindings: false,

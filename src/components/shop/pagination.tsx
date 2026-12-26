@@ -1,3 +1,4 @@
+import { ArrowLeftIcon, ArrowRightIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 
 interface PaginationProps {
@@ -6,18 +7,29 @@ interface PaginationProps {
   totalPieces: number;
 }
 
-function PageLink({ page, label }: { page: number; label: string }) {
+const pad = (value: number) => String(value).padStart(2, "0");
+
+function PageLink({
+  page,
+  label,
+  children,
+}: {
+  page: number;
+  label: string;
+  children: React.ReactNode;
+}) {
   return (
     <Link
       activeOptions={{ exact: true }}
-      className="inline-flex min-h-11 items-center underline underline-offset-4"
+      aria-label={label}
+      className="btn-secondary btn-sm"
       search={(previous) => ({
         ...previous,
         page: page === 1 ? undefined : page,
       })}
       to="."
     >
-      {label}
+      {children}
     </Link>
   );
 }
@@ -25,9 +37,15 @@ function PageLink({ page, label }: { page: number; label: string }) {
 export function Pagination({ page, totalPages, totalPieces }: PaginationProps) {
   if (page > 1 && page > totalPages) {
     return (
-      <p className="text-sm">
+      <p className="text-ink-secondary text-sm">
         This page is no longer available.{" "}
-        <PageLink label="Return to the first page" page={1} />
+        <Link
+          className="link-editorial text-ink font-medium"
+          search={(previous) => ({ ...previous, page: undefined })}
+          to="."
+        >
+          Back to page one
+        </Link>
       </p>
     );
   }
@@ -38,20 +56,31 @@ export function Pagination({ page, totalPages, totalPieces }: PaginationProps) {
 
   return (
     <nav
-      aria-label="Piece pages"
-      className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-t pt-3 text-sm"
+      aria-label="Catalogue pages"
+      className="border-hairline flex items-center justify-between gap-4 border-t pt-8"
     >
-      <div>
-        {page > 1 ? <PageLink label="Previous" page={page - 1} /> : null}
+      <div className="min-w-28">
+        {page > 1 ? (
+          <PageLink label="Previous page" page={page - 1}>
+            <ArrowLeftIcon aria-hidden="true" className="size-3.5" /> Prev
+          </PageLink>
+        ) : null}
       </div>
-      <span aria-live="polite" className="text-center">
-        Page {page} of {totalPages}
-        <span className="text-muted-foreground block text-xs">
-          {totalPieces} Pieces
-        </span>
-      </span>
-      <div className="text-right">
-        {page < totalPages ? <PageLink label="Next" page={page + 1} /> : null}
+      <div aria-live="polite" className="text-center">
+        <p className="meta-mono text-ink">
+          <span>{pad(page)}</span>
+          <span className="text-ink-muted"> / {pad(totalPages)}</span>
+        </p>
+        <p className="meta-mono text-ink-muted mt-0.5 text-xs">
+          {totalPieces} {totalPieces === 1 ? "Piece" : "Pieces"}
+        </p>
+      </div>
+      <div className="flex min-w-28 justify-end">
+        {page < totalPages ? (
+          <PageLink label="Next page" page={page + 1}>
+            Next <ArrowRightIcon aria-hidden="true" className="size-3.5" />
+          </PageLink>
+        ) : null}
       </div>
     </nav>
   );

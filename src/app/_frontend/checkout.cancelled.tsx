@@ -7,18 +7,29 @@ function CheckoutCancelledPage() {
   const released = Route.useLoaderData();
 
   return (
-    <main className="mx-auto flex max-w-xl flex-col gap-4 px-4 py-16">
-      <h1 className="text-2xl font-semibold">
-        {released ? "Checkout cancelled" : "Check your Order status"}
+    <main
+      className="mx-auto flex w-full max-w-2xl flex-col items-start gap-6 px-5 py-20 md:py-28"
+      id="main"
+    >
+      <span className="eyebrow border-hairline-strong bg-surface-subtle text-ink-secondary inline-flex items-center border px-3.5 py-1.5">
+        {released ? "Hold Released" : "Status Unconfirmed"}
+      </span>
+      <h1 className="font-editorial text-display text-ink">
+        {released ? "Checkout cancelled." : "Check your Order status."}
       </h1>
-      <p>
+      <p className="text-ink-secondary max-w-[56ch] text-base leading-relaxed text-pretty">
         {released
-          ? "We released the Pieces we were holding for you. You can still buy them if they’re available."
-          : "We couldn’t confirm that this Checkout was cancelled. If you already paid, check your email for an Order confirmation before trying again."}
+          ? "We released the Hold on your Pieces so they returned to Available. You can still purchase them from your Cart if they have not been claimed."
+          : "We could not confirm whether this Checkout was cancelled. If you already completed payment, check your email for an Order confirmation before trying again."}
       </p>
-      <Link className="underline" to="/cart">
-        Back to your Cart
-      </Link>
+      <div className="flex flex-wrap gap-3 pt-2">
+        <Link className="btn-primary" to="/cart">
+          Return to Cart
+        </Link>
+        <Link className="btn-secondary" to="/">
+          Browse Catalogue
+        </Link>
+      </div>
     </main>
   );
 }
@@ -37,5 +48,5 @@ export const Route = createFileRoute("/_frontend/checkout/cancelled")({
     return false;
   },
   component: CheckoutCancelledPage,
-  head: () => ({ meta: [{ title: "Checkout status" }] }),
+  head: () => ({ meta: [{ title: "Checkout Status · Zeitless" }] }),
 });

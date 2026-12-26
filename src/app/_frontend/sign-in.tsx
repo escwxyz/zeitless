@@ -38,40 +38,65 @@ function SignInPage() {
   });
 
   return (
-    <main className="mx-auto flex max-w-sm flex-col gap-6 px-4 py-16">
-      <h1 className="text-2xl font-semibold">Sign in</h1>
-      <form className="flex flex-col gap-4" onSubmit={onSubmit}>
-        <label className="flex flex-col gap-1">
-          Email
+    <main
+      className="mx-auto flex w-full max-w-md flex-col gap-8 px-5 py-16 md:py-24"
+      id="main"
+    >
+      <header className="flex flex-col gap-2.5">
+        <p className="eyebrow text-ink-muted">Customer Account</p>
+        <h1 className="font-editorial text-headline text-ink">Sign in</h1>
+        <p className="text-ink-secondary text-sm">
+          Access every Order placed with your email address.
+        </p>
+      </header>
+
+      <form
+        className="border-hairline bg-surface-elevated flex flex-col gap-5 border p-6 sm:p-8"
+        onSubmit={onSubmit}
+      >
+        <div className="flex flex-col gap-1.5">
+          <label className="eyebrow text-ink-muted" htmlFor="signin-email">
+            Email Address
+          </label>
           <input
             autoComplete="email"
-            className="rounded border px-3 py-2"
+            className="editorial-input"
+            id="signin-email"
             name="email"
+            placeholder="you@example.com"
             required
             type="email"
           />
-        </label>
-        <label className="flex flex-col gap-1">
-          Password
+          <span className="field-error-text">Enter a valid email address.</span>
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <label className="eyebrow text-ink-muted" htmlFor="signin-password">
+            Password
+          </label>
           <input
             autoComplete="current-password"
-            className="rounded border px-3 py-2"
+            className="editorial-input"
+            id="signin-password"
             name="password"
             required
             type="password"
           />
-        </label>
+          <span className="field-error-text">Enter your password.</span>
+        </div>
+
         {error === null ? null : (
-          <p className="text-destructive" role="alert">
+          <p className="text-accent text-xs font-medium" role="alert">
             {error}
           </p>
         )}
+
         <button
-          className="bg-primary text-primary-foreground rounded px-3 py-2 disabled:opacity-50"
+          className="btn-primary mt-1 w-full"
           disabled={pending}
           type="submit"
         >
-          {pending ? "Signing in…" : "Sign in"}
+          {pending ? "Signing in…" : "Sign In"}
         </button>
       </form>
       <GoogleSignIn error={googleError} page="/sign-in" redirect={redirect} />

@@ -35,6 +35,7 @@ describe("Customer catalogue", () => {
       .run();
     await env.DATABASE.prepare(`INSERT INTO pieces (id,slug,title,state,drop_id,size_label,condition,price,cost)
       VALUES ('draft','draft','Hidden','draft',?,'M','good',2000,500),
+      ('scheduled','scheduled','Upcoming','scheduled',NULL,'L','good',2000,500),
       ('sold','sold','Sold','sold',NULL,'L','good',2000,500),
       ('retired','retired','Retired','retired',NULL,'L','good',2000,500),
       ('held','held','Reserved','held',NULL,'L','good',2000,500)`)
@@ -91,7 +92,7 @@ describe("Customer catalogue", () => {
 
     expect(regular.pagination.totalPieces).toBe(1);
     expect(regular.pieces).toMatchObject([{ id: "held", reserved: true }]);
-    expect(archive.pagination.totalPieces).toBe(3);
+    expect(archive.pagination.totalPieces).toBe(4);
     expect(archive.pieces).toStrictEqual(
       expect.arrayContaining([
         expect.objectContaining({

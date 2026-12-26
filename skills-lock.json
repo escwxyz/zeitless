@@ -182,6 +182,13 @@
       "source": "cloudflare/skills",
       "sourceType": "github"
     },
+    "modern-web-guidance": {
+      "commit": "f86bda736bdb4cf7391e097b74adb0c2c8b700d0",
+      "computedHash": "cea4e1fd92b904de76fde0c8509b57ee371872d132aedcf67ba343579371d5f9",
+      "skillPath": "skills/modern-web-guidance/SKILL.md",
+      "source": "GoogleChrome/modern-web-guidance",
+      "sourceType": "github"
+    },
     "nextjs-on-cloudflare": {
       "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
       "computedHash": "5da56bb44703eb542ee923ddf428a4c12c3d97cbeb50bd34b9d8aa3b68d33836",
@@ -308,6 +315,13 @@
       "source": "cloudflare/skills",
       "sourceType": "github"
     },
+    "ui-sdk": {
+      "commit": "5f74f36a0590f3c08ab02c7d351f9e4656128b12",
+      "computedHash": "68067a014d29174e27b80de46e3525dae8c5c9930a33d70b1a6aa9b6ddd50abd",
+      "skillPath": "packages/core/skills/ui-sdk/SKILL.md",
+      "source": "vercel-labs/ui",
+      "sourceType": "github"
+    },
     "ultracite": {
       "commit": "5403bb9514e0acd001c8c760f7c96bc3a2d87ad4",
       "computedHash": "0acd253f07f6de1f05704d4e17d1445532364420e7221d3352b80092c1f271cf",
@@ -320,6 +334,27 @@
       "computedHash": "5b2570ca07db182833ba721f0f2c4482370a91a2d4b494050c3388fb8efe6a05",
       "skillPath": "skills/react-best-practices/SKILL.md",
       "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    },
+    "vgpu": {
+      "commit": "c68f39bbd0ff9e0dbb24a4528b70328732c0b3b4",
+      "computedHash": "d9afe5984947096c55200a214345e826b8070559bf8a177514fdd02901562daf",
+      "skillPath": "skills/vgpu/SKILL.md",
+      "source": "vercel-labs/vgpu",
+      "sourceType": "github"
+    },
+    "vgpu-agent-flow": {
+      "commit": "c68f39bbd0ff9e0dbb24a4528b70328732c0b3b4",
+      "computedHash": "9599399ff0c3bfdc699dcef2c43c5c56bbe24f8ad90aac077159ecae7e506d3b",
+      "skillPath": ".claude/skills/vgpu-agent-flow/SKILL.md",
+      "source": "vercel-labs/vgpu",
+      "sourceType": "github"
+    },
+    "visual-explainer": {
+      "commit": "c68f39bbd0ff9e0dbb24a4528b70328732c0b3b4",
+      "computedHash": "2b3eda9707a419798936975ba7896034b1169c5fa984fd529e8524fbddec9a4b",
+      "skillPath": ".claude/skills/visual-explainer/SKILL.md",
+      "source": "vercel-labs/vgpu",
       "sourceType": "github"
     },
     "wait-what": {
