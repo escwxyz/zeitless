@@ -2,6 +2,7 @@
 
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 
+import { LayoutError } from "@/components/default-boundaries";
 import { CartFlights } from "@/components/shop/cart-flights";
 import { CartPanel } from "@/components/shop/cart-panel";
 import { FilterPalette } from "@/components/shop/filter-palette";
@@ -9,7 +10,7 @@ import { Hud } from "@/components/shop/hud";
 import { MobileMenu } from "@/components/shop/mobile-menu";
 import { OffTheLine } from "@/components/shop/off-the-line";
 import { SiteFooter } from "@/components/shop/site-footer";
-import { storefront } from "@/mocks/storefront";
+import { getShell } from "@/modules/ecommerce/catalogue/catalogue.function";
 
 import styles from "../styles.css?url";
 
@@ -36,8 +37,9 @@ function FrontendLayout() {
 }
 
 export const Route = createFileRoute("/_frontend")({
-  loader: async () => await storefront.shell(),
+  loader: async () => await getShell(),
   component: FrontendLayout,
+  errorComponent: LayoutError,
   notFoundComponent: OffTheLine,
   head: () => ({
     links: [{ rel: "stylesheet", href: styles }],

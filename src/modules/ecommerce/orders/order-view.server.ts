@@ -3,7 +3,7 @@ import type { BasePayload } from "payload";
 import { relationId } from "@/lib/relations";
 import type { Money } from "@/modules/ecommerce/pricing/money";
 import { trackingUrl } from "@/modules/system/notifications/email-message";
-import type { Order } from "@/payload-types";
+import type { Order, OrdersSelect } from "@/payload-types";
 
 import { ORDER_STATE_LABELS } from "./order-state";
 import {
@@ -11,6 +11,21 @@ import {
   sentShipments,
   UNKNOWN_PIECE_TITLE,
 } from "./shipments.server";
+
+/** What a Customer's view of an Order is made from: no Stripe IDs, no Staff notes. */
+export const ORDER_FIELDS = {
+  orderNumber: true,
+  state: true,
+  paidAt: true,
+  cancellationWindowClosesAt: true,
+  currency: true,
+  lines: true,
+  shippingAmount: true,
+  total: true,
+  shippingAddress: true,
+} as const satisfies OrdersSelect;
+
+export type CustomerOrder = Pick<Order, "id" | keyof typeof ORDER_FIELDS>;
 
 /** An Order as its Customer sees it: no Stripe IDs, no Costs. */
 export interface OrderView {
@@ -38,9 +53,14 @@ export interface OrderView {
   piecesToSend: number;
 }
 
+/**
+ * The caller has already established that this Customer may see the Order, by its private link or
+ * by their Account. The reads below override access because a Guest has no user to check, and
+ * because a bought Piece is named even after Staff took it back to Draft.
+ */
 export async function orderView(
   payload: BasePayload,
-  order: Order,
+  order: CustomerOrder,
   now = new Date()
 ): Promise<OrderView> {
   const pieceIds = order.lines.map(({ piece }) => relationId(piece)!);
@@ -50,7 +70,7 @@ export async function orderView(
     where: { id: { in: pieceIds } },
     depth: 0,
     pagination: false,
-    select: { title: true, slug: true },
+    select: { title: true, slug: true, state: true },
     overrideAccess: true,
   });
 
@@ -78,7 +98,9 @@ export async function orderView(
 
       return {
         title: found?.title ?? UNKNOWN_PIECE_TITLE,
-        slug: found?.slug ?? null,
+        // A Draft has no page for the Customer to open
+        slug:
+          found === undefined || found.state === "draft" ? null : found.slug,
         price: money(amount),
       };
     }),

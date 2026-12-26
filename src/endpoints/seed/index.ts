@@ -1,16 +1,6 @@
 import type { File, Payload, PayloadRequest } from "payload";
 
 import {
-  MOCK_BRANDS,
-  MOCK_CATEGORIES,
-  MOCK_DROPS,
-  MOCK_PIECES,
-  MOCK_STYLES,
-} from "@/mocks/fixtures";
-import type { MockPiece } from "@/mocks/fixtures";
-import { slugify } from "@/mocks/mock-storefront";
-import { mockPiecePhotos } from "@/mocks/piece-photos";
-import {
   COMMERCE_CONTEXT,
   PRICE_CHANGED_AT_CONTEXT,
 } from "@/modules/ecommerce/commerce/commerce.access";
@@ -18,8 +8,25 @@ import { EU_COUNTRIES } from "@/modules/ecommerce/shipping/countries";
 import type { CountryCode } from "@/modules/ecommerce/shipping/countries";
 import type { Piece } from "@/payload-types";
 
+import {
+  MOCK_BRANDS,
+  MOCK_CATEGORIES,
+  MOCK_DROPS,
+  MOCK_PIECES,
+  MOCK_STYLES,
+} from "./fixtures";
+import type { MockPiece } from "./fixtures";
+import { mockPiecePhotos } from "./piece-photos";
+
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
+
+const slugify = (value: string) =>
+  value
+    .toLowerCase()
+    .replaceAll("&", "and")
+    .replaceAll(/[^a-z0-9]+/gu, "-")
+    .replaceAll(/^-|-$/gu, "");
 
 const BRAND_DESCRIPTIONS = {
   "Arcadia Mountain Works": {

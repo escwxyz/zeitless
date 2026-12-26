@@ -8,7 +8,8 @@ import {
   StickyMobileBar,
 } from "@/components/shop/field-tag/piece-spec";
 import { RelatedPieces } from "@/components/shop/field-tag/related-pieces";
-import { storefront } from "@/mocks/storefront";
+import { OffTheLine } from "@/components/shop/off-the-line";
+import { getPiece } from "@/modules/ecommerce/catalogue/catalogue.function";
 
 const route = getRouteApi("/_frontend/pieces/$slug");
 const layout = getRouteApi("/_frontend");
@@ -57,12 +58,12 @@ function PieceDetailPage() {
 }
 
 export const Route = createFileRoute("/_frontend/pieces/$slug")({
-  loader: async ({ params }) => {
-    const found = await storefront.piece(params.slug);
-
-    return { ...found, more: await storefront.moreFromTheLine(found.piece) };
-  },
+  loader: async ({ params }) => await getPiece({ data: { slug: params.slug } }),
+  // Checkout checks every Piece again, so a Piece shown Available a little too long is harmless
+  staleTime: 30_000,
   component: PieceDetailPage,
+  // Set here so a missing one keeps the header and footer
+  notFoundComponent: OffTheLine,
   head: ({ loaderData }) => ({
     meta: [{ title: `${loaderData?.piece.title ?? "Piece"} · Zeitless` }],
   }),

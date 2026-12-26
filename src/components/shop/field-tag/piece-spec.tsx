@@ -15,7 +15,7 @@ import { cartOpenAtom } from "@/atoms/ui";
 import { LocalTime } from "@/components/shop/local-time";
 import { useAddToCart } from "@/hooks/use-add-to-cart";
 import { cn } from "@/lib/utils";
-import type { Catalogue } from "@/mocks/storefront";
+import type { Facets } from "@/modules/ecommerce/catalogue/catalogue.function";
 import { PiecePrice } from "@/modules/ecommerce/catalogue/piece-price.component";
 import type { PieceView } from "@/modules/ecommerce/catalogue/piece-view";
 import type { Currency } from "@/modules/ecommerce/pricing/currencies";
@@ -150,7 +150,7 @@ export function PieceSpec({
   piece: PieceView;
   currency: Currency;
   currencies: readonly Currency[];
-  facets: Catalogue["facets"];
+  facets: Facets;
   styleValue?: string;
   actionRef: RefObject<HTMLDivElement | null>;
 }) {

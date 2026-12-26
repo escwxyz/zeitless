@@ -4,10 +4,19 @@ import { asVisitor } from "@/lib/visitor.access";
 import { asCommerce } from "@/modules/ecommerce/commerce/commerce.access";
 import type { Currency } from "@/modules/ecommerce/pricing/currencies";
 import { previousPrice } from "@/modules/ecommerce/pricing/prices";
-import type { Piece } from "@/payload-types";
 
-import { pieceView, PRICED_STATES, relatedIds } from "./piece-view";
-import type { DropSummary, PieceLookups, PieceView } from "./piece-view";
+import {
+  DROP_SUMMARY_FIELDS,
+  pieceView,
+  PRICED_STATES,
+  relatedIds,
+} from "./piece-view";
+import type {
+  DropSummary,
+  PieceLookups,
+  PieceView,
+  PublicPiece,
+} from "./piece-view";
 
 async function namesById(
   payload: BasePayload,
@@ -21,6 +30,7 @@ async function namesById(
   const { docs } = await payload.find({
     collection,
     where: { id: { in: ids } },
+    select: { name: true },
     depth: 0,
     pagination: false,
     ...asVisitor,
@@ -32,7 +42,7 @@ async function namesById(
 /** Read Staff-only history only for priced Pieces already visible to the visitor. */
 async function previousPricesById(
   payload: BasePayload,
-  pieces: readonly Piece[]
+  pieces: readonly PublicPiece[]
 ) {
   const ids = pieces.flatMap(({ id, state }) =>
     PRICED_STATES.has(state) ? [id] : []
@@ -58,7 +68,7 @@ async function previousPricesById(
 
 async function lookups(
   payload: BasePayload,
-  pieces: readonly Piece[]
+  pieces: readonly PublicPiece[]
 ): Promise<PieceLookups> {
   const ids = relatedIds(pieces);
 
@@ -82,6 +92,7 @@ async function lookups(
         : payload.find({
             collection: "drops",
             where: { id: { in: ids.drops } },
+            select: DROP_SUMMARY_FIELDS,
             depth: 0,
             pagination: false,
             ...asVisitor,
@@ -111,7 +122,7 @@ async function lookups(
 
 export async function pieceViews(
   payload: BasePayload,
-  docs: Piece[],
+  docs: readonly PublicPiece[],
   { currency, rate }: { currency: Currency; rate: number }
 ): Promise<PieceView[]> {
   const found = await lookups(payload, docs);

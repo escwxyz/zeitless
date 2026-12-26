@@ -4,31 +4,45 @@ import {
   Link,
   useRouter,
 } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { z } from "zod";
 
-import { readStoredCart } from "@/atoms/cart";
+import { missingFrom, readStoredCart } from "@/atoms/cart";
 import {
   CartLineItems,
   UnavailableBanner,
 } from "@/components/shop/cart/cart-line-items";
 import { CheckoutSummary } from "@/components/shop/cart/checkout-summary";
-import { useCart } from "@/hooks/use-cart";
-import { storefront } from "@/mocks/storefront";
-import { getCountries } from "@/modules/ecommerce/shipping/shipping.function";
+import { useCart, useRemoveFromCart } from "@/hooks/use-cart";
+import { getCartPieces } from "@/modules/ecommerce/catalogue/catalogue.function";
+import {
+  getCountries,
+  getShippingQuote,
+} from "@/modules/ecommerce/shipping/shipping.function";
+import { countryCode } from "@/modules/ecommerce/shipping/shipping.schema";
 
 const route = getRouteApi("/_frontend/cart");
 
 function CartPage() {
-  const { countries, pieces, currency, currencies, quote } =
+  const { countries, pieces, missing, currency, currencies, quote } =
     route.useLoaderData();
 
   const { country = "" } = route.useSearch();
   const navigate = route.useNavigate();
   const router = useRouter();
   const cart = useCart();
+  const removeFromCart = useRemoveFromCart();
 
-  const buyable = pieces.filter((piece) => piece.buyable);
-  const gone = pieces.filter((piece) => !piece.buyable);
+  useEffect(() => {
+    if (missing.length > 0) {
+      removeFromCart(...missing);
+    }
+  }, [missing, removeFromCart]);
+
+  // A removed Piece goes at once, before the loader has read the Cart again
+  const inCart = pieces.filter((piece) => cart.has(piece.id));
+  const buyable = inCart.filter((piece) => piece.buyable);
+  const gone = inCart.filter((piece) => !piece.buyable);
 
   function remove(...ids: string[]) {
     cart.remove(...ids);
@@ -98,19 +112,29 @@ function CartPage() {
 
 export const Route = createFileRoute("/_frontend/cart")({
   ssr: false,
-  validateSearch: z.object({ country: z.string().optional() }),
+  validateSearch: z.object({
+    // An unknown country in the URL is no choice yet
+    country: countryCode.optional().catch(undefined),
+  }),
   loaderDeps: ({ search }) => search,
   loader: async ({ deps: { country } }) => {
+    const ids = readStoredCart();
+
     const [countries, cart, quote] = await Promise.all([
       getCountries(),
-      storefront.cart(readStoredCart()),
-      country === undefined || country === ""
-        ? null
-        : storefront.shippingQuote(country),
+      getCartPieces({ data: { ids } }),
+      country === undefined ? null : getShippingQuote({ data: { country } }),
     ]);
 
-    return { countries, ...cart, quote };
+    return {
+      countries,
+      ...cart,
+      missing: missingFrom(ids, cart.pieces),
+      quote,
+    };
   },
+  // Always read when opened: another Customer may have taken a Piece since
+  preload: false,
   component: CartPage,
   head: () => ({ meta: [{ title: "Checkout · Zeitless" }] }),
 });

@@ -5,7 +5,7 @@ import { useState } from "react";
 import { LocalTime } from "@/components/shop/local-time";
 import { useServerNow } from "@/hooks/use-now";
 import { cn } from "@/lib/utils";
-import type { OrderResult } from "@/mocks/storefront";
+import type { OrderView } from "@/modules/ecommerce/orders/order-view.server";
 import { formatMoney } from "@/modules/ecommerce/pricing/money";
 
 import { CancellationWindow } from "./cancellation-window";
@@ -68,7 +68,7 @@ function TrackingNumber({
   );
 }
 
-function Shipments({ order }: { order: OrderResult }) {
+function Shipments({ order }: { order: OrderView }) {
   if (order.shipments.length === 0) {
     return null;
   }
@@ -139,7 +139,7 @@ function Shipments({ order }: { order: OrderResult }) {
   );
 }
 
-function Withdrawal({ order, readAt }: { order: OrderResult; readAt: string }) {
+function Withdrawal({ order, readAt }: { order: OrderView; readAt: string }) {
   const now = useServerNow(readAt, 60_000);
 
   const delivered = Math.max(
@@ -175,7 +175,7 @@ function Withdrawal({ order, readAt }: { order: OrderResult; readAt: string }) {
   );
 }
 
-function Receipt({ order }: { order: OrderResult }) {
+function Receipt({ order }: { order: OrderView }) {
   return (
     <section className="border-hairline bg-surface-elevated flex flex-col gap-5 border p-6">
       <header className="border-hairline flex items-baseline justify-between gap-4 border-b pb-3.5">
@@ -230,7 +230,7 @@ export function OrderDispatch({
   readAt,
   onCancel,
 }: {
-  order: OrderResult;
+  order: OrderView;
   readAt: string;
   onCancel?: () => Promise<string | null>;
 }) {

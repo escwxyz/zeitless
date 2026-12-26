@@ -1,7 +1,6 @@
 /**
- * Mock catalogue for building the storefront before it is wired to Payload. Every brand here is
- * fictional. Amounts are in cents of the Base Currency, as Staff set them. Remove this folder
- * once the storefront reads live data (see DESIGN.md §15).
+ * The catalogue `bun run seed` puts in the local database. Every brand here is fictional.
+ * Amounts are in cents of the Base Currency, as Staff set them.
  */
 
 import type { PieceState } from "@/modules/ecommerce/catalogue/piece-state";

@@ -3,8 +3,21 @@ import { useCallback } from "react";
 
 import { cartAtom } from "@/atoms/cart";
 
+/** Takes Pieces out of the Cart, for use in an effect. The function never changes. */
+export function useRemoveFromCart(): (...ids: string[]) => void {
+  const setPieces = useSetAtom(cartAtom);
+
+  return useCallback(
+    (...ids) => {
+      setPieces((current) => current.filter((piece) => !ids.includes(piece)));
+    },
+    [setPieces]
+  );
+}
+
 export function useCart() {
   const [pieces, setPieces] = useAtom(cartAtom);
+  const remove = useRemoveFromCart();
 
   return {
     pieces,
@@ -14,9 +27,7 @@ export function useCart() {
         current.includes(id) ? current : [...current, id]
       );
     },
-    remove: (...ids: string[]) => {
-      setPieces((current) => current.filter((piece) => !ids.includes(piece)));
-    },
+    remove,
     clear: () => {
       setPieces([]);
     },

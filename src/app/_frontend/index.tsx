@@ -10,7 +10,7 @@ import {
 } from "@/components/shop/catalogue/editorial-hero";
 import { FILTER_NAMES } from "@/components/shop/filter-palette";
 import { Pagination } from "@/components/shop/pagination";
-import { storefront } from "@/mocks/storefront";
+import { getCatalogue } from "@/modules/ecommerce/catalogue/catalogue.function";
 import { catalogueFilters } from "@/modules/ecommerce/catalogue/catalogue.schema";
 
 const route = getRouteApi("/_frontend/");
@@ -131,7 +131,9 @@ export const Route = createFileRoute("/_frontend/")({
     }
   },
   loaderDeps: ({ search: { view: _view, at: _at, ...filters } }) => filters,
-  loader: async ({ deps }) => await storefront.catalogue(deps),
+  loader: async ({ deps }) => await getCatalogue({ data: deps }),
+  // Checkout checks every Piece again, so a Piece shown Available a little too long is harmless
+  staleTime: 30_000,
   component: CataloguePage,
   head: () => ({
     meta: [

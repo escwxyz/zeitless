@@ -32,7 +32,7 @@ function CheckoutCompletePage() {
         <Link className="btn-primary" to="/">
           Back to Catalogue
         </Link>
-        <Link className="btn-secondary" to="/account">
+        <Link className="btn-secondary" preload={false} to="/account">
           View Account
         </Link>
       </div>

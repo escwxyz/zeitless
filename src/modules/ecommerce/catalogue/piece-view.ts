@@ -2,7 +2,7 @@ import { relationId } from "@/lib/relations";
 import type { Currency } from "@/modules/ecommerce/pricing/currencies";
 import type { Money } from "@/modules/ecommerce/pricing/money";
 import { convertedPrice } from "@/modules/ecommerce/pricing/prices";
-import type { Piece } from "@/payload-types";
+import type { DropsSelect, Piece, PiecesSelect } from "@/payload-types";
 
 import { PIECE_STATE_LABELS } from "./piece-state";
 import type { PieceState } from "./piece-state";
@@ -13,6 +13,40 @@ export interface DropSummary {
   releaseAt: string;
   releasedAt: string | null;
 }
+
+/** What the storefront reads of a Drop to announce it. */
+export const DROP_SUMMARY_FIELDS = {
+  name: true,
+  slug: true,
+  releaseAt: true,
+  releasedAt: true,
+} as const satisfies DropsSelect;
+
+/**
+ * What the storefront reads of a Piece. Cost, Price history, the Checkout holding it and the
+ * Staff who edited it are never read, on top of the access rules that hide them.
+ */
+export const PIECE_FIELDS = {
+  state: true,
+  slug: true,
+  title: true,
+  photos: true,
+  description: true,
+  brands: true,
+  category: true,
+  drop: true,
+  styles: true,
+  season: true,
+  era: true,
+  sizeLabel: true,
+  condition: true,
+  fit: true,
+  conditionNote: true,
+  measurements: true,
+  price: true,
+} as const satisfies PiecesSelect;
+
+export type PublicPiece = Pick<Piece, "id" | keyof typeof PIECE_FIELDS>;
 
 /** Values looked up once for a page of Pieces. */
 export interface PieceLookups {
@@ -88,7 +122,7 @@ const uniqueIds = (values: (string | { id: string } | null | undefined)[]) => [
 ];
 
 /** The IDs each of a Piece's relationships points to. */
-export function relatedIds(pieces: readonly Piece[]) {
+export function relatedIds(pieces: readonly PublicPiece[]) {
   return {
     brands: uniqueIds(pieces.flatMap(({ brands }) => brands ?? [])),
     categories: uniqueIds(pieces.map(({ category }) => category)),
@@ -105,7 +139,7 @@ const names = (
 
 /** How a Customer paying in `currency`, at `rate`, sees a Piece. */
 export function pieceView(
-  piece: Piece,
+  piece: PublicPiece,
   lookups: PieceLookups,
   currency: Currency,
   rate: number
