@@ -11,12 +11,13 @@ import {
 import { useAtom } from "jotai";
 import { useEffect, useState } from "react";
 
+import { missingFrom } from "@/atoms/cart";
 import { cartOpenAtom } from "@/atoms/ui";
 import { useCart } from "@/hooks/use-cart";
 import { imageUrl } from "@/lib/image-url";
 import { cn } from "@/lib/utils";
-import { storefront } from "@/mocks/storefront";
-import type { CartResult } from "@/mocks/storefront";
+import { getCartPieces } from "@/modules/ecommerce/catalogue/catalogue.function";
+import type { CartPieces } from "@/modules/ecommerce/catalogue/catalogue.function";
 import { PiecePrice } from "@/modules/ecommerce/catalogue/piece-price.component";
 import type { PieceView } from "@/modules/ecommerce/catalogue/piece-view";
 import { formatMoney } from "@/modules/ecommerce/pricing/money";
@@ -109,17 +110,27 @@ function CartContents({ onClose }: { onClose: () => void }) {
   const { currency } = layout.useLoaderData();
   const router = useRouter();
   const cart = useCart();
-  const [result, setResult] = useState<CartResult | null>(null);
+  const [result, setResult] = useState<CartPieces | null>(null);
+  const { remove } = cart;
   const ids = cart.pieces.join(",");
 
   useEffect(() => {
     let current = true;
 
     async function read() {
-      const found = await storefront.cart(ids === "" ? [] : ids.split(","));
+      const wanted = ids === "" ? [] : ids.split(",");
+      const found = await getCartPieces({ data: { ids: wanted } });
 
-      if (current) {
-        setResult(found);
+      if (!current) {
+        return;
+      }
+
+      setResult(found);
+
+      const missing = missingFrom(wanted, found.pieces);
+
+      if (missing.length > 0) {
+        remove(...missing);
       }
     }
 
@@ -128,9 +139,10 @@ function CartContents({ onClose }: { onClose: () => void }) {
     return () => {
       current = false;
     };
-  }, [ids]);
+  }, [ids, remove]);
 
-  const pieces = result?.pieces ?? [];
+  // A removed Piece goes at once, before the Cart has been read again
+  const pieces = (result?.pieces ?? []).filter((piece) => cart.has(piece.id));
   const buyable = pieces.filter((piece) => piece.buyable);
 
   const subtotal = buyable.reduce(

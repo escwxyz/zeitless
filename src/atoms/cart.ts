@@ -26,3 +26,13 @@ export function readStoredCart(): string[] {
     return [];
   }
 }
+
+/** The Cart's Pieces the shop no longer shows, such as ones Staff took back to Draft. */
+export function missingFrom(
+  ids: readonly string[],
+  found: readonly { id: string }[]
+): string[] {
+  const known = new Set(found.map(({ id }) => id));
+
+  return ids.filter((id) => !known.has(id));
+}

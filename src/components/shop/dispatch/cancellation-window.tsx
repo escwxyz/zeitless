@@ -5,7 +5,7 @@ import { useEffect } from "react";
 import { pad2, timeLeft } from "@/components/shop/countdown";
 import { useFormSubmit } from "@/hooks/use-form-submit";
 import { useServerNow } from "@/hooks/use-now";
-import type { OrderResult } from "@/mocks/storefront";
+import type { OrderView } from "@/modules/ecommerce/orders/order-view.server";
 
 const WINDOW_MS = 60 * 60 * 1000;
 
@@ -14,7 +14,7 @@ export function CancellationWindow({
   readAt,
   onCancel,
 }: {
-  order: OrderResult;
+  order: OrderView;
   readAt: string;
   onCancel?: () => Promise<string | null>;
 }) {

@@ -4,20 +4,16 @@ import {
 } from "@payloadcms/tanstack-start/shared";
 import { createRouter } from "@tanstack/react-router";
 
-import { routeTree } from "./routeTree.gen";
+import { DefaultError, DefaultNotFound } from "@/components/default-boundaries";
 
-function DefaultNotFound() {
-  return (
-    <div style={{ fontFamily: "system-ui, sans-serif", padding: "2rem" }}>
-      <h1>404 — Page not found</h1>
-      <p>The page you requested does not exist.</p>
-    </div>
-  );
-}
+import { routeTree } from "./routeTree.gen";
 
 export function getRouter() {
   return createRouter({
+    defaultErrorComponent: DefaultError,
     defaultNotFoundComponent: DefaultNotFound,
+    // Hovering or touching a link loads its page early. Routes opt out with `preload: false`.
+    defaultPreload: "intent",
     parseSearch: payloadParseSearch,
     routeTree,
     scrollRestoration: true,

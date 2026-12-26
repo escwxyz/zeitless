@@ -59,6 +59,8 @@ export const startCheckout = createServerFn({ method: "POST" })
     }
   });
 
+export type CheckoutResult = Awaited<ReturnType<typeof startCheckout>>;
+
 /** The Customer came back from Stripe's page without paying: their Pieces are released. */
 export const abandonCheckout = createServerFn({ method: "POST" })
   .validator(z.object({ checkout: z.string(), token: z.string() }))

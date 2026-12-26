@@ -1,14 +1,15 @@
 import { CaretDownIcon } from "@phosphor-icons/react";
 import { useState, useTransition } from "react";
 
-import { storefront } from "@/mocks/storefront";
-import type { CheckoutResult, ShippingQuote } from "@/mocks/storefront";
 import type { PieceView } from "@/modules/ecommerce/catalogue/piece-view";
+import { startCheckout } from "@/modules/ecommerce/checkout/checkout.function";
+import type { CheckoutResult } from "@/modules/ecommerce/checkout/checkout.function";
 import { parseEmailForm } from "@/modules/ecommerce/checkout/checkout.schema";
 import type { Currency } from "@/modules/ecommerce/pricing/currencies";
 import { CurrencySwitcher } from "@/modules/ecommerce/pricing/currency-switcher.component";
 import { formatMoney } from "@/modules/ecommerce/pricing/money";
 import type { Money } from "@/modules/ecommerce/pricing/money";
+import type { ShippingQuote } from "@/modules/ecommerce/shipping/shipping.function";
 
 const sum = (amounts: readonly Money[], currency: Currency): Money => ({
   amount: amounts.reduce((total, { amount }) => total + amount, 0),
@@ -77,11 +78,13 @@ export function CheckoutSummary({
     }
 
     startTransition(async () => {
-      const result = await storefront.startCheckout({
-        email: form.data.email,
-        pieces: buyable.map(({ id }) => id),
-        country,
-        currency,
+      const result = await startCheckout({
+        data: {
+          email: form.data.email,
+          pieces: buyable.map(({ id }) => id),
+          country,
+          currency,
+        },
       });
 
       if (result.kind === "started") {

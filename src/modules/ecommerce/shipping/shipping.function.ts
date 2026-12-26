@@ -34,3 +34,5 @@ export const getShippingQuote = createServerFn({ method: "GET" })
 
     return zone?.quote(pricing) ?? null;
   });
+
+export type ShippingQuote = Awaited<ReturnType<typeof getShippingQuote>>;

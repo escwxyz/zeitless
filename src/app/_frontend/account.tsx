@@ -7,7 +7,7 @@ import {
 import { useTransition } from "react";
 
 import { AccountOrders } from "@/components/shop/dispatch/account-orders";
-import { storefront } from "@/mocks/storefront";
+import { getAccountOrders } from "@/modules/ecommerce/orders/orders.function";
 import { authClient } from "@/modules/system/auth/auth-client";
 import { getSession } from "@/modules/system/auth/auth.function";
 import { hasRole, STAFF_ROLES } from "@/modules/system/auth/roles";
@@ -92,7 +92,9 @@ export const Route = createFileRoute("/_frontend/account")({
 
     return { user: session.user };
   },
-  loader: async () => await storefront.accountOrders(),
+  loader: async () => await getAccountOrders(),
+  // Loading attaches Guest Orders to the Account, which a hover must not do
+  preload: false,
   component: AccountPage,
   head: () => ({ meta: [{ title: "Account · Zeitless" }] }),
 });

@@ -1,14 +1,20 @@
 import type { BasePayload, Where } from "payload";
 
 import { pageNotFound } from "@/lib/not-found";
+import { relationId } from "@/lib/relations";
 import { asVisitor } from "@/lib/visitor.access";
 import type { Currency } from "@/modules/ecommerce/pricing/currencies";
 
 import type { CatalogueFilters } from "./catalogue.schema";
-import { PUBLIC_PIECE_STATES } from "./piece-state";
+import { ARCHIVED_PIECE_STATES, LISTED_PIECE_STATES } from "./piece-state";
+import { DROP_SUMMARY_FIELDS, PIECE_FIELDS } from "./piece-view";
+import type { DropSummary, PublicPiece } from "./piece-view";
 import { pieceViews } from "./piece-view.server";
 
 const PAGE_SIZE = 24;
+
+/** How many other Pieces a Piece's page shows. */
+const RELATED_PIECES = 4;
 
 interface Pricing {
   currency: Currency;
@@ -24,6 +30,11 @@ const bySlug = (
 const facet = (docs: readonly { slug: string; name: string }[]) =>
   docs.map(({ slug, name }) => ({ value: slug, label: name }));
 
+/**
+ * What Customers may see of the shop. Every read is a visitor's, even when Staff are signed in,
+ * so Payload's access rules keep Drafts out. The Price history behind a Previous Price is the
+ * one exception: see `pieceViews`.
+ */
 export function createCatalogue(payload: BasePayload, pricing: Pricing) {
   async function pageOfPieces(
     where: Where,
@@ -33,6 +44,7 @@ export function createCatalogue(payload: BasePayload, pricing: Pricing) {
     const { docs, totalPages, totalDocs } = await payload.find({
       collection: "pieces",
       where,
+      select: PIECE_FIELDS,
       depth: 0,
       // Publication timestamps and titles can tie across page boundaries.
       sort: [sort, "id"],
@@ -47,8 +59,9 @@ export function createCatalogue(payload: BasePayload, pricing: Pricing) {
     };
   }
 
-  async function browse(filters: CatalogueFilters) {
-    const taxonomy = {
+  /** Every Brand, Category and Style, and the filter options they make. */
+  async function readTaxonomy() {
+    const options = {
       depth: 0,
       pagination: false,
       sort: "name",
@@ -56,10 +69,76 @@ export function createCatalogue(payload: BasePayload, pricing: Pricing) {
     } as const;
 
     const [brands, categories, styles] = await Promise.all([
-      payload.find({ collection: "brands", ...taxonomy }),
-      payload.find({ collection: "categories", ...taxonomy }),
-      payload.find({ collection: "styles", ...taxonomy }),
+      payload.find({
+        collection: "brands",
+        select: { name: true, slug: true },
+        ...options,
+      }),
+      payload.find({
+        collection: "categories",
+        select: { name: true, slug: true, parent: true },
+        ...options,
+      }),
+      payload.find({
+        collection: "styles",
+        select: { name: true, slug: true },
+        ...options,
+      }),
     ]);
+
+    return {
+      brands,
+      categories,
+      styles,
+      facets: {
+        brands: facet(brands.docs),
+        categories: facet(categories.docs),
+        styles: facet(styles.docs),
+      },
+    };
+  }
+
+  /** The Drop to announce: the next one not released yet, even if its time has just come. */
+  async function nextDrop(): Promise<DropSummary | null> {
+    const { docs } = await payload.find({
+      collection: "drops",
+      where: { releasedAt: { exists: false } },
+      select: DROP_SUMMARY_FIELDS,
+      depth: 0,
+      sort: "releaseAt",
+      limit: 1,
+      ...asVisitor,
+    });
+
+    const [drop] = docs;
+
+    return drop === undefined
+      ? null
+      : {
+          name: drop.name,
+          slug: drop.slug,
+          releaseAt: drop.releaseAt,
+          releasedAt: drop.releasedAt ?? null,
+        };
+  }
+
+  /** What every page's header, footer, menu and filters show. */
+  async function shell() {
+    const [{ facets }, { totalDocs }, drop] = await Promise.all([
+      readTaxonomy(),
+      payload.count({
+        collection: "pieces",
+        where: { state: { in: [...LISTED_PIECE_STATES] } },
+        ...asVisitor,
+      }),
+      nextDrop(),
+    ]);
+
+    return { piecesOnLine: totalDocs, nextDrop: drop, facets, ...pricing };
+  }
+
+  async function browse(filters: CatalogueFilters) {
+    const { brands, categories, styles, facets } = await readTaxonomy();
 
     const category = bySlug(categories.docs, filters.category) ?? "";
 
@@ -75,14 +154,12 @@ export function createCatalogue(payload: BasePayload, pricing: Pricing) {
           ];
 
     const visible =
-      filters.archive === true
-        ? [...PUBLIC_PIECE_STATES]
-        : ["available", "held"];
+      filters.archive === true ? ARCHIVED_PIECE_STATES : LISTED_PIECE_STATES;
 
     const results = await pageOfPieces(
       {
         and: [
-          { state: { in: visible } },
+          { state: { in: [...visible] } },
           ...(filters.brand === undefined
             ? []
             : [{ brands: { in: [bySlug(brands.docs, filters.brand) ?? ""] } }]),
@@ -123,11 +200,7 @@ export function createCatalogue(payload: BasePayload, pricing: Pricing) {
     return {
       ...results,
       ...pricing,
-      facets: {
-        brands: facet(brands.docs),
-        categories: facet(categories.docs),
-        styles: facet(styles.docs),
-      },
+      facets,
     };
   }
 
@@ -135,6 +208,7 @@ export function createCatalogue(payload: BasePayload, pricing: Pricing) {
     const { docs } = await payload.find({
       collection: "drops",
       where: { slug: { equals: slug } },
+      select: { ...DROP_SUMMARY_FIELDS, description: true, dropLimit: true },
       depth: 0,
       limit: 1,
       ...asVisitor,
@@ -166,22 +240,69 @@ export function createCatalogue(payload: BasePayload, pricing: Pricing) {
     };
   }
 
+  /**
+   * Other listed Pieces in a Piece's first Style, newest first, and that Style's filter value for
+   * linking to the rest. From the whole catalogue when the Piece has no Style.
+   */
+  async function moreLike({ id, styles }: PublicPiece) {
+    const styleId = relationId(styles?.[0]);
+
+    const [{ docs }, style] = await Promise.all([
+      payload.find({
+        collection: "pieces",
+        where: {
+          and: [
+            { id: { not_equals: id } },
+            { state: { in: [...LISTED_PIECE_STATES] } },
+            ...(styleId === undefined ? [] : [{ styles: { in: [styleId] } }]),
+          ],
+        },
+        select: PIECE_FIELDS,
+        depth: 0,
+        sort: ["-createdAt", "id"],
+        limit: RELATED_PIECES,
+        ...asVisitor,
+      }),
+      styleId === undefined
+        ? null
+        : payload.findByID({
+            collection: "styles",
+            id: styleId,
+            select: { slug: true },
+            depth: 0,
+            disableErrors: true,
+            ...asVisitor,
+          }),
+    ]);
+
+    return {
+      style: style?.slug,
+      pieces: await pieceViews(payload, docs, pricing),
+    };
+  }
+
   async function piece(slug: string) {
     const { docs } = await payload.find({
       collection: "pieces",
       where: { slug: { equals: slug } },
+      select: PIECE_FIELDS,
       depth: 0,
       limit: 1,
       ...asVisitor,
     });
 
-    const [found] = await pieceViews(payload, docs, pricing);
+    const [doc] = docs;
 
-    if (found === undefined) {
+    if (doc === undefined) {
       pageNotFound();
     }
 
-    return { piece: found, ...pricing };
+    const [[found], more] = await Promise.all([
+      pieceViews(payload, [doc], pricing),
+      moreLike(doc),
+    ]);
+
+    return { piece: found, more, ...pricing };
   }
 
   async function cart(ids: string[]) {
@@ -192,6 +313,7 @@ export function createCatalogue(payload: BasePayload, pricing: Pricing) {
     const { docs } = await payload.find({
       collection: "pieces",
       where: { id: { in: ids } },
+      select: PIECE_FIELDS,
       depth: 0,
       sort: ["-createdAt", "id"],
       pagination: false,
@@ -201,5 +323,5 @@ export function createCatalogue(payload: BasePayload, pricing: Pricing) {
     return { pieces: await pieceViews(payload, docs, pricing), ...pricing };
   }
 
-  return { browse, drop: browseDrop, piece, cart };
+  return { shell, browse, drop: browseDrop, piece, cart };
 }

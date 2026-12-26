@@ -1,12 +1,16 @@
 import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 
 import { OrderDispatch } from "@/components/shop/dispatch/order-dispatch";
-import { storefront } from "@/mocks/storefront";
+import { OffTheLine } from "@/components/shop/off-the-line";
+import {
+  cancelOrderByLink,
+  getOrderByLink,
+} from "@/modules/ecommerce/orders/orders.function";
 
 const route = getRouteApi("/_frontend/orders/$token");
 
 function OrderPage() {
-  const { readAt, ...order } = route.useLoaderData();
+  const { order, readAt } = route.useLoaderData();
   const { token } = route.useParams();
 
   return (
@@ -25,7 +29,7 @@ function OrderPage() {
       </header>
 
       <OrderDispatch
-        onCancel={async () => await storefront.cancelOrderByLink(token)}
+        onCancel={async () => await cancelOrderByLink({ data: { token } })}
         order={order}
         readAt={readAt}
       />
@@ -34,11 +38,14 @@ function OrderPage() {
 }
 
 export const Route = createFileRoute("/_frontend/orders/$token")({
-  loader: async ({ params }) => await storefront.orderByLink(params.token),
+  loader: async ({ params }) =>
+    await getOrderByLink({ data: { token: params.token } }),
   component: OrderPage,
+  // Set here so a missing one keeps the header and footer
+  notFoundComponent: OffTheLine,
   head: ({ loaderData }) => ({
     meta: [
-      { title: `Order ${loaderData?.orderNumber ?? ""} · Zeitless` },
+      { title: `Order ${loaderData?.order.orderNumber ?? ""} · Zeitless` },
       { name: "robots", content: "noindex" },
     ],
   }),

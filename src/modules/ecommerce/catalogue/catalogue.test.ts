@@ -92,7 +92,7 @@ describe("Customer catalogue", () => {
 
     expect(regular.pagination.totalPieces).toBe(1);
     expect(regular.pieces).toMatchObject([{ id: "held", reserved: true }]);
-    expect(archive.pagination.totalPieces).toBe(4);
+    expect(archive.pagination.totalPieces).toBe(2);
     expect(archive.pieces).toStrictEqual(
       expect.arrayContaining([
         expect.objectContaining({
@@ -118,6 +118,14 @@ describe("Customer catalogue", () => {
       totalPieces: 121,
     });
     expect(result.pieces).toHaveLength(0);
+  });
+
+  it("announces the next unreleased Drop and counts only listed Pieces", async () => {
+    const shell = await catalogue.shell();
+
+    // The 121 Available Pieces and the Held one
+    expect(shell.piecesOnLine).toBe(122);
+    expect(shell.nextDrop).toMatchObject({ slug, releasedAt: null });
   });
 
   it("does not broaden an unknown Category to the whole catalogue", async () => {

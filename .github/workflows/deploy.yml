@@ -60,7 +60,6 @@ jobs:
         with:
           cache: true
 
-      # Reads its public `VITE_*` settings from .env.production
       - name: Build
         run: vp run build
 

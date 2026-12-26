@@ -74,6 +74,7 @@ export function SiteFooter() {
                 <li>
                   <Link
                     className="link-editorial text-ink-secondary hover:text-ink"
+                    preload={false}
                     to="/account"
                   >
                     Account &amp; Orders

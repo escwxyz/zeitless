@@ -2,8 +2,8 @@ import { CheckCircleIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 
 import { useFormSubmit } from "@/hooks/use-form-submit";
-import { storefront } from "@/mocks/storefront";
 import { parseReminderForm } from "@/modules/marketing/drop-reminders/drop-reminder.schema";
+import { remindMeOfDrop } from "@/modules/marketing/drop-reminders/drop-reminders.function";
 
 export function DropReminderForm({ dropId }: { dropId: string }) {
   const [onList, setOnList] = useState(false);
@@ -15,7 +15,9 @@ export function DropReminderForm({ dropId }: { dropId: string }) {
       return form.error.issues[0]?.message ?? "Check your email and consent.";
     }
 
-    const failure = await storefront.remindMeOfDrop(form.data.email, dropId);
+    const failure = await remindMeOfDrop({
+      data: { email: form.data.email, drop: dropId, consent: true },
+    });
 
     setOnList(failure === null);
 

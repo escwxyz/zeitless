@@ -19,7 +19,7 @@ import { ArchiveLedger } from "@/components/shop/archive/archive-ledger";
 import { CountUp } from "@/components/shop/count-up";
 import { LogbookPreview } from "@/components/shop/logbook-preview";
 import { Pagination } from "@/components/shop/pagination";
-import { storefront } from "@/mocks/storefront";
+import { getCatalogue } from "@/modules/ecommerce/catalogue/catalogue.function";
 import { catalogueFilters } from "@/modules/ecommerce/catalogue/catalogue.schema";
 import type { PieceView } from "@/modules/ecommerce/catalogue/piece-view";
 
@@ -130,7 +130,9 @@ export const Route = createFileRoute("/_frontend/archive")({
   validateSearch: archiveSearch,
   loaderDeps: ({ search: { view: _view, ...filters } }) => filters,
   loader: async ({ deps }) =>
-    await storefront.catalogue({ ...deps, archive: true }),
+    await getCatalogue({ data: { ...deps, archive: true } }),
+  // Sold and Retired Pieces rarely change
+  staleTime: 5 * 60_000,
   component: ArchivePage,
   head: () => ({
     meta: [

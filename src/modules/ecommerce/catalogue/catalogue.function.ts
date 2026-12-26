@@ -7,6 +7,15 @@ export { catalogueFilters, dropSearch } from "./catalogue.schema";
 
 export type { CatalogueFilters } from "./catalogue.schema";
 
+/** What every page's chrome shows, and when it was read, for countdowns. */
+export const getShell = createServerFn({ method: "GET" }).handler(async () => {
+  const { visitorCatalogue } = await import("./visitor-catalogue.server");
+
+  const catalogue = await visitorCatalogue();
+
+  return { ...(await catalogue.shell()), readAt: new Date().toISOString() };
+});
+
 export const getCatalogue = createServerFn({ method: "GET" })
   .validator(catalogueFilters)
   .handler(async ({ data }) => {
@@ -34,8 +43,14 @@ export const getDrop = createServerFn({ method: "GET" })
 
     const catalogue = await visitorCatalogue();
 
-    return await catalogue.drop(data.slug, data.page);
+    return {
+      ...(await catalogue.drop(data.slug, data.page)),
+      readAt: new Date().toISOString(),
+    };
   });
+
+/** The Brands, Categories and Styles Customers can filter by. */
+export type Facets = Awaited<ReturnType<typeof getShell>>["facets"];
 
 /** The Cart's Pieces, as the visitor sees them now. */
 export const getCartPieces = createServerFn({ method: "GET" })
@@ -47,3 +62,5 @@ export const getCartPieces = createServerFn({ method: "GET" })
 
     return await catalogue.cart(ids);
   });
+
+export type CartPieces = Awaited<ReturnType<typeof getCartPieces>>;

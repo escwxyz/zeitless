@@ -87,7 +87,11 @@ export function Hud() {
             currency={currency}
           />
 
-          <Link className={cn(navLinkClass, "max-md:hidden")} to="/account">
+          <Link
+            className={cn(navLinkClass, "max-md:hidden")}
+            preload={false}
+            to="/account"
+          >
             Account
           </Link>
 

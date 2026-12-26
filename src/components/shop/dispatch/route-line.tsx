@@ -1,11 +1,11 @@
 import { Fragment } from "react";
 
 import { cn } from "@/lib/utils";
-import type { OrderResult } from "@/mocks/storefront";
+import type { OrderView } from "@/modules/ecommerce/orders/order-view.server";
 
 const STOPS = ["Paid", "Confirmed", "Shipped", "Delivered"];
 
-const REACHED: Record<OrderResult["state"], number> = {
+const REACHED: Record<OrderView["state"], number> = {
   paid: 0,
   confirmed: 1,
   shipped: 2,
@@ -21,7 +21,7 @@ function stopTextClass(current: boolean, done: boolean) {
   return done ? "text-ink" : "text-ink-muted";
 }
 
-export function RouteLine({ order }: { order: OrderResult }) {
+export function RouteLine({ order }: { order: OrderView }) {
   const cancelled = order.state === "cancelled";
   const reached = REACHED[order.state];
 

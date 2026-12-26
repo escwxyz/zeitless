@@ -10,11 +10,14 @@ import { DropCountdown } from "@/components/shop/drop/drop-countdown";
 import { DropReminderForm } from "@/components/shop/drop/drop-reminder-form";
 import { VeiledPiece } from "@/components/shop/drop/veiled-piece";
 import { LocalTime } from "@/components/shop/local-time";
+import { OffTheLine } from "@/components/shop/off-the-line";
 import { Pagination } from "@/components/shop/pagination";
 import { ArchivalCanvas } from "@/components/shop/shaders/archival-canvas";
 import { useServerNow } from "@/hooks/use-now";
-import { storefront } from "@/mocks/storefront";
-import { dropSearch } from "@/modules/ecommerce/catalogue/catalogue.function";
+import {
+  dropSearch,
+  getDrop,
+} from "@/modules/ecommerce/catalogue/catalogue.function";
 import { PieceCard } from "@/modules/ecommerce/catalogue/piece-card.component";
 
 const route = getRouteApi("/_frontend/drops/$slug");
@@ -157,8 +160,12 @@ export const Route = createFileRoute("/_frontend/drops/$slug")({
   validateSearch: dropSearch,
   loaderDeps: ({ search }) => search,
   loader: async ({ params, deps }) =>
-    await storefront.drop(params.slug, deps.page),
+    await getDrop({ data: { slug: params.slug, page: deps.page } }),
+  // The countdown and release need fresh data, even just after a preload
+  preloadStaleTime: 0,
   component: DropPage,
+  // Set here so a missing one keeps the header and footer
+  notFoundComponent: OffTheLine,
   head: ({ loaderData }) => ({
     meta: [{ title: `${loaderData?.drop.name ?? "Drop"} · Zeitless` }],
   }),

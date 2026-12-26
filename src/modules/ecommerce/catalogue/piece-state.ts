@@ -27,6 +27,12 @@ export const PUBLIC_PIECE_STATES: readonly PieceState[] = [
   "retired",
 ];
 
+/** States of a Piece Customers can browse and, unless it is Held, buy. */
+export const LISTED_PIECE_STATES: readonly PieceState[] = ["available", "held"];
+
+/** States of a Piece that is off sale for good and stays visible in the archive. */
+export const ARCHIVED_PIECE_STATES: readonly PieceState[] = ["sold", "retired"];
+
 /**
  * The moves Staff may make by hand. Holding, selling, releasing a Drop and taking a Piece back
  * after a cancellation or Withdrawal belong to the commerce module.

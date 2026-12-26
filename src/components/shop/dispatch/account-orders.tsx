@@ -9,7 +9,7 @@ import {
 } from "@ui-sdk/react/accordion";
 
 import { LocalTime } from "@/components/shop/local-time";
-import type { OrderResult } from "@/mocks/storefront";
+import type { OrderView } from "@/modules/ecommerce/orders/order-view.server";
 import { formatMoney } from "@/modules/ecommerce/pricing/money";
 
 import { OrderDispatch } from "./order-dispatch";
@@ -19,7 +19,7 @@ export function AccountOrders({
   readAt,
   emailVerified,
 }: {
-  orders: readonly OrderResult[];
+  orders: readonly OrderView[];
   readAt: string;
   emailVerified: boolean;
 }) {
