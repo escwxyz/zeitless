@@ -18,16 +18,23 @@ export function DropCountdown({
   releaseAt,
   now,
   live,
+  releasing = false,
 }: {
   releaseAt: string;
   now: number;
   live: boolean;
+  releasing?: boolean;
 }) {
-  if (live) {
+  if (live || releasing) {
     return (
-      <div className="border-hairline bg-surface-elevated/92 inline-flex items-center gap-3 border px-5 py-3 backdrop-blur-xs">
+      <div
+        aria-live="polite"
+        className="border-hairline bg-surface-elevated/92 inline-flex items-center gap-3 border px-5 py-3 backdrop-blur-xs"
+      >
         <span aria-hidden="true" className="status-dot" />
-        <span className="eyebrow text-ink">Drop is Live</span>
+        <span className="eyebrow text-ink">
+          {live ? "Drop is Live" : "Releasing…"}
+        </span>
       </div>
     );
   }

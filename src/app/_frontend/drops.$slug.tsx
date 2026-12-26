@@ -19,18 +19,45 @@ import { PieceCard } from "@/modules/ecommerce/catalogue/piece-card.component";
 
 const route = getRouteApi("/_frontend/drops/$slug");
 
+const RELEASE_POLL_MS = 5000;
+
+function dropStatusLabel(live: boolean, releasing: boolean): string {
+  if (live) {
+    return "Released";
+  }
+
+  return releasing ? "Releasing" : "Releases";
+}
+
 function DropPage() {
   const { drop, pieces, pagination, readAt } = route.useLoaderData();
   const router = useRouter();
   const now = useServerNow(readAt);
-  const live = drop.released || now >= Date.parse(drop.releaseAt);
+  const live = drop.released;
+  const releasing = !drop.released && now >= Date.parse(drop.releaseAt);
   const firstNumber = (pagination.page - 1) * 24 + 1;
 
   useEffect(() => {
-    if (live && !drop.released) {
-      void router.invalidate();
+    const revalidate = () => {
+      void router.invalidate({
+        filter: (match) => match.routeId === "/_frontend/drops/$slug",
+      });
+    };
+
+    if (releasing) {
+      revalidate();
     }
-  }, [live, drop.released, router]);
+
+    const timer = releasing
+      ? window.setInterval(revalidate, RELEASE_POLL_MS)
+      : null;
+
+    return () => {
+      if (timer !== null) {
+        window.clearInterval(timer);
+      }
+    };
+  }, [releasing, router]);
 
   return (
     <main className="flex flex-col" id="main">
@@ -41,7 +68,7 @@ function DropPage() {
           <p className="eyebrow text-ink-secondary flex items-center gap-2.5">
             <span aria-hidden="true" className="status-dot" />
             <span>
-              Drop · {live ? "Released" : "Releases"}{" "}
+              Drop · {dropStatusLabel(live, releasing)}{" "}
               <LocalTime iso={drop.releaseAt} />
             </span>
           </p>
@@ -54,7 +81,12 @@ function DropPage() {
             </p>
           )}
 
-          <DropCountdown live={live} now={now} releaseAt={drop.releaseAt} />
+          <DropCountdown
+            live={live}
+            now={now}
+            releaseAt={drop.releaseAt}
+            releasing={releasing}
+          />
 
           <div className="flex w-full flex-col items-center gap-4 pt-2">
             {drop.dropLimit === null ? null : (

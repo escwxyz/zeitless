@@ -183,9 +183,7 @@ function matches(piece: MockPiece, filters: CatalogueFilters): boolean {
  */
 export function mockCatalogue(filters: CatalogueFilters, pricing: MockPricing) {
   const visible =
-    filters.archive === true
-      ? ["sold", "retired"]
-      : ["available", "held", "scheduled"];
+    filters.archive === true ? ["sold", "retired"] : ["available", "held"];
 
   const found = MOCK_PIECES.filter(
     (piece) => visible.includes(piece.state) && matches(piece, filters)

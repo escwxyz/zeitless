@@ -1,5 +1,5 @@
 import { XIcon } from "@phosphor-icons/react";
-import { getRouteApi, Link } from "@tanstack/react-router";
+import { getRouteApi, Link, useRouter } from "@tanstack/react-router";
 import {
   Drawer,
   DrawerBackdrop,
@@ -107,6 +107,7 @@ function CartRow({
 
 function CartContents({ onClose }: { onClose: () => void }) {
   const { currency } = layout.useLoaderData();
+  const router = useRouter();
   const cart = useCart();
   const [result, setResult] = useState<CartResult | null>(null);
   const ids = cart.pieces.join(",");
@@ -175,6 +176,9 @@ function CartContents({ onClose }: { onClose: () => void }) {
                     onOpen={onClose}
                     onRemove={() => {
                       cart.remove(piece.id);
+                      void router.invalidate({
+                        filter: (match) => match.routeId === "/_frontend/cart",
+                      });
                     }}
                     piece={piece}
                   />

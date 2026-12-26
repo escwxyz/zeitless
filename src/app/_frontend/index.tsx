@@ -45,10 +45,8 @@ function CataloguePage() {
   ).length;
 
   const showHero = activeFilterCount === 0 && pagination.page === 1;
-  const visiblePieces = pieces.filter((piece) => piece.state !== "scheduled");
 
-  const spotlight =
-    visiblePieces.find((piece) => piece.buyable) ?? visiblePieces[0];
+  const spotlight = pieces.find((piece) => piece.buyable) ?? pieces[0];
 
   const handleViewChange = (next: string | null) => {
     if (next === "gallery" || next === "editorial" || next === "index") {
@@ -109,7 +107,7 @@ function CataloguePage() {
         <div className="pt-8 md:pt-10">
           <CatalogueResults
             offset={offset}
-            pieces={visiblePieces}
+            pieces={pieces}
             showHero={showHero}
             view={view}
           />
