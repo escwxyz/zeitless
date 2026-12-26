@@ -1,0 +1,98 @@
+import { XIcon } from "@phosphor-icons/react";
+import { getRouteApi, Link } from "@tanstack/react-router";
+import {
+  Drawer,
+  DrawerBackdrop,
+  DrawerClose,
+  DrawerContent,
+  DrawerDescription,
+  DrawerTitle,
+} from "@ui-sdk/react/drawer";
+import { useAtom } from "jotai";
+
+import { menuOpenAtom } from "@/atoms/ui";
+import { CurrencySwitcher } from "@/modules/ecommerce/pricing/currency-switcher.component";
+
+import { Wordmark } from "./wordmark";
+
+const layout = getRouteApi("/_frontend");
+
+export function MobileMenu() {
+  const [open, setOpen] = useAtom(menuOpenAtom);
+
+  const { currency, currencies, nextDrop, piecesOnLine } =
+    layout.useLoaderData();
+
+  const close = () => {
+    setOpen(false);
+  };
+
+  return (
+    <Drawer onOpenChange={setOpen} open={open} side="left">
+      <DrawerBackdrop />
+      <DrawerContent className="flex h-dvh w-full max-w-[340px] flex-col border-r shadow-2xl">
+        <div className="border-hairline flex items-center justify-between gap-4 border-b px-6 py-4">
+          <DrawerTitle className="sr-only">Navigation menu</DrawerTitle>
+          <DrawerDescription className="sr-only">
+            Browse Zeitless Archive pages and select currency.
+          </DrawerDescription>
+          <Wordmark />
+          <DrawerClose
+            aria-label="Close menu"
+            className="text-ink-secondary hover:text-ink inline-flex size-10 items-center justify-center"
+          >
+            <XIcon aria-hidden="true" className="size-4" />
+          </DrawerClose>
+        </div>
+
+        <nav
+          aria-label="Mobile"
+          className="flex flex-1 flex-col gap-1 px-6 py-8"
+        >
+          <Link
+            className="font-editorial text-headline text-ink hover:text-ink-secondary py-2 transition-colors"
+            onClick={close}
+            to="/"
+          >
+            Catalogue
+          </Link>
+          {nextDrop === null ? null : (
+            <Link
+              className="font-editorial text-headline text-ink hover:text-ink-secondary flex items-center gap-3 py-2 transition-colors"
+              onClick={close}
+              params={{ slug: nextDrop.slug }}
+              to="/drops/$slug"
+            >
+              <span>{nextDrop.name}</span>
+              <span aria-hidden="true" className="status-dot" />
+            </Link>
+          )}
+          <Link
+            className="font-editorial text-headline text-ink hover:text-ink-secondary py-2 transition-colors"
+            onClick={close}
+            to="/archive"
+          >
+            Archive
+          </Link>
+          <Link
+            className="font-editorial text-headline text-ink hover:text-ink-secondary py-2 transition-colors"
+            onClick={close}
+            to="/account"
+          >
+            Account
+          </Link>
+        </nav>
+
+        <div className="border-hairline flex flex-col gap-4 border-t px-6 py-5">
+          <div className="flex items-center justify-between">
+            <span className="eyebrow text-ink-muted">Currency</span>
+            <CurrencySwitcher currencies={currencies} currency={currency} />
+          </div>
+          <p className="meta-mono text-ink-muted">
+            {String(piecesOnLine).padStart(3, "0")} Pieces currently available
+          </p>
+        </div>
+      </DrawerContent>
+    </Drawer>
+  );
+}

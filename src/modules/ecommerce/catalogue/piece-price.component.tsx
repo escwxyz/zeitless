@@ -1,27 +1,40 @@
+import { ScrambleText } from "@/components/shop/motion/scramble-text";
+import { cn } from "@/lib/utils";
 import { formatMoney } from "@/modules/ecommerce/pricing/money";
 
 import type { PieceView } from "./piece-view";
 
-/** A Piece's Price, with its Previous Price struck through when it was reduced. */
-export function PiecePrice({ piece }: { piece: PieceView }) {
+export function PiecePrice({
+  piece,
+  className,
+}: {
+  piece: PieceView;
+  className?: string;
+}) {
   if (piece.price === null) {
-    return <span className="text-muted-foreground">{piece.stateLabel}</span>;
+    return (
+      <span className={cn("eyebrow text-ink-muted", className)}>
+        {piece.stateLabel}
+      </span>
+    );
   }
 
+  const reduced = piece.previousPrice !== null;
+
   return (
-    <span className="flex items-baseline gap-2">
+    <span
+      className={cn("meta-mono inline-flex items-baseline gap-2", className)}
+    >
       {piece.previousPrice === null ? null : (
-        <s className="text-muted-foreground">
+        <s className="text-ink-muted font-normal">
           <span className="sr-only">Previous price </span>
           {formatMoney(piece.previousPrice)}
         </s>
       )}
-      <span className="font-medium">{formatMoney(piece.price)}</span>
-      {piece.reserved ? (
-        <span className="text-muted-foreground text-xs uppercase">
-          Reserved
-        </span>
-      ) : null}
+      <ScrambleText
+        className={cn("font-medium", reduced ? "text-accent" : "text-ink")}
+        value={formatMoney(piece.price)}
+      />
     </span>
   );
 }
