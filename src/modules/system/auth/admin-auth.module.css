@@ -26,6 +26,25 @@
   width: 100%;
 }
 
+.google {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacer-3);
+  width: 100%;
+  margin-top: var(--spacer-3);
+
+  & p {
+    margin: 0;
+    color: var(--color-text-danger);
+  }
+
+  & :global(.btn) {
+    width: 100%;
+    margin: 0;
+    justify-content: center;
+  }
+}
+
 .fields {
   display: flex;
   flex-direction: column;

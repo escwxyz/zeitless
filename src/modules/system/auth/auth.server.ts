@@ -8,6 +8,11 @@ import { ROLES } from "./roles";
 // migrations are the only schema source. Model and column names below follow the Payload
 // collection slugs and its snake_case column naming.
 function createAuth() {
+  const {
+    GOOGLE_CLIENT_ID: clientId = "",
+    GOOGLE_CLIENT_SECRET: clientSecret = "",
+  } = env;
+
   return betterAuth({
     baseURL: env.BETTER_AUTH_URL,
     secret: env.BETTER_AUTH_SECRET,
@@ -15,6 +20,19 @@ function createAuth() {
     emailAndPassword: {
       enabled: true,
     },
+    socialProviders:
+      clientId !== "" && clientSecret !== ""
+        ? {
+            google: {
+              clientId,
+              clientSecret,
+              // The storefront asks for sign-up explicitly. The admin panel doesn't, so a
+              // mistyped Google account there never leaves a customer account behind.
+              disableImplicitSignUp: true,
+              prompt: "select_account",
+            },
+          }
+        : {},
     // Guest Orders attach to an Account by email, so the Account must prove it owns that email
     emailVerification: {
       sendOnSignUp: true,

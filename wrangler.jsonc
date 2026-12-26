@@ -16,8 +16,9 @@
     "disable_nodejs_console_module",
   ],
   "routes": [{ "pattern": "zeitless.com", "custom_domain": true }],
-  // `.dev.vars` overrides these in `vp dev`. Set BETTER_AUTH_SECRET, STRIPE_SECRET_KEY and
-  // STRIPE_WEBHOOK_SECRET with `wrangler secret put`. Emails go out through Cloudflare Email
+  // `.dev.vars` overrides these in `vp dev`. Set BETTER_AUTH_SECRET, GOOGLE_CLIENT_ID,
+  // GOOGLE_CLIENT_SECRET, STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET with `wrangler secret put`.
+  // Google's OAuth client must allow `<BETTER_AUTH_URL>/api/auth/callback/google`. Emails go out through Cloudflare Email
   // Service (the EMAIL binding below), from EMAIL_FROM on a domain onboarded to it.
   "vars": {
     "BETTER_AUTH_URL": "https://zeitless.com",

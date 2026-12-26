@@ -8,14 +8,15 @@ import {
 import { useFormSubmit } from "@/hooks/use-form-submit";
 import { authClient } from "@/modules/system/auth/auth-client";
 import {
-  redirectSearchSchema,
+  authSearchSchema,
   signUpSchema,
 } from "@/modules/system/auth/auth.schema";
+import { GoogleSignIn } from "@/modules/system/auth/google-sign-in.component";
 
 const route = getRouteApi("/_frontend/sign-up");
 
 function SignUpPage() {
-  const { redirect } = route.useSearch();
+  const { error: googleError, redirect } = route.useSearch();
   const navigate = useNavigate();
 
   const { error, onSubmit, pending } = useFormSubmit(async (formData) => {
@@ -124,14 +125,10 @@ function SignUpPage() {
           {pending ? "Creating Account…" : "Create Account"}
         </button>
       </form>
-
-      <p className="text-ink-secondary text-sm">
-        Already have an Account?{" "}
-        <Link
-          className="link-editorial text-ink font-medium"
-          search={{ redirect }}
-          to="/sign-in"
-        >
+      <GoogleSignIn error={googleError} page="/sign-up" redirect={redirect} />
+      <p>
+        Already have an account?{" "}
+        <Link className="underline" search={{ redirect }} to="/sign-in">
           Sign in
         </Link>
       </p>
@@ -141,6 +138,6 @@ function SignUpPage() {
 
 export const Route = createFileRoute("/_frontend/sign-up")({
   component: SignUpPage,
-  head: () => ({ meta: [{ title: "Create an Account · Zeitless" }] }),
-  validateSearch: redirectSearchSchema,
+  head: () => ({ meta: [{ title: "Create an account" }] }),
+  validateSearch: authSearchSchema,
 });

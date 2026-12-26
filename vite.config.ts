@@ -122,6 +122,13 @@ const testConfig = defineConfig({
       main: "./src/test/worker.ts",
       wrangler: { configPath: "./wrangler.jsonc" },
       remoteBindings: false,
+      miniflare: {
+        // Turns Google sign-in on; the tests answer Google's token endpoint themselves
+        bindings: {
+          GOOGLE_CLIENT_ID: "test-client-id",
+          GOOGLE_CLIENT_SECRET: "test-client-secret",
+        },
+      },
     }),
   ],
 });
