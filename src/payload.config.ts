@@ -26,6 +26,7 @@ import { Verifications } from "@/modules/system/auth/verifications.collection";
 import { Images } from "@/modules/system/media/images.collection";
 import { Videos } from "@/modules/system/media/videos.collection";
 import { plugins } from "@/plugins";
+import { configEmailAdapter } from "@/plugins/email";
 
 const { dirname } = import.meta;
 
@@ -85,5 +86,6 @@ export default buildConfig({
       collections: { images: true },
     }),
   ],
+  email: configEmailAdapter(),
   plugins,
 });
