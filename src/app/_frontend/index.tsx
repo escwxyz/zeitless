@@ -83,7 +83,7 @@ function CataloguePage() {
 
       <section
         aria-labelledby="catalogue-heading"
-        className="mx-auto max-w-[1440px] px-5 pt-12 md:px-10 md:pt-16"
+        className="mx-auto max-w-[1440px] px-4 pt-10 sm:px-5 sm:pt-12 md:px-10 md:pt-16"
         id="catalogue"
       >
         <div className="flex flex-wrap items-end justify-between gap-4 pb-6">

@@ -234,7 +234,7 @@ export function ArchivalCanvas({
       {webgpuActive && !prefersReduced ? (
         <button
           aria-label={paused ? "Play ambient surface" : "Pause ambient surface"}
-          className="border-hairline bg-surface-elevated/80 text-ink-muted hover:text-ink pointer-events-auto absolute right-4 bottom-4 z-10 inline-flex min-h-9 min-w-9 items-center justify-center gap-1.5 border px-2.5 text-xs backdrop-blur-xs transition-colors"
+          className="border-hairline bg-surface-elevated/80 text-ink-muted hover:text-ink pointer-events-auto absolute right-4 bottom-4 z-10 inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 border px-2.5 text-xs backdrop-blur-xs transition-colors sm:min-h-9 sm:min-w-9"
           onClick={() => {
             setPaused((current) => !current);
           }}

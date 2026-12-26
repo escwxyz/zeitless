@@ -152,7 +152,7 @@ function CartContents({ onClose }: { onClose: () => void }) {
 
   return (
     <>
-      <div className="min-h-0 flex-1 overflow-y-auto px-6">
+      <div className="min-h-0 flex-1 overflow-y-auto px-5 sm:px-6">
         {cart.pieces.length === 0 ? (
           <div className="flex h-full flex-col items-start justify-center gap-5 py-12">
             <p className="font-editorial text-title text-ink">
@@ -200,7 +200,7 @@ function CartContents({ onClose }: { onClose: () => void }) {
       </div>
 
       {buyable.length === 0 ? null : (
-        <div className="border-hairline bg-surface-elevated flex flex-col gap-4 border-t px-6 py-5">
+        <div className="safe-pb-5 border-hairline bg-surface-elevated flex flex-col gap-4 border-t px-5 pt-5 sm:px-6">
           <dl className="flex items-baseline justify-between gap-4">
             <dt className="eyebrow text-ink-muted">Subtotal</dt>
             <dd className="meta-mono text-ink text-lg font-medium">
@@ -233,7 +233,7 @@ export function CartPanel() {
     <Drawer onOpenChange={setOpen} open={open} side="right">
       <DrawerBackdrop />
       <DrawerContent className="flex h-dvh w-full max-w-[440px] flex-col border-l shadow-2xl">
-        <div className="border-hairline flex items-center justify-between gap-4 border-b px-6 py-4">
+        <div className="border-hairline flex items-center justify-between gap-4 border-b px-5 py-4 sm:px-6">
           <div className="flex flex-col gap-0.5">
             <DrawerTitle className="eyebrow text-ink flex items-center gap-2">
               <span>Cart</span>
@@ -247,7 +247,7 @@ export function CartPanel() {
           </div>
           <DrawerClose
             aria-label="Close Cart"
-            className="text-ink-secondary hover:text-ink inline-flex size-10 items-center justify-center transition-colors"
+            className="text-ink-secondary hover:text-ink inline-flex size-11 items-center justify-center transition-colors"
           >
             <XIcon aria-hidden="true" className="size-4" />
           </DrawerClose>

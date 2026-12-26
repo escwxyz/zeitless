@@ -67,7 +67,7 @@ function IndexTable({
                 {piece.buyable ? (
                   <button
                     className={cn(
-                      "eyebrow inline-flex min-h-8 items-center border px-2.5 transition-colors",
+                      "eyebrow inline-flex min-h-10 items-center border px-3 transition-colors",
                       inCart
                         ? "border-ink bg-ink text-surface-elevated"
                         : "border-hairline-strong text-ink"
@@ -247,8 +247,8 @@ export function CatalogueResults({
       className={cn(
         "grid",
         view === "editorial"
-          ? "grid-cols-1 gap-x-8 gap-y-14 md:grid-cols-2 md:gap-x-12 md:gap-y-20"
-          : "grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-7 lg:gap-y-14"
+          ? "grid-cols-1 gap-x-8 gap-y-12 md:grid-cols-2 md:gap-x-12 md:gap-y-20"
+          : "grid-cols-2 gap-x-3.5 gap-y-8 sm:gap-x-6 sm:gap-y-10 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-7 lg:gap-y-14"
       )}
     >
       {pieces.map((piece, index) => (

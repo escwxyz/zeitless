@@ -32,7 +32,7 @@ export function MobileMenu() {
     <Drawer onOpenChange={setOpen} open={open} side="left">
       <DrawerBackdrop />
       <DrawerContent className="flex h-dvh w-full max-w-[340px] flex-col border-r shadow-2xl">
-        <div className="border-hairline flex items-center justify-between gap-4 border-b px-6 py-4">
+        <div className="border-hairline flex items-center justify-between gap-4 border-b px-5 py-4 sm:px-6">
           <DrawerTitle className="sr-only">Navigation menu</DrawerTitle>
           <DrawerDescription className="sr-only">
             Browse Zeitless Archive pages and select currency.
@@ -40,7 +40,7 @@ export function MobileMenu() {
           <Wordmark />
           <DrawerClose
             aria-label="Close menu"
-            className="text-ink-secondary hover:text-ink inline-flex size-10 items-center justify-center"
+            className="text-ink-secondary hover:text-ink inline-flex size-11 items-center justify-center"
           >
             <XIcon aria-hidden="true" className="size-4" />
           </DrawerClose>
@@ -48,7 +48,7 @@ export function MobileMenu() {
 
         <nav
           aria-label="Mobile"
-          className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-6 py-8"
+          className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-5 py-6 sm:px-6 sm:py-8"
         >
           <Link
             className="font-editorial text-headline text-ink hover:text-ink-secondary py-2 transition-colors"
@@ -96,7 +96,7 @@ export function MobileMenu() {
           </Link>
         </nav>
 
-        <div className="border-hairline flex flex-col gap-4 border-t px-6 py-5">
+        <div className="safe-pb-5 border-hairline flex flex-col gap-4 border-t px-5 pt-5 sm:px-6">
           <div className="flex items-center justify-between">
             <span className="eyebrow text-ink-muted">Currency</span>
             <CurrencySwitcher currencies={currencies} currency={currency} />

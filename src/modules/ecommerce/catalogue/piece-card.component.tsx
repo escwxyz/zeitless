@@ -109,7 +109,7 @@ export function PieceCard({
           )}
         </Link>
 
-        <div className="pointer-events-none absolute top-3 left-3 z-10">
+        <div className="pointer-events-none absolute top-2 left-2 z-10 sm:top-3 sm:left-3">
           <StateBadge piece={piece} />
         </div>
 
@@ -121,7 +121,7 @@ export function PieceCard({
                 : `Add ${piece.title} to your Cart`
             }
             className={cn(
-              "eyebrow piece-card-action absolute right-3 bottom-3 z-10 inline-flex min-h-9 items-center gap-1.5 border px-3",
+              "eyebrow piece-card-action absolute right-2 bottom-2 z-10 inline-flex min-h-10 items-center gap-1.5 border px-2.5 sm:right-3 sm:bottom-3 sm:min-h-9 sm:px-3",
               inCart
                 ? "border-ink bg-ink text-surface-elevated"
                 : "border-hairline-strong bg-surface-elevated/95 text-ink hover:border-ink hover:bg-ink hover:text-surface-elevated fine:translate-y-1 fine:opacity-0 fine:group-focus-within:translate-y-0 fine:group-focus-within:opacity-100 fine:group-hover:translate-y-0 fine:group-hover:opacity-100"

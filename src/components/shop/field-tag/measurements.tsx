@@ -134,7 +134,7 @@ export function Measurements({
                 <label className="meta-mono text-ink-muted flex items-center gap-2 text-xs">
                   <span>Your {name.toLowerCase()}</span>
                   <input
-                    className="border-hairline-strong focus:border-ink text-ink w-20 border-b bg-transparent py-1 text-right font-mono text-sm outline-none"
+                    className="border-hairline-strong focus:border-ink text-ink w-20 border-b bg-transparent py-1 text-right font-mono text-base outline-none sm:text-sm"
                     defaultValue={yours}
                     inputMode="decimal"
                     min={0}

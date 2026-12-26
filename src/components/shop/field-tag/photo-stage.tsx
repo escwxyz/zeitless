@@ -205,7 +205,7 @@ function GalleryLightbox({
             {photos.length > 1 ? (
               <button
                 aria-label="Previous photo"
-                className="text-ink hover:bg-surface-subtle inline-flex size-9 items-center justify-center transition-colors"
+                className="text-ink hover:bg-surface-subtle inline-flex size-11 items-center justify-center transition-colors sm:size-9"
                 onClick={() => {
                   selectIndex(
                     (activeIndex - 1 + photos.length) % photos.length
@@ -218,7 +218,7 @@ function GalleryLightbox({
             ) : null}
             <button
               aria-label={zoomed ? "Zoom out" : "Zoom in"}
-              className="eyebrow text-ink hover:bg-surface-subtle inline-flex min-h-9 items-center gap-1.5 px-3 transition-colors"
+              className="eyebrow text-ink hover:bg-surface-subtle inline-flex min-h-11 items-center gap-1.5 px-3 transition-colors sm:min-h-9"
               onClick={() => {
                 setZoomed((current) => !current);
               }}
@@ -245,7 +245,7 @@ function GalleryLightbox({
             {photos.length > 1 ? (
               <button
                 aria-label="Next photo"
-                className="text-ink hover:bg-surface-subtle inline-flex size-9 items-center justify-center transition-colors"
+                className="text-ink hover:bg-surface-subtle inline-flex size-11 items-center justify-center transition-colors sm:size-9"
                 onClick={() => {
                   selectIndex((activeIndex + 1) % photos.length);
                 }}
@@ -260,7 +260,7 @@ function GalleryLightbox({
         {/* Bottom horizontal thumbnail rail on mobile (< md) */}
         <aside
           aria-label="Gallery thumbnails"
-          className="no-scrollbar border-hairline flex gap-2.5 overflow-x-auto border-t px-4 py-3 md:hidden"
+          className="no-scrollbar safe-pb-3 border-hairline flex gap-2.5 overflow-x-auto border-t px-4 pt-3 md:hidden"
         >
           {photos.map((photo, index) => {
             const active = index === activeIndex;
@@ -462,27 +462,32 @@ export function PhotoStage({ piece }: { piece: PieceView }) {
 
         {photos.length > 1 ? (
           <div className="flex items-center justify-between gap-4 px-5 sm:px-0">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1">
               {photos.map((photo, index) => (
                 <button
                   aria-current={index === mobileIndex ? "true" : undefined}
                   aria-label={`Go to photo ${index + 1}`}
-                  className={cn(
-                    "h-1.5 transition-all",
-                    index === mobileIndex
-                      ? "bg-ink w-7"
-                      : "bg-hairline-strong w-3"
-                  )}
+                  className="inline-flex min-h-11 items-center justify-center px-1"
                   key={`dot-${photo.url}-${index}`}
                   onClick={() => {
                     scrollMobileTo(index);
                   }}
                   type="button"
-                />
+                >
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "block h-1.5 transition-all",
+                      index === mobileIndex
+                        ? "bg-ink w-7"
+                        : "bg-hairline-strong w-3"
+                    )}
+                  />
+                </button>
               ))}
             </div>
             <button
-              className="eyebrow text-ink-muted hover:text-ink inline-flex min-h-9 items-center gap-1.5"
+              className="eyebrow text-ink-muted hover:text-ink inline-flex min-h-11 items-center gap-1.5 sm:min-h-9"
               onClick={() => {
                 openLightboxAt(mobileIndex);
               }}

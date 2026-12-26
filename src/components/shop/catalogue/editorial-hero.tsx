@@ -50,13 +50,16 @@ export function EditorialHero({
     <section className="border-hairline relative overflow-hidden border-b">
       <ArchivalCanvas variant="hero" />
 
-      <div className="relative z-10 mx-auto grid max-w-[1440px] gap-8 px-5 pt-8 pb-12 sm:gap-10 md:px-10 md:pt-18 md:pb-22 lg:grid-cols-12 lg:items-end lg:gap-10">
-        <div className="flex flex-col items-start gap-5 sm:gap-7 lg:col-span-7">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <div className="relative z-10 mx-auto grid max-w-[1440px] gap-8 px-4 pt-8 pb-16 sm:gap-10 sm:px-5 sm:pb-14 md:px-10 md:pt-18 md:pb-22 lg:grid-cols-12 lg:items-end lg:gap-10">
+        <div className="flex min-w-0 flex-col items-start gap-5 sm:gap-7 lg:col-span-7">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 sm:gap-x-4 sm:gap-y-2">
             <span className="eyebrow text-ink-muted">
               Zeitless Archive · Issue 01
             </span>
-            <span aria-hidden="true" className="text-hairline-strong">
+            <span
+              aria-hidden="true"
+              className="text-hairline-strong hidden sm:inline"
+            >
               /
             </span>
             <span className="meta-mono text-ink-secondary">
@@ -76,12 +79,18 @@ export function EditorialHero({
             individually, measured flat in centimetres, and sold once.
           </p>
 
-          <div className="grid w-full grid-cols-2 gap-2.5 pt-1 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-3">
-            <a className="btn-primary px-4 sm:px-6" href="#catalogue">
+          <div className="grid w-full grid-cols-1 gap-2.5 pt-1 min-[360px]:grid-cols-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-3">
+            <a
+              className="btn-primary px-4 whitespace-nowrap sm:px-6"
+              href="#catalogue"
+            >
               <span>Catalogue</span>
               <ArrowDownIcon aria-hidden="true" className="size-3.5" />
             </a>
-            <Link className="btn-secondary px-4 sm:px-6" to="/archive">
+            <Link
+              className="btn-secondary px-4 whitespace-nowrap sm:px-6"
+              to="/archive"
+            >
               Sold Archive
             </Link>
           </div>
@@ -179,7 +188,7 @@ export function ManifestoBand() {
       <div className="border-hairline divide-hairline mx-auto grid max-w-[1440px] divide-y md:grid-cols-3 md:divide-x md:divide-y-0">
         {PILLARS.map((pillar) => (
           <div
-            className="scroll-reveal flex flex-col gap-2.5 px-5 py-8 md:px-10 md:py-10"
+            className="scroll-reveal flex flex-col gap-2 px-4 py-7 sm:px-5 sm:py-8 md:px-10 md:py-10"
             key={pillar.index}
           >
             <span className="meta-mono text-accent">{pillar.index}</span>

@@ -46,7 +46,7 @@ function TrackingNumber({
         aria-label={
           copied ? "Copied tracking number" : `Copy tracking number ${number}`
         }
-        className="text-ink-muted hover:text-ink inline-flex size-8 items-center justify-center transition-colors"
+        className="text-ink-muted hover:text-ink inline-flex size-10 items-center justify-center transition-colors sm:size-8"
         onClick={() => {
           copy().catch(() => {
             setCopied(false);
@@ -237,7 +237,7 @@ export function OrderDispatch({
   return (
     <div className="grid gap-8 lg:grid-cols-12">
       <div className="flex flex-col gap-7 lg:col-span-7">
-        <div className="border-hairline bg-surface-elevated border px-8 py-6">
+        <div className="border-hairline bg-surface-elevated border px-5 py-6 sm:px-8">
           <RouteLine order={order} />
         </div>
         {order.state === "cancelled" ? (

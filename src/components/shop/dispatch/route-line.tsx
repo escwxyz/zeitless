@@ -26,7 +26,7 @@ export function RouteLine({ order }: { order: OrderView }) {
   const reached = REACHED[order.state];
 
   return (
-    <div className="relative py-4">
+    <div className="relative px-3 py-4 sm:px-4">
       <ol aria-label="Order progress" className="flex items-start">
         {STOPS.map((stop, index) => {
           const done = !cancelled && index <= reached;
@@ -62,7 +62,7 @@ export function RouteLine({ order }: { order: OrderView }) {
                 )}
                 <span
                   className={cn(
-                    "eyebrow whitespace-nowrap",
+                    "eyebrow route-stop-label whitespace-nowrap",
                     stopTextClass(current, done)
                   )}
                 >

@@ -18,8 +18,8 @@ export function SiteFooter() {
   const left = releaseAtMs === null ? null : timeLeft(releaseAtMs, now);
 
   return (
-    <footer className="border-hairline bg-surface-subtle/50 mt-24 border-t">
-      <div className="mx-auto flex max-w-[1440px] flex-col gap-12 px-5 py-14 md:px-10 md:py-16">
+    <footer className="border-hairline bg-surface-subtle/50 mt-16 border-t md:mt-24">
+      <div className="mx-auto flex max-w-[1440px] flex-col gap-10 px-4 py-12 sm:px-5 md:gap-12 md:px-10 md:py-16">
         <div className="grid gap-10 md:grid-cols-12">
           <div className="flex flex-col gap-4 md:col-span-5">
             <Wordmark />

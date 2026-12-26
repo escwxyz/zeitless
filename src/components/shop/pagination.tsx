@@ -57,9 +57,9 @@ export function Pagination({ page, totalPages, totalPieces }: PaginationProps) {
   return (
     <nav
       aria-label="Catalogue pages"
-      className="border-hairline flex items-center justify-between gap-4 border-t pt-8"
+      className="border-hairline grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-t pt-8 sm:gap-4"
     >
-      <div className="min-w-28">
+      <div className="justify-self-start">
         {page > 1 ? (
           <PageLink label="Previous page" page={page - 1}>
             <ArrowLeftIcon aria-hidden="true" className="size-3.5" /> Prev
@@ -75,7 +75,7 @@ export function Pagination({ page, totalPages, totalPieces }: PaginationProps) {
           {totalPieces} {totalPieces === 1 ? "Piece" : "Pieces"}
         </p>
       </div>
-      <div className="flex min-w-28 justify-end">
+      <div className="justify-self-end">
         {page < totalPages ? (
           <PageLink label="Next page" page={page + 1}>
             Next <ArrowRightIcon aria-hidden="true" className="size-3.5" />

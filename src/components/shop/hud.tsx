@@ -26,11 +26,11 @@ export function Hud() {
 
   return (
     <header className="site-header">
-      <div className="mx-auto flex h-full max-w-[1440px] items-center justify-between gap-3 px-5 lg:gap-4 lg:px-10">
-        <div className="flex items-center gap-6">
+      <div className="mx-auto flex h-full max-w-[1440px] items-center justify-between gap-2 px-4 sm:gap-3 sm:px-5 lg:gap-4 lg:px-10">
+        <div className="flex min-w-0 items-center gap-6">
           <Link
             aria-label="Zeitless Archive home"
-            className="inline-flex min-h-10 items-center"
+            className="inline-flex min-h-11 items-center sm:min-h-10"
             to="/"
           >
             <Wordmark />
@@ -39,10 +39,10 @@ export function Hud() {
 
         <PrimaryNav />
 
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-3 lg:gap-4">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-3 lg:gap-4">
           <button
             aria-label="Filter catalogue"
-            className="eyebrow text-ink-secondary hover:text-ink inline-flex min-h-10 items-center gap-2 px-2 transition-colors"
+            className="eyebrow text-ink-secondary hover:text-ink inline-flex min-h-11 min-w-11 items-center justify-center gap-2 px-2 transition-colors sm:min-h-10 sm:min-w-10"
             onClick={() => {
               openFilter(true);
             }}
@@ -71,7 +71,7 @@ export function Hud() {
 
           <button
             aria-label={`Open Cart, ${cart.pieces.length} ${cart.pieces.length === 1 ? "Piece" : "Pieces"}`}
-            className="eyebrow text-ink hover:text-ink-secondary inline-flex min-h-10 items-center gap-2 px-2 transition-colors"
+            className="eyebrow text-ink hover:text-ink-secondary inline-flex min-h-11 items-center gap-1.5 px-2 transition-colors sm:min-h-10 sm:gap-2"
             data-cart-target
             onClick={() => {
               openCart(true);
@@ -87,7 +87,7 @@ export function Hud() {
 
           <button
             aria-label="Open menu"
-            className="text-ink inline-flex min-h-10 min-w-10 items-center justify-center md:hidden"
+            className="text-ink inline-flex min-h-11 min-w-11 items-center justify-center md:hidden"
             onClick={() => {
               openMenu(true);
             }}
