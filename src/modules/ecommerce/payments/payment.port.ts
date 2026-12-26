@@ -21,8 +21,8 @@ export interface CreateSessionInput {
   email: string;
   currency: Currency;
   lines: readonly SessionLine[];
-  shipping: { name: string; amount: number; country: string };
-  /** Shown on Stripe's page beside the shipping address, for duties outside the EU. */
+  shipping: { name: string; amount: number; address: ShippingAddress };
+  /** Shown on Stripe's page beside the pay button, for duties outside the EU. */
   shippingNote?: string;
   expiresAt: Date;
   successUrl: string;
@@ -39,18 +39,21 @@ export interface ShippingAddress {
   country: string;
 }
 
+export interface PaidEvent {
+  id: string;
+  type: "paid";
+  checkoutId: string;
+  sessionId: string;
+  paymentIntentId: string;
+  currency: string;
+  amountTotal: number;
+  /** Only on sessions from before the Checkout itself recorded the address. */
+  shippingAddress: ShippingAddress | null;
+}
+
 /** A Stripe event, reduced to what the commerce module acts on. */
 export type PaymentEvent =
-  | {
-      id: string;
-      type: "paid";
-      checkoutId: string;
-      sessionId: string;
-      paymentIntentId: string;
-      currency: string;
-      amountTotal: number;
-      shippingAddress: ShippingAddress | null;
-    }
+  | PaidEvent
   | {
       id: string;
       type: "failed";
@@ -67,6 +70,8 @@ export interface PaymentPort {
   ) => Promise<{ id: string; url: string }>;
   /** Only an expired session is safe to release. Paid and pending sessions await a webhook. */
   expireSession: (sessionId: string) => Promise<"expired" | "paid" | "pending">;
+  /** The session's payment, asked of Stripe directly. `null` while it isn't paid. */
+  findPayment: (sessionId: string) => Promise<PaidEvent | null>;
   /** Refunds a payment, in full when `amount` is left out. Safe to repeat with the same key. */
   refund: (input: {
     paymentIntentId: string;

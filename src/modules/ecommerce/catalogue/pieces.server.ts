@@ -24,3 +24,24 @@ export async function findPieces(
 
   return docs;
 }
+
+/** The names of these Pieces' Brands, by Brand ID. */
+export async function brandNames(
+  payload: BasePayload,
+  pieces: readonly Piece[]
+): Promise<ReadonlyMap<string, string>> {
+  const ids = pieces.flatMap(({ brands }) =>
+    (brands ?? []).map((brand) => relationId(brand)!)
+  );
+
+  const { docs } = await payload.find({
+    collection: "brands",
+    where: { id: { in: [...new Set(ids)] } },
+    select: { name: true },
+    depth: 0,
+    pagination: false,
+    overrideAccess: true,
+  });
+
+  return new Map(docs.map(({ id, name }) => [id, name]));
+}

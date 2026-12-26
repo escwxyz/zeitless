@@ -11,6 +11,7 @@ import {
   seedDrop,
   seedPiece,
   seedSettings,
+  shipTo,
   startedCheckout,
 } from "@/test/shop";
 import type { Shop } from "@/test/shop";
@@ -67,7 +68,7 @@ describe("Drops", () => {
       // A Scheduled Piece can be seen but not bought
       const early = await shop.commerce.startCheckout(
         customer(),
-        { pieces: ids, country: "DE" },
+        { pieces: ids, shippingAddress: shipTo("DE") },
         "EUR"
       );
 
@@ -265,7 +266,7 @@ describe("Drops", () => {
       await expect(
         shop.commerce.startCheckout(
           customer(),
-          { pieces: ids.slice(0, 3), country: "DE" },
+          { pieces: ids.slice(0, 3), shippingAddress: shipTo("DE") },
           "EUR"
         )
       ).resolves.toStrictEqual({
@@ -289,7 +290,7 @@ describe("Drops", () => {
       await expect(
         shop.commerce.startCheckout(
           who,
-          { pieces: [second, third], country: "DE" },
+          { pieces: [second, third], shippingAddress: shipTo("DE") },
           "EUR"
         )
       ).resolves.toMatchObject({ kind: "drop-limit", alreadyBought: 1 });

@@ -64,7 +64,7 @@ To add a secret, add it to `deploy.yml`, `.dev.vars.example` and `src/env.d.ts`.
 
 2. Create a Cloudflare API token from the **Edit Cloudflare Workers** template, and add the account permissions **D1: Edit** and **Queues: Edit**. Limit it to this account and the `zeitless.com` zone, then run `gh secret set CLOUDFLARE_API_TOKEN`.
 3. In Google's OAuth client, allow `https://zeitless.com/api/auth/callback/google`.
-4. In Stripe, send webhooks to `https://zeitless.com/api/stripe/webhook`.
+4. In Stripe, add a webhook endpoint for `https://zeitless.com/api/stripe/webhook` with the events `checkout.session.completed`, `checkout.session.expired`, `checkout.session.async_payment_succeeded` and `checkout.session.async_payment_failed`, then run `gh secret set STRIPE_WEBHOOK_SECRET` with that endpoint's signing secret and redeploy. Sandboxes and live mode each need their own endpoint, matching the mode of `STRIPE_SECRET_KEY`.
 5. Connect `assets.zeitless.com` to the `zeitless-r2` bucket, under the bucket's **Settings** > **Custom Domains**.
 6. Turn on **Transformations** for the `zeitless.com` zone, under **Images** > **Transformations**. Until then, every `/cdn-cgi/image/` URL returns a 404 and product photos don't load.
 7. Right after the first deploy, open `https://zeitless.com/admin` and create the first admin. Until someone does, anyone can.

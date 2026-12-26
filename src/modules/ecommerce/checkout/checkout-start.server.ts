@@ -3,8 +3,12 @@ import type { BasePayload } from "payload";
 import { MINUTE_MS } from "@/lib/clock";
 import type { Clock } from "@/lib/clock";
 import { normalizeEmail } from "@/lib/email";
+import { relationId } from "@/lib/relations";
 import { hashToken, newToken } from "@/lib/tokens";
-import { findPieces } from "@/modules/ecommerce/catalogue/pieces.server";
+import {
+  brandNames,
+  findPieces,
+} from "@/modules/ecommerce/catalogue/pieces.server";
 import { CommerceError } from "@/modules/ecommerce/commerce/commerce-error";
 import { asCommerce } from "@/modules/ecommerce/commerce/commerce.access";
 import type { StateMoves } from "@/modules/ecommerce/commerce/state-moves.d1";
@@ -14,6 +18,7 @@ import { isCurrency } from "@/modules/ecommerce/pricing/currencies";
 import type { Currency } from "@/modules/ecommerce/pricing/currencies";
 import { exchangeRate } from "@/modules/ecommerce/pricing/exchange-rates.server";
 import { shippingFor } from "@/modules/ecommerce/shipping/shipping-zones.server";
+import type { Piece } from "@/payload-types";
 
 import { checkoutAmounts } from "./checkout-amounts";
 import { releaseHolds } from "./checkout-ending.server";
@@ -26,6 +31,19 @@ export const HOLD_MINUTES = 30;
 // Stripe refuses a session that expires sooner than 30 minutes after it is created, so the
 // session outlives the Hold by a minute, and expiring the Checkout expires the session with it.
 const SESSION_OUTLIVES_HOLD_MS = MINUTE_MS;
+
+/** A Piece as Stripe's page and receipt name it: its Brands, then its title. */
+function pieceName(
+  title: string,
+  brandIds: Piece["brands"],
+  names: ReadonlyMap<string, string>
+) {
+  const brands = (brandIds ?? [])
+    .map((brand) => names.get(relationId(brand) ?? ""))
+    .filter((name) => name !== undefined);
+
+  return [brands.join(" × "), title].filter((part) => part !== "").join(" ");
+}
 
 export interface CheckoutStartDeps {
   payload: BasePayload;
@@ -57,6 +75,7 @@ export function createCheckoutStart({
   ): Promise<StartCheckoutResult> {
     const email = normalizeEmail(customer.email);
     const pieceIds = [...new Set(cart.pieces)];
+    const { country, ...address } = cart.shippingAddress;
 
     if (pieceIds.length === 0) {
       throw new CommerceError("empty-cart", "Your Cart is empty.");
@@ -71,7 +90,7 @@ export function createCheckoutStart({
 
     const [rate, zone] = await Promise.all([
       exchangeRate(payload, currency),
-      shippingFor(payload, cart.country, asCommerce),
+      shippingFor(payload, country, asCommerce),
     ]);
 
     if (zone === null) {
@@ -121,7 +140,8 @@ export function createCheckoutStart({
         currency,
         exchangeRate: rate,
         lines,
-        country: cart.country,
+        country,
+        shippingAddress: address,
         shippingZone: zone.id,
         shippingAmount,
         total,
@@ -170,18 +190,21 @@ export function createCheckoutStart({
     let session: { id: string; url: string };
 
     try {
+      const brands = await brandNames(payload, pieces);
+
       session = await payments.createSession({
         checkoutId: checkout.id,
         email,
         currency,
-        lines: lines.map(({ piece, amount }) => ({
-          name: byId.get(piece)!.title,
-          amount,
-        })),
+        lines: lines.map(({ piece, amount }) => {
+          const { title, brands: ids } = byId.get(piece)!;
+
+          return { name: pieceName(title, ids, brands), amount };
+        }),
         shipping: {
           name: quote.zone,
           amount: shippingAmount,
-          country: cart.country,
+          address: cart.shippingAddress,
         },
         shippingNote: quote.dutiesOnDelivery
           ? "Import duties and taxes are paid on delivery."

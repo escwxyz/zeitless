@@ -120,6 +120,26 @@ export const Checkouts: CollectionConfig = {
       ],
     },
     {
+      // Where the Customer asked for the Order to go, in the `country` above. Empty on Checkouts
+      // from when Stripe's page still asked for it.
+      name: "shippingAddress",
+      type: "group",
+      admin: { readOnly: true },
+      fields: [
+        { name: "name", type: "text" },
+        { name: "line1", type: "text" },
+        { name: "line2", type: "text" },
+        {
+          type: "row",
+          fields: [
+            { name: "postalCode", type: "text" },
+            { name: "city", type: "text" },
+            { name: "region", type: "text" },
+          ],
+        },
+      ],
+    },
+    {
       // A hash of the token in the link that abandons this Checkout from Stripe's page
       name: "abandonTokenHash",
       type: "text",
