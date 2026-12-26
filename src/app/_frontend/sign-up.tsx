@@ -8,14 +8,15 @@ import {
 import { useFormSubmit } from "@/hooks/use-form-submit";
 import { authClient } from "@/modules/system/auth/auth-client";
 import {
-  redirectSearchSchema,
+  authSearchSchema,
   signUpSchema,
 } from "@/modules/system/auth/auth.schema";
+import { GoogleSignIn } from "@/modules/system/auth/google-sign-in.component";
 
 const route = getRouteApi("/_frontend/sign-up");
 
 function SignUpPage() {
-  const { redirect } = route.useSearch();
+  const { error: googleError, redirect } = route.useSearch();
   const navigate = useNavigate();
 
   const { error, onSubmit, pending } = useFormSubmit(async (formData) => {
@@ -83,6 +84,7 @@ function SignUpPage() {
           {pending ? "Creating account…" : "Create account"}
         </button>
       </form>
+      <GoogleSignIn error={googleError} page="/sign-up" redirect={redirect} />
       <p>
         Already have an account?{" "}
         <Link className="underline" search={{ redirect }} to="/sign-in">
@@ -96,5 +98,5 @@ function SignUpPage() {
 export const Route = createFileRoute("/_frontend/sign-up")({
   component: SignUpPage,
   head: () => ({ meta: [{ title: "Create an account" }] }),
-  validateSearch: redirectSearchSchema,
+  validateSearch: authSearchSchema,
 });

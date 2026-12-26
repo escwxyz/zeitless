@@ -16,6 +16,7 @@ import { useAuthSubmit } from "@/hooks/use-auth-submit";
 
 import { authClient } from "./auth-client";
 import { signUpSchema } from "./auth.schema";
+import { AdminGoogleSignIn } from "./google-sign-in.admin";
 
 import styles from "./admin-auth.module.css";
 
@@ -30,7 +31,11 @@ const validatePassword: PasswordFieldValidation = async (value, options) =>
  * Stands in for Payload's create-first-user view, which needs the local strategy. Better Auth
  * makes the first account an admin (see `databaseHooks` in `auth.server.ts`).
  */
-export function AdminCreateFirstUser() {
+export function AdminCreateFirstUser({
+  googleError,
+}: {
+  googleError?: string;
+}) {
   const { t } = useTranslation();
 
   const { onSubmit, pending } = useAuthSubmit(async (data) => {
@@ -97,6 +102,7 @@ export function AdminCreateFirstUser() {
           </FormSubmit>
         </div>
       </Form>
+      <AdminGoogleSignIn error={googleError} requestSignUp />
     </>
   );
 }

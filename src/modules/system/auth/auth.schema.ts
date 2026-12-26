@@ -9,6 +9,11 @@ export const redirectSearchSchema = z.object({
     .catch(undefined),
 });
 
+/** Pages with a sign-in form, where a failed Google sign-in returns with `?error=`. */
+export const authSearchSchema = redirectSearchSchema.extend({
+  error: z.string().optional().catch(undefined),
+});
+
 export const signInSchema = z.object({
   email: z.email(),
   password: z.string().min(1),
