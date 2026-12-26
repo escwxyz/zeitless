@@ -30,17 +30,42 @@ If you prefer not to use Tailwind CSS:
 3. Remove `tailwindcss()` from the plugins array in `vite.config.ts`
 4. Remove `@tailwindcss/vite` and `tailwindcss` from `package.json`
 
-## Deploy to Cloudflare Workers
+## Deployment
 
-This project uses the Cloudflare Vite plugin (configured in `vite.config.ts`) and `wrangler.jsonc`:
+Merging into `main` runs `.github/workflows/deploy.yml`. It runs the tests, builds, migrates the remote D1 database, then deploys the Worker with its secrets. To redeploy without a merge, for example after changing a secret, run `gh workflow run deploy.yml`.
 
-1. Install Wrangler: `npm install -g wrangler`
-2. Authenticate: `wrangler login`
-3. Deploy: `npx wrangler deploy`
+### Where each value lives
 
-For production env vars, run `wrangler secret put MY_VAR` for each secret listed in `.env.example`. Public (non-secret) vars go in `wrangler.jsonc` under `vars`.
+| Value | Where | Needed for |
+| --- | --- | --- |
+| `CLOUDFLARE_API_TOKEN` | Actions secret | Deploying (required) |
+| `CLOUDFLARE_ACCOUNT_ID` | Actions variable | Deploying (required) |
+| `PAYLOAD_SECRET`, `BETTER_AUTH_SECRET` | Actions secret | The Worker (required) |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Actions secret | Google sign-in |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Actions secret | Payments |
+| `VITE_STOREFRONT_DATA` | `.env.production` | `live`, so production builds show the real catalogue and never mock data |
+| `BETTER_AUTH_URL`, `SHOP_URL`, `EMAIL_FROM` | `vars` in `wrangler.jsonc` | Public settings |
 
-KV, D1, R2, and Durable Object bindings are configured in `wrangler.jsonc` — see https://developers.cloudflare.com/workers/wrangler/configuration/.
+Set them with `gh secret set <NAME>` and `gh variable set <NAME>`. GitHub is the source of truth: each deploy overwrites the Worker's secrets with the ones set there. Deleting a secret from GitHub doesn't remove it from the Worker, so also run `bunx wrangler secret delete <NAME>`.
+
+To add a secret, add it to `deploy.yml`, `.dev.vars.example` and `src/env.d.ts`. For local development, copy `.dev.vars.example` to `.dev.vars`.
+
+### Migrations
+
+`payload migrate:create` writes `import { MigrateUpArgs, MigrateDownArgs, sql }`, which Node can't load because the first two are types. Move them to their own `import type` line, like the existing migrations. The Test workflow fails if you forget.
+
+### First-time setup
+
+1. Create the bucket and the queue:
+
+   ```bash
+   bunx wrangler r2 bucket create zeitless-r2 --jurisdiction eu
+   bunx wrangler queues create zeitless-emails
+   ```
+
+2. Create a Cloudflare API token from the **Edit Cloudflare Workers** template, and add the account permissions **D1: Edit** and **Queues: Edit**. Limit it to this account and the `zeitless.com` zone, then run `gh secret set CLOUDFLARE_API_TOKEN`.
+3. In Google's OAuth client, allow `https://zeitless.com/api/auth/callback/google`.
+4. In Stripe, send webhooks to `https://zeitless.com/api/stripe/webhook`.
 
 ## Routing
 

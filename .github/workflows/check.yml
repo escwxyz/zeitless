@@ -54,4 +54,5 @@ jobs:
           fi
 
           echo "Checking ${#files[@]} files changed since ${base}"
-          vp check "${files[@]}"
+          # A change to only Markdown, YAML or JSON leaves nothing to lint, which isn't a failure
+          vp check --no-error-on-unmatched-pattern "${files[@]}"

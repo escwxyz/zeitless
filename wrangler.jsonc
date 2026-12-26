@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "tanstack-start-app",
+  "name": "zeitless",
   // TanStack Start's custom server entry, which also exports the shop's Durable Objects and its
   // Cron and Queue handlers. The Cloudflare Vite plugin builds it into the Worker.
   "main": "./src/server.ts",
@@ -16,8 +16,8 @@
     "disable_nodejs_console_module",
   ],
   "routes": [{ "pattern": "zeitless.com", "custom_domain": true }],
-  // `.dev.vars` overrides these in `vp dev`. Set BETTER_AUTH_SECRET, GOOGLE_CLIENT_ID,
-  // GOOGLE_CLIENT_SECRET, STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET with `wrangler secret put`.
+  // `.dev.vars` overrides these in `vp dev`. Secrets come from GitHub Actions, which uploads them
+  // with each deploy (.github/workflows/deploy.yml).
   // Google's OAuth client must allow `<BETTER_AUTH_URL>/api/auth/callback/google`. Emails go out through Cloudflare Email
   // Service (the EMAIL binding below), from EMAIL_FROM on a domain onboarded to it.
   "vars": {

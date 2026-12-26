@@ -1,0 +1,97 @@
+# Deploys to Cloudflare when a pull request merges into main: tests, builds, migrates the remote
+# D1, then uploads the Worker together with its secrets. See "Deployment" in README.md.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  # Redeploys main by hand, for example after changing a secret
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/test.yml
+
+  deploy:
+    name: Deploy to Cloudflare
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # One at a time, and never cancelled: stopping halfway could interrupt a migration
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - name: Check required settings
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          PAYLOAD_SECRET: ${{ secrets.PAYLOAD_SECRET }}
+          BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+          STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+        run: |
+          missing=0
+          for name in CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_TOKEN PAYLOAD_SECRET BETTER_AUTH_SECRET; do
+            if [ -z "${!name}" ]; then
+              echo "::error::${name} is not set in the repository's Actions settings"
+              missing=1
+            fi
+          done
+
+          # The Worker runs without these, but Google sign-in or payments won't work
+          for name in GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET; do
+            if [ -z "${!name}" ]; then
+              echo "::warning::${name} is not set, so this deploy won't upload it"
+            fi
+          done
+
+          exit "$missing"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: voidzero-dev/setup-vp@18364cd6654b7cbd8e66ce9e864c858e19681f28 # v1.23.1
+        with:
+          cache: true
+
+      # Reads its public `VITE_*` settings from .env.production
+      - name: Build
+        run: vp run build
+
+      # Before the new Worker goes live, so its code never runs against the old schema. The old
+      # Worker serves requests in between, so migrations have to stay compatible with it.
+      - name: Migrate database
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          PAYLOAD_SECRET: ${{ secrets.PAYLOAD_SECRET }}
+        run: vp run deploy:database
+
+      # Unset secrets are left out, which keeps the value the Worker already has. JSON, because
+      # Wrangler expands `$` in dotenv files.
+      - name: Deploy Worker
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          PAYLOAD_SECRET: ${{ secrets.PAYLOAD_SECRET }}
+          BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+          STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+        run: |
+          secrets_file="$RUNNER_TEMP/worker-secrets.json"
+          trap 'rm -f "$secrets_file"' EXIT
+
+          (umask 077 && jq -n '$ENV
+            | { PAYLOAD_SECRET, BETTER_AUTH_SECRET, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET,
+                STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET }
+            | with_entries(select(.value != ""))' > "$secrets_file")
+
+          vp exec wrangler deploy --secrets-file "$secrets_file" --message "$GITHUB_SHA"
