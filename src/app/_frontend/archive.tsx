@@ -28,7 +28,7 @@ const route = getRouteApi("/_frontend/archive");
 const PAGE_SIZE = 24;
 
 const archiveSearch = catalogueFilters.extend({
-  view: z.enum(["index", "gallery"]).optional(),
+  view: z.enum(["index", "gallery"]).optional().catch(undefined),
 });
 
 function ArchivePage() {

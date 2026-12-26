@@ -12,13 +12,17 @@ import { FILTER_NAMES } from "@/components/shop/filter-palette";
 import { Pagination } from "@/components/shop/pagination";
 import { getCatalogue } from "@/modules/ecommerce/catalogue/catalogue.function";
 import { catalogueFilters } from "@/modules/ecommerce/catalogue/catalogue.schema";
+import { categoryPath } from "@/modules/ecommerce/catalogue/category-tree";
 
 const route = getRouteApi("/_frontend/");
 const layout = getRouteApi("/_frontend");
 
 const homeSearch = catalogueFilters.extend({
-  view: z.enum(["gallery", "editorial", "index", "sheet", "line"]).optional(),
-  at: z.string().optional(),
+  view: z
+    .enum(["gallery", "editorial", "index", "sheet", "line"])
+    .optional()
+    .catch(undefined),
+  at: z.string().optional().catch(undefined),
 });
 
 function normalizeView(
@@ -43,6 +47,8 @@ function CataloguePage() {
   const activeFilterCount = FILTER_NAMES.filter(
     (name) => search[name] !== undefined
   ).length;
+
+  const category = categoryPath(facets.categories, search.category).at(-1);
 
   const showHero = activeFilterCount === 0 && pagination.page === 1;
 
@@ -87,7 +93,10 @@ function CataloguePage() {
               className="font-editorial text-headline text-ink"
               id="catalogue-heading"
             >
-              {activeFilterCount > 0 ? "Filtered Archive" : "Available Pieces"}
+              {category?.label ??
+                (activeFilterCount > 0
+                  ? "Filtered Archive"
+                  : "Available Pieces")}
             </h2>
           </div>
           <p className="meta-mono text-ink-muted">

@@ -13,6 +13,7 @@ import { useAtom } from "jotai";
 import { menuOpenAtom } from "@/atoms/ui";
 import { CurrencySwitcher } from "@/modules/ecommerce/pricing/currency-switcher.component";
 
+import { CategoryLink, CategoryList } from "./category-list";
 import { Wordmark } from "./wordmark";
 
 const layout = getRouteApi("/_frontend");
@@ -20,7 +21,7 @@ const layout = getRouteApi("/_frontend");
 export function MobileMenu() {
   const [open, setOpen] = useAtom(menuOpenAtom);
 
-  const { currency, currencies, nextDrop, piecesOnLine } =
+  const { currency, currencies, facets, nextDrop, piecesOnLine } =
     layout.useLoaderData();
 
   const close = () => {
@@ -47,7 +48,7 @@ export function MobileMenu() {
 
         <nav
           aria-label="Mobile"
-          className="flex flex-1 flex-col gap-1 px-6 py-8"
+          className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-6 py-8"
         >
           <Link
             className="font-editorial text-headline text-ink hover:text-ink-secondary py-2 transition-colors"
@@ -56,6 +57,17 @@ export function MobileMenu() {
           >
             Catalogue
           </Link>
+          <CategoryList
+            categories={facets.categories}
+            className="border-hairline mb-3 border-l pl-4"
+            renderLink={(category) => (
+              <CategoryLink
+                category={category}
+                className="text-ink-secondary hover:text-ink data-[status=active]:text-ink flex min-h-10 items-center text-base transition-colors data-[status=active]:font-medium"
+                onClick={close}
+              />
+            )}
+          />
           {nextDrop === null ? null : (
             <Link
               className="font-editorial text-headline text-ink hover:text-ink-secondary flex items-center gap-3 py-2 transition-colors"

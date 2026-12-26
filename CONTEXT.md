@@ -26,7 +26,7 @@ A small curated reseller of second-hand fashion and streetwear. Staff source, li
 
 **Brand**: A label that made a Piece, from a Staff-managed list. A collaboration is simply a Piece with several Brands. _Avoid_: Label, designer, maker, collab
 
-**Category**: The one kind of garment or accessory a Piece is (for example Jackets, Tees, Sneakers), from a short fixed hierarchy. _Avoid_: Type, department
+**Category**: The one kind of garment or accessory a Piece is (for example Jackets, Tees, Sneakers), from a short fixed hierarchy (for example Outerwear > Jackets). Browsing a Category shows the Pieces of every Category under it too. _Avoid_: Type, department
 
 **Style**: An aesthetic a Piece belongs to (for example gorpcore, techwear, workwear), from a Staff-managed list. A Piece can have several. _Avoid_: Tag, vibe, aesthetic
 

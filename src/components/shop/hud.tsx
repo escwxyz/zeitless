@@ -12,15 +12,13 @@ import { cn } from "@/lib/utils";
 import { CurrencySwitcher } from "@/modules/ecommerce/pricing/currency-switcher.component";
 
 import { RollNumber } from "./motion/roll-number";
+import { navLinkClass, PrimaryNav } from "./primary-nav";
 import { Wordmark } from "./wordmark";
 
 const layout = getRouteApi("/_frontend");
 
-const navLinkClass =
-  "eyebrow text-ink-secondary hover:text-ink inline-flex min-h-10 shrink-0 items-center px-1 whitespace-nowrap transition-colors data-[status=active]:text-ink";
-
 export function Hud() {
-  const { currency, currencies, nextDrop } = layout.useLoaderData();
+  const { currency, currencies } = layout.useLoaderData();
   const cart = useCart();
   const openCart = useSetAtom(cartOpenAtom);
   const openFilter = useSetAtom(filterOpenAtom);
@@ -39,31 +37,7 @@ export function Hud() {
           </Link>
         </div>
 
-        <nav
-          aria-label="Primary"
-          className="hidden items-center gap-5 md:flex lg:gap-7"
-        >
-          <Link
-            activeOptions={{ exact: true, includeSearch: false }}
-            className={navLinkClass}
-            to="/"
-          >
-            Catalogue
-          </Link>
-          {nextDrop === null ? null : (
-            <Link
-              className={`${navLinkClass} gap-2`}
-              params={{ slug: nextDrop.slug }}
-              to="/drops/$slug"
-            >
-              <span aria-hidden="true" className="status-dot" />
-              <span>{nextDrop.name}</span>
-            </Link>
-          )}
-          <Link className={navLinkClass} to="/archive">
-            Archive
-          </Link>
-        </nav>
+        <PrimaryNav />
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-3 lg:gap-4">
           <button

@@ -268,8 +268,37 @@ async function seedSettings(payload: Payload, req?: PayloadRequest) {
   });
 }
 
+async function seedCategories(payload: Payload, req?: PayloadRequest) {
+  const ids = new Map<string, string>();
+
+  const create = async (name: string, parent?: string) => {
+    const { id } = await payload.create({
+      collection: "categories",
+      data: { name, slug: slugify(name), parent },
+      overrideAccess: true,
+      req,
+    });
+
+    ids.set(name, id);
+
+    return id;
+  };
+
+  await Promise.all(
+    MOCK_CATEGORIES.map(async ({ name, children }) => {
+      const parent = await create(name);
+
+      await Promise.all(
+        children.map(async (child) => await create(child, parent))
+      );
+    })
+  );
+
+  return ids;
+}
+
 async function seedTaxonomies(payload: Payload, req?: PayloadRequest) {
-  const [brands, categories, styles] = await Promise.all([
+  const [brands, categoryIds, styles] = await Promise.all([
     Promise.all(
       MOCK_BRANDS.map(async (name) => {
         const meta = BRAND_DESCRIPTION_MAP.get(name) ?? {
@@ -291,18 +320,7 @@ async function seedTaxonomies(payload: Payload, req?: PayloadRequest) {
         return [name, doc.id] as const;
       })
     ),
-    Promise.all(
-      MOCK_CATEGORIES.map(async (name) => {
-        const doc = await payload.create({
-          collection: "categories",
-          data: { name, slug: slugify(name) },
-          overrideAccess: true,
-          req,
-        });
-
-        return [name, doc.id] as const;
-      })
-    ),
+    seedCategories(payload, req),
     Promise.all(
       MOCK_STYLES.map(async (name) => {
         const doc = await payload.create({
@@ -319,7 +337,7 @@ async function seedTaxonomies(payload: Payload, req?: PayloadRequest) {
 
   return {
     brandIds: new Map(brands),
-    categoryIds: new Map(categories),
+    categoryIds,
     styleIds: new Map(styles),
   };
 }

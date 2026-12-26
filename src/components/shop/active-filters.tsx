@@ -4,6 +4,7 @@ import { useSetAtom } from "jotai";
 
 import { filterOpenAtom } from "@/atoms/ui";
 import type { CatalogueFilters } from "@/modules/ecommerce/catalogue/catalogue.schema";
+import { flattenCategories } from "@/modules/ecommerce/catalogue/category-tree";
 
 import { FILTER_NAMES } from "./filter-palette";
 
@@ -29,9 +30,11 @@ export function ActiveFilters({ to }: { to: "/" | "/archive" }) {
 
   const labelOf = (name: string, value: string) =>
     (TAXONOMIES.has(name)
-      ? [...facets.brands, ...facets.categories, ...facets.styles].find(
-          (option) => option.value === value
-        )?.label
+      ? [
+          ...facets.brands,
+          ...flattenCategories(facets.categories),
+          ...facets.styles,
+        ].find((option) => option.value === value)?.label
       : undefined) ?? value.replaceAll("-", " ");
 
   const active = FILTER_NAMES.flatMap((name) => {

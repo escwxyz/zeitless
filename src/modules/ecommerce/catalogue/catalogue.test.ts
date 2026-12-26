@@ -2,9 +2,12 @@ import { env } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 
 import { openShop, seedDrop } from "@/test/shop";
+import type { Shop } from "@/test/shop";
 
+import { catalogueFilters } from "./catalogue.schema";
 import { createCatalogue } from "./catalogue.server";
 
+let shop: Shop;
 let catalogue: ReturnType<typeof createCatalogue>;
 let slug: string;
 
@@ -15,7 +18,7 @@ const ids = Array.from(
 
 describe("Customer catalogue", () => {
   beforeAll(async () => {
-    const shop = await openShop();
+    shop = await openShop();
 
     const drop = await seedDrop(shop.payload, {
       releaseAt: "2027-01-01T10:00:00.000Z",
@@ -132,5 +135,97 @@ describe("Customer catalogue", () => {
     const result = await catalogue.browse({ category: "unknown" });
 
     expect(result.pagination.totalPieces).toBe(0);
+  });
+
+  it("lists a Category's Pieces under every Category above it, and nowhere else", async () => {
+    const create = async (name: string, parent?: string) =>
+      await shop.payload.create({
+        collection: "categories",
+        data: { name, slug: name.toLowerCase(), parent },
+        overrideAccess: true,
+      });
+
+    const outerwear = await create("Outerwear");
+    const jackets = await create("Jackets", outerwear.id);
+    const parkas = await create("Parkas", jackets.id);
+
+    await create("Bags");
+    await env.DATABASE.prepare(
+      "UPDATE pieces SET category_id = ? WHERE id = 'held'"
+    )
+      .bind(parkas.id)
+      .run();
+
+    const [top, middle, own, other] = await Promise.all(
+      ["outerwear", "jackets", "parkas", "bags"].map(async (category) => {
+        const { pieces } = await catalogue.browse({ category });
+
+        return pieces.map(({ id }) => id);
+      })
+    );
+
+    expect({ top, middle, own, other }).toStrictEqual({
+      top: ["held"],
+      middle: ["held"],
+      own: ["held"],
+      other: [],
+    });
+
+    const { facets } = await catalogue.shell();
+
+    expect(facets.categories).toStrictEqual([
+      { value: "bags", label: "Bags", children: [] },
+      {
+        value: "outerwear",
+        label: "Outerwear",
+        children: [
+          {
+            value: "jackets",
+            label: "Jackets",
+            children: [{ value: "parkas", label: "Parkas", children: [] }],
+          },
+        ],
+      },
+    ]);
+
+    const { breadcrumbs } = await shop.payload.findByID({
+      collection: "categories",
+      id: parkas.id,
+      depth: 0,
+    });
+
+    expect(breadcrumbs?.map(({ label }) => label)).toStrictEqual([
+      "Outerwear",
+      "Jackets",
+      "Parkas",
+    ]);
+
+    // A Category can't move under one of its own
+    await expect(
+      shop.payload.update({
+        collection: "categories",
+        id: outerwear.id,
+        data: { parent: parkas.id },
+        overrideAccess: true,
+      })
+    ).rejects.toThrow(/parent/iu);
+  });
+
+  it("drops search params that make no sense and keeps the rest", () => {
+    expect(
+      catalogueFilters.parse({
+        category: "jackets",
+        condition: "mint",
+        season: "winter",
+        page: -1,
+        size: 32,
+      })
+    ).toStrictEqual({
+      category: "jackets",
+      condition: undefined,
+      season: undefined,
+      page: undefined,
+      size: undefined,
+    });
   });
 });
