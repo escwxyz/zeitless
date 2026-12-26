@@ -79,6 +79,16 @@ describe("Staff accounts", () => {
     expect(admin.role).toBe("admin");
   });
 
+  it("hashes passwords with as many iterations as deployed Workers allow", async () => {
+    const row = await env.DATABASE.prepare(
+      "select hash from users where id = ?"
+    )
+      .bind(admin.id)
+      .first<{ hash: string }>();
+
+    expect(row?.hash).toMatch(/^pbkdf2-sha256-100k-v1:/u);
+  });
+
   it("invites who an admin creates to choose their own password", async () => {
     const user = await createAs(admin, "Eddie@example.com");
 

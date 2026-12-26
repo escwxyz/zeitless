@@ -15,6 +15,12 @@
     // `node:console` throws on. This keeps `vp dev` working.
     "disable_nodejs_console_module",
   ],
+  "observability": {
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true,
+    },
+  },
   "routes": [{ "pattern": "zeitless.com", "custom_domain": true }],
   // `.dev.vars` overrides these in `vp dev`. Secrets come from GitHub Actions, which uploads them
   // with each deploy (.github/workflows/deploy.yml).
