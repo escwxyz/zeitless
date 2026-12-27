@@ -15,7 +15,7 @@ export function OffTheLine() {
         it may have moved to the Archive after selling.
       </p>
       <div className="flex flex-wrap gap-3 pt-2">
-        <Link className="btn-primary" to="/">
+        <Link className="btn-primary" to="/shop">
           Browse Catalogue
         </Link>
         <Link className="btn-secondary" to="/archive">

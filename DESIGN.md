@@ -56,12 +56,12 @@ Fluid scale (every `clamp` keeps `max <= 2.5 × min` for WCAG 1.4.4 zoom):
 
 ## 4. Layout & Information Architecture
 
-All existing routes and search parameters remain fully compatible with backend loaders and emails (`/pieces/$slug`, `/drops/$slug`, `/orders/$token`, `/cart`, `/archive`, `/account`, `/sign-in`, `/sign-up`, `/checkout/complete`, `/checkout/cancelled`).
+All existing routes and search parameters remain fully compatible with backend loaders and emails (`/shop`, `/pieces/$slug`, `/drops/$slug`, `/orders/$token`, `/cart`, `/archive`, `/account`, `/sign-in`, `/sign-up`, `/checkout/complete`, `/checkout/cancelled`).
 
 ### Global Navigation (`SiteHeader`)
 
 - Sticky top bar (`64px` initial → `52px` condensed on scroll via CSS `animation-timeline: scroll(block root)` with `@supports` detection and `scroll-padding-top` synchronization).
-- **Left (desktop, `xl` and up):** `Catalogue` (`/`), `Categories`, the next Drop (`/drops/$slug` when one is active or upcoming), `Archive` (`/archive`), `Journal` (`/journal`).
+- **Left (desktop, `xl` and up):** `Catalogue` (`/shop`), `Categories`, the next Drop (`/drops/$slug` when one is active or upcoming), `Archive` (`/archive`), `Journal` (`/journal`).
 - **Center:** `ZEITLESS` editorial wordmark, centered at every width.
 - **Right:** Icon-only buttons, each with an accessible name: Filter (`/` or `⌘K`), Currency (`@ui-sdk/react/select`), Account, and Cart (`@ui-sdk/react/drawer`). The Cart icon is a bag with the number of Pieces printed on it, and a plain bag when the Cart is empty.
 - **Below `xl`:** A menu button on the left opens the Menu drawer (`@ui-sdk/react/drawer`) from the left edge. Below `md`, Currency and Account are only in that drawer, leaving Filter and Cart on the right.
@@ -73,9 +73,11 @@ All existing routes and search parameters remain fully compatible with backend l
    - Asymmetric 12-column editorial spread: left column introduces the archive ethos, live piece count, upcoming Drop callout, and primary browse CTA; right column spotlights a featured one-of-one Piece with direct `viewTransition` into `/pieces/$slug`.
 2. **Scroll-Driven Editorial Manifesto Band:**
    - Three concise archival pillars (_One of One_, _Laid-Flat Measurements_, _Margin Scheme Transparency_) revealed via CSS `animation-timeline: view()` (`entry 0%` → `entry 100%`) with `IntersectionObserver` fallback.
-3. **Instant Filterable Archive Catalogue (`#catalogue`):**
-   - Sticky inline utility bar: quick Category & Fit filter pills, `All Filters` drawer button, active filter chips, and `@ui-sdk/react/segmented-control` view switcher (`Gallery` 4-col / `Editorial` 2-col / `Index` tabular list).
-   - Container-query (`@container`) responsive `PieceCard` grid with 4:5 studio frames, hover secondary-photo crossfade (`@media (hover: hover) and (pointer: fine)`), subtle quick-add Cart control, and shared `view-transition-name`.
+
+### Catalogue (`/shop`)
+
+- Sticky inline utility bar: quick Category & Fit filter pills, `All Filters` drawer button, active filter chips, and `@ui-sdk/react/segmented-control` view switcher (`Gallery` 4-col / `Editorial` 2-col / `Index` tabular list).
+- Container-query (`@container`) responsive `PieceCard` grid with 4:5 studio frames, hover secondary-photo crossfade (`@media (hover: hover) and (pointer: fine)`), subtle quick-add Cart control, and shared `view-transition-name`.
 
 ### Piece Detail (`/pieces/$slug`)
 

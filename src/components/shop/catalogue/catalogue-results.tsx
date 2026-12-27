@@ -209,12 +209,10 @@ export function CatalogueResults({
   pieces,
   view,
   offset,
-  showHero,
 }: {
   pieces: readonly PieceView[];
   view: CatalogueView;
   offset: number;
-  showHero: boolean;
 }) {
   if (pieces.length === 0) {
     return (
@@ -227,7 +225,7 @@ export function CatalogueResults({
           or browse Sold Pieces in the Archive.
         </p>
         <div className="flex flex-wrap gap-3">
-          <Link className="btn-primary btn-sm" search={{}} to="/">
+          <Link className="btn-primary btn-sm" search={{}} to="/shop">
             Clear Filters
           </Link>
           <Link className="btn-secondary btn-sm" to="/archive">
@@ -257,7 +255,7 @@ export function CatalogueResults({
             editorial={view === "editorial"}
             number={offset + index + 1}
             piece={piece}
-            priority={!showHero && index < 2}
+            priority={index < 2}
           />
         </li>
       ))}

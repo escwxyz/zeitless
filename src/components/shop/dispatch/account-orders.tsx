@@ -33,7 +33,7 @@ export function AccountOrders({
             ? "No Orders placed with this email yet. Explore the current archive catalogue to find one-of-one Pieces."
             : "Confirm your email address to see Orders placed with it, including earlier Guest Orders. Sign out and back in with an emailed code."}
         </p>
-        <Link className="btn-primary btn-sm" to="/">
+        <Link className="btn-primary btn-sm" to="/shop">
           Browse Catalogue
         </Link>
       </div>

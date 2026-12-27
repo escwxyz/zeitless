@@ -119,7 +119,7 @@ function PieceAction({
       <Link
         className="link-editorial eyebrow text-ink"
         search={{ style: styleValue }}
-        to="/"
+        to="/shop"
       >
         <span>Browse similar</span>
         <ArrowRightIcon aria-hidden="true" className="size-3.5" />
@@ -293,7 +293,7 @@ export function PieceSpec({
                   style: facets.styles.find(({ label }) => label === name)
                     ?.value,
                 }}
-                to="/"
+                to="/shop"
               >
                 {name}
               </Link>

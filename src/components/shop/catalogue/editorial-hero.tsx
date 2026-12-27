@@ -1,4 +1,4 @@
-import { ArrowDownIcon, ArrowRightIcon } from "@phosphor-icons/react";
+import { ArrowRightIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 
 import { shortCountdown, timeLeft } from "@/components/shop/countdown";
@@ -82,13 +82,13 @@ export function EditorialHero({
           </p>
 
           <div className="grid w-full grid-cols-1 gap-2.5 pt-1 min-[360px]:grid-cols-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-3">
-            <a
+            <Link
               className="btn-primary px-4 whitespace-nowrap sm:px-6"
-              href="#catalogue"
+              to="/shop"
             >
               <span>Catalogue</span>
-              <ArrowDownIcon aria-hidden="true" className="size-3.5" />
-            </a>
+              <ArrowRightIcon aria-hidden="true" className="size-3.5" />
+            </Link>
             <Link
               className="btn-secondary px-4 whitespace-nowrap sm:px-6"
               to="/archive"

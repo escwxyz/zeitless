@@ -73,7 +73,7 @@ function ConfirmNewsPage() {
           {pending ? "Confirming…" : "Confirm"}
         </button>
       ) : (
-        <Link className="btn-secondary" to="/">
+        <Link className="btn-secondary" to="/shop">
           Browse Catalogue
         </Link>
       )}

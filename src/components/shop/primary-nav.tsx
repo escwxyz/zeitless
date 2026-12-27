@@ -37,7 +37,7 @@ export function PrimaryNav() {
             render={
               <Link
                 activeOptions={{ exact: true, includeSearch: false }}
-                to="/"
+                to="/shop"
               />
             }
           >

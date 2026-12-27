@@ -16,6 +16,7 @@ import { Route as FrontendAuthedRouteImport } from './app/_frontend/_authed'
 import { Route as FrontendGuestRouteImport } from './app/_frontend/_guest'
 import { Route as FrontendArchiveRouteImport } from './app/_frontend/archive'
 import { Route as FrontendCartRouteImport } from './app/_frontend/cart'
+import { Route as FrontendShopRouteImport } from './app/_frontend/shop'
 import { Route as FrontendAuthedAccountRouteImport } from './app/_frontend/_authed/account'
 import { Route as FrontendGuestSignInRouteImport } from './app/_frontend/_guest/sign-in'
 import { Route as FrontendGuestSignUpRouteImport } from './app/_frontend/_guest/sign-up'
@@ -63,6 +64,11 @@ const FrontendArchiveRoute = FrontendArchiveRouteImport.update({
 const FrontendCartRoute = FrontendCartRouteImport.update({
   id: '/cart',
   path: '/cart',
+  getParentRoute: () => FrontendRoute,
+} as any)
+const FrontendShopRoute = FrontendShopRouteImport.update({
+  id: '/shop',
+  path: '/shop',
   getParentRoute: () => FrontendRoute,
 } as any)
 const FrontendAuthedAccountRoute = FrontendAuthedAccountRouteImport.update({
@@ -158,6 +164,7 @@ export interface FileRoutesByFullPath {
   '/': typeof FrontendIndexRoute
   '/archive': typeof FrontendArchiveRoute
   '/cart': typeof FrontendCartRoute
+  '/shop': typeof FrontendShopRoute
   '/account': typeof FrontendAuthedAccountRoute
   '/sign-in': typeof FrontendGuestSignInRoute
   '/sign-up': typeof FrontendGuestSignUpRoute
@@ -180,6 +187,7 @@ export interface FileRoutesByTo {
   '/': typeof FrontendIndexRoute
   '/archive': typeof FrontendArchiveRoute
   '/cart': typeof FrontendCartRoute
+  '/shop': typeof FrontendShopRoute
   '/account': typeof FrontendAuthedAccountRoute
   '/sign-in': typeof FrontendGuestSignInRoute
   '/sign-up': typeof FrontendGuestSignUpRoute
@@ -206,6 +214,7 @@ export interface FileRoutesById {
   '/_frontend/_guest': typeof FrontendGuestRouteWithChildren
   '/_frontend/archive': typeof FrontendArchiveRoute
   '/_frontend/cart': typeof FrontendCartRoute
+  '/_frontend/shop': typeof FrontendShopRoute
   '/_frontend/': typeof FrontendIndexRoute
   '/_frontend/_authed/account': typeof FrontendAuthedAccountRoute
   '/_frontend/_guest/sign-in': typeof FrontendGuestSignInRoute
@@ -231,6 +240,7 @@ export interface FileRouteTypes {
     | '/'
     | '/archive'
     | '/cart'
+    | '/shop'
     | '/account'
     | '/sign-in'
     | '/sign-up'
@@ -253,6 +263,7 @@ export interface FileRouteTypes {
     | '/'
     | '/archive'
     | '/cart'
+    | '/shop'
     | '/account'
     | '/sign-in'
     | '/sign-up'
@@ -278,6 +289,7 @@ export interface FileRouteTypes {
     | '/_frontend/_guest'
     | '/_frontend/archive'
     | '/_frontend/cart'
+    | '/_frontend/shop'
     | '/_frontend/'
     | '/_frontend/_authed/account'
     | '/_frontend/_guest/sign-in'
@@ -354,6 +366,13 @@ declare module '@tanstack/react-router' {
       path: '/cart'
       fullPath: '/cart'
       preLoaderRoute: typeof FrontendCartRouteImport
+      parentRoute: typeof FrontendRoute
+    }
+    '/_frontend/shop': {
+      id: '/_frontend/shop'
+      path: '/shop'
+      fullPath: '/shop'
+      preLoaderRoute: typeof FrontendShopRouteImport
       parentRoute: typeof FrontendRoute
     }
     '/_frontend/_authed/account': {
@@ -509,6 +528,7 @@ interface FrontendRouteChildren {
   FrontendGuestRoute: typeof FrontendGuestRouteWithChildren
   FrontendArchiveRoute: typeof FrontendArchiveRoute
   FrontendCartRoute: typeof FrontendCartRoute
+  FrontendShopRoute: typeof FrontendShopRoute
   FrontendIndexRoute: typeof FrontendIndexRoute
   FrontendCheckoutCancelledRoute: typeof FrontendCheckoutCancelledRoute
   FrontendCheckoutCompleteRoute: typeof FrontendCheckoutCompleteRoute
@@ -526,6 +546,7 @@ const FrontendRouteChildren: FrontendRouteChildren = {
   FrontendGuestRoute: FrontendGuestRouteWithChildren,
   FrontendArchiveRoute: FrontendArchiveRoute,
   FrontendCartRoute: FrontendCartRoute,
+  FrontendShopRoute: FrontendShopRoute,
   FrontendIndexRoute: FrontendIndexRoute,
   FrontendCheckoutCancelledRoute: FrontendCheckoutCancelledRoute,
   FrontendCheckoutCompleteRoute: FrontendCheckoutCompleteRoute,

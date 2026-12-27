@@ -74,7 +74,7 @@ export const isTyping = () =>
 function useFilterTarget() {
   const { pathname } = useLocation();
 
-  return pathname.startsWith("/archive") ? "/archive" : "/";
+  return pathname.startsWith("/archive") ? "/archive" : "/shop";
 }
 
 function ChipGroup({

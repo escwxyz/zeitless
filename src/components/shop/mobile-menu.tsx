@@ -55,7 +55,7 @@ export function MobileMenu() {
           <Link
             className="font-editorial text-headline text-ink hover:text-ink-secondary py-2 transition-colors"
             onClick={close}
-            to="/"
+            to="/shop"
           >
             Catalogue
           </Link>

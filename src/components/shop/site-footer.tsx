@@ -31,7 +31,7 @@ export function SiteFooter() {
                 <li>
                   <Link
                     className="link-editorial text-ink-secondary hover:text-ink"
-                    to="/"
+                    to="/shop"
                   >
                     Available Pieces
                   </Link>

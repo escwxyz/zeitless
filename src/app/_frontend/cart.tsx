@@ -84,7 +84,7 @@ function CartPage() {
           <p className="text-ink-secondary max-w-md text-sm">
             Explore the current catalogue to add one-of-one archive Pieces.
           </p>
-          <Link className="btn-primary" to="/">
+          <Link className="btn-primary" to="/shop">
             Browse Catalogue
           </Link>
         </div>
