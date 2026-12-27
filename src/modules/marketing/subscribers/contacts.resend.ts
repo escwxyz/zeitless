@@ -9,9 +9,12 @@ const contact = (email: string) => `/contacts/${encodeURIComponent(email)}`;
 /** Resend's contacts, in the segment its Broadcasts go to. The key needs full access. */
 export function resendContacts(
   apiKey: string,
-  segmentId: string
+  segmentId: string,
+  topicIds: string[]
 ): NewsContacts {
   const call = resendApi(apiKey);
+
+  const topics = topicIds.map((id) => ({ id, subscription: "opt_in" }));
 
   return {
     async subscribe(email) {
@@ -22,12 +25,19 @@ export function resendContacts(
 
       if (status === 404) {
         await call("POST", "/contacts", {
-          body: { email, unsubscribed: false, segments: [{ id: segmentId }] },
+          body: {
+            email,
+            unsubscribed: false,
+            segments: [{ id: segmentId }],
+            topics,
+          },
         });
 
         return;
       }
 
+      // They may have opted out of one topic only, which `unsubscribed` says nothing about
+      await call("PATCH", `${contact(email)}/topics`, { body: topics });
       // 409: already in the segment
       await call("POST", `${contact(email)}/segments/${segmentId}`, {
         accept: [409],
@@ -47,5 +57,8 @@ export function newsContacts(): NewsContacts | null {
 
   return apiKey === "" || segmentId === ""
     ? null
-    : resendContacts(apiKey, segmentId);
+    : resendContacts(apiKey, segmentId, [
+        env.RESEND_NEWSLETTER_TOPIC_ID,
+        env.RESEND_DROP_TOPIC_ID,
+      ]);
 }

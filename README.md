@@ -45,7 +45,7 @@ Merging into `main` runs `.github/workflows/deploy.yml`. It runs the tests, buil
 | `RESEND_SEGMENT_ID` | Actions variable | Adding Subscribers to Resend, and sending to them |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Actions secret | Google sign-in |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Actions secret | Payments |
-| `BETTER_AUTH_URL`, `SHOP_URL`, `ASSETS_URL`, `EMAIL_FROM`, `RESEND_DROP_TOPIC_ID` | `vars` in `wrangler.jsonc` | Public settings |
+| `BETTER_AUTH_URL`, `SHOP_URL`, `ASSETS_URL`, `EMAIL_FROM`, `RESEND_NEWSLETTER_TOPIC_ID`, `RESEND_DROP_TOPIC_ID` | `vars` in `wrangler.jsonc` | Public settings |
 
 Set them with `gh secret set <NAME>` and `gh variable set <NAME>`. GitHub is the source of truth: each deploy overwrites the Worker's secrets with the ones set there. Deleting a secret from GitHub doesn't remove it from the Worker, so also run `bunx wrangler secret delete <NAME>`.
 

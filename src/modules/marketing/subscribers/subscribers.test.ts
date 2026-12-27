@@ -240,8 +240,11 @@ describe("Subscribers", () => {
 });
 
 describe(resendContacts, () => {
-  const contacts = resendContacts("re_test", "seg");
+  const contacts = resendContacts("re_test", "seg", ["news", "drops"]);
   const path = "/contacts/jo%40example.com";
+
+  const topics =
+    '[{"id":"news","subscription":"opt_in"},{"id":"drops","subscription":"opt_in"}]';
 
   afterEach(() => {
     vi.restoreAllMocks();
@@ -253,16 +256,17 @@ describe(resendContacts, () => {
 
     expect(asked).toStrictEqual([
       `PATCH ${path} {"unsubscribed":false}`,
-      `POST /contacts {"email":"${email}","unsubscribed":false,"segments":[{"id":"seg"}]}`,
+      `POST /contacts {"email":"${email}","unsubscribed":false,"segments":[{"id":"seg"}],"topics":${topics}}`,
     ]);
   });
 
-  it("takes back the unsubscribe of one it does", async () => {
-    const asked = fakeResend(200, 409);
+  it("takes back every opt-out of one it does", async () => {
+    const asked = fakeResend(200, 200, 409);
     await contacts.subscribe(email);
 
     expect(asked).toStrictEqual([
       `PATCH ${path} {"unsubscribed":false}`,
+      `PATCH ${path}/topics ${topics}`,
       `POST ${path}/segments/seg`,
     ]);
   });

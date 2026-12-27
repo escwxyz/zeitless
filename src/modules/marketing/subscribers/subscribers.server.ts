@@ -21,7 +21,7 @@ export interface SubscribersDeps {
   siteUrl: string;
 }
 
-// Each Subscriber takes up to two requests, which share Resend's limit with the email Queue
+// Each Subscriber takes up to three requests, which share Resend's limit with the email Queue
 const SYNC_INTERVAL_MS = 1000;
 
 /** Signing up for the shop's news: a request, a confirmation by email, then Resend's list. */
