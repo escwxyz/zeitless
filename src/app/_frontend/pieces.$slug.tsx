@@ -12,7 +12,11 @@ import { RelatedPieces } from "@/components/shop/field-tag/related-pieces";
 import { OffTheLine } from "@/components/shop/off-the-line";
 import { getPiece } from "@/modules/ecommerce/catalogue/catalogue.function";
 import { categoryPath } from "@/modules/ecommerce/catalogue/category-tree";
-import { pageTitle } from "@/modules/system/site/page-title";
+import {
+  pieceStructuredData,
+  pieceSummary,
+} from "@/modules/ecommerce/catalogue/piece-structured-data";
+import { pageSeo } from "@/modules/system/site/seo";
 
 const route = getRouteApi("/_frontend/pieces/$slug");
 const layout = getRouteApi("/_frontend");
@@ -83,7 +87,19 @@ export const Route = createFileRoute("/_frontend/pieces/$slug")({
   component: PieceDetailPage,
   // Set here so a missing one keeps the header and footer
   notFoundComponent: OffTheLine,
-  head: ({ loaderData, matches }) => ({
-    meta: [{ title: pageTitle(matches, loaderData?.piece.title ?? "Piece") }],
-  }),
+  head: ({ loaderData, matches }) => {
+    if (loaderData === undefined) {
+      return pageSeo(matches, { title: "Piece", noIndex: true });
+    }
+
+    const { category, piece } = loaderData;
+
+    return pageSeo(matches, {
+      title: piece.title,
+      description: pieceSummary(piece),
+      path: `/pieces/${piece.slug}`,
+      image: piece.photos[0],
+      structuredData: (site) => pieceStructuredData(piece, category, site),
+    });
+  },
 });

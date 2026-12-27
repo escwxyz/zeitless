@@ -8,6 +8,7 @@ import { sendSignInCode } from "@/modules/system/auth/email-sign-in";
 import { EnterCode } from "@/modules/system/auth/enter-code.component";
 import { GoogleSignIn } from "@/modules/system/auth/google-sign-in.component";
 import { useHumanCheck } from "@/modules/system/human-check/use-human-check.component";
+import { pageSeo } from "@/modules/system/site/seo";
 
 const route = getRouteApi("/_frontend/_guest/sign-in");
 
@@ -112,5 +113,5 @@ function SignInPage() {
 
 export const Route = createFileRoute("/_frontend/_guest/sign-in")({
   component: SignInPage,
-  head: () => ({ meta: [{ title: "Sign in" }] }),
+  head: ({ matches }) => pageSeo(matches, { title: "Sign in", noIndex: true }),
 });

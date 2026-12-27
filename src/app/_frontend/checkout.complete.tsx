@@ -12,7 +12,7 @@ import { OrderReceipt } from "@/components/shop/dispatch/order-receipt";
 import { useEmptyCart } from "@/hooks/use-cart";
 import { confirmCheckout } from "@/modules/ecommerce/checkout/checkout.function";
 import type { CheckoutConfirmation } from "@/modules/ecommerce/checkout/checkout.function";
-import { pageTitle } from "@/modules/system/site/page-title";
+import { pageSeo } from "@/modules/system/site/seo";
 
 const route = getRouteApi("/_frontend/checkout/complete");
 
@@ -141,10 +141,6 @@ export const Route = createFileRoute("/_frontend/checkout/complete")({
       : await confirmCheckout({ data: { session } }),
   preload: false,
   component: CheckoutCompletePage,
-  head: ({ matches }) => ({
-    meta: [
-      { title: pageTitle(matches, "Checkout Status") },
-      { name: "robots", content: "noindex" },
-    ],
-  }),
+  head: ({ matches }) =>
+    pageSeo(matches, { title: "Checkout Status", noIndex: true }),
 });

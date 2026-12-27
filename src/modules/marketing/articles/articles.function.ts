@@ -21,7 +21,7 @@ export const getArticle = createServerFn({
 })
   .validator(articleSearch.extend({ slug: z.string() }))
   .handler(async ({ data }) => {
-    const { absoluteUrl, isStaffRequest, visitorJournal } =
+    const { isStaffRequest, visitorJournal } =
       await import("./visitor-journal.server");
 
     const preview = data.preview === true && (await isStaffRequest());
@@ -31,10 +31,5 @@ export const getArticle = createServerFn({
     return {
       ...found,
       preview,
-      url: absoluteUrl(`/journal/${found.article.slug}`),
-      shareImage:
-        found.article.cover === null
-          ? null
-          : absoluteUrl(found.article.cover.url),
     };
   });

@@ -75,6 +75,7 @@
     "@vitejs/plugin-react": "^6.3.1",
     "@vitejs/plugin-rsc": "^0.5.41",
     "lefthook": "^2.3.3",
+    "schema-dts": "^2.1.0",
     "typescript": "^7.1.2",
     "ultracite": "8.4.0",
     "vite": "npm:@voidzero-dev/vite-plus-core@8.4.4001",

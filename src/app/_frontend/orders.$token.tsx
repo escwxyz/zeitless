@@ -6,7 +6,7 @@ import {
   cancelOrderByLink,
   getOrderByLink,
 } from "@/modules/ecommerce/orders/orders.function";
-import { pageTitle } from "@/modules/system/site/page-title";
+import { pageSeo } from "@/modules/system/site/seo";
 
 const route = getRouteApi("/_frontend/orders/$token");
 
@@ -44,15 +44,9 @@ export const Route = createFileRoute("/_frontend/orders/$token")({
   component: OrderPage,
   // Set here so a missing one keeps the header and footer
   notFoundComponent: OffTheLine,
-  head: ({ loaderData, matches }) => ({
-    meta: [
-      {
-        title: pageTitle(
-          matches,
-          `Order ${loaderData?.order.orderNumber ?? ""}`
-        ),
-      },
-      { name: "robots", content: "noindex" },
-    ],
-  }),
+  head: ({ loaderData, matches }) =>
+    pageSeo(matches, {
+      title: `Order ${loaderData?.order.orderNumber ?? ""}`,
+      noIndex: true,
+    }),
 });

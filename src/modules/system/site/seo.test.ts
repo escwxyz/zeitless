@@ -1,0 +1,89 @@
+import { describe, expect, it } from "vite-plus/test";
+
+import { listingPath, metaDescription, pageSeo } from "./seo";
+
+const matches = [
+  {
+    routeId: "/_frontend",
+    loaderData: {
+      site: {
+        name: "Shop",
+        tagline: "Archive",
+        description: "About the shop",
+        url: "https://shop.example",
+      },
+    },
+  },
+];
+
+describe("A page's tags", () => {
+  it("describe the shop when the page says nothing of its own", () => {
+    const { links, meta } = pageSeo(matches, { path: "/" });
+
+    expect(links).toStrictEqual([
+      { rel: "canonical", href: "https://shop.example/" },
+    ]);
+    expect(meta).toContainEqual({ title: "Shop · Archive" });
+    expect(meta).toContainEqual({
+      name: "description",
+      content: "About the shop",
+    });
+  });
+
+  it("give addresses in full, and leave ones elsewhere alone", () => {
+    const { meta } = pageSeo(matches, {
+      title: "Coat",
+      path: "/pieces/coat",
+      image: { url: "https://assets.example/coat.jpg", alt: "A coat" },
+    });
+
+    expect(meta).toContainEqual({ title: "Coat · Shop" });
+    expect(meta).toContainEqual({
+      property: "og:url",
+      content: "https://shop.example/pieces/coat",
+    });
+    expect(meta).toContainEqual({
+      property: "og:image",
+      content: "https://assets.example/coat.jpg",
+    });
+  });
+
+  it("keep a private page's address out", () => {
+    const seo = pageSeo(matches, {
+      title: "Order",
+      path: "/orders/secret",
+      noIndex: true,
+    });
+
+    expect(seo.meta).toContainEqual({ name: "robots", content: "noindex" });
+    expect(JSON.stringify(seo)).not.toContain("secret");
+  });
+
+  it("claim no address when the layout failed to load", () => {
+    expect(pageSeo([], { path: "/archive" }).links).toStrictEqual([]);
+  });
+});
+
+describe("The address of a page of results", () => {
+  it("keeps the page number, but no filters", () => {
+    expect(listingPath("/archive", {})).toBe("/archive");
+    expect(listingPath("/archive", { page: 1 })).toBe("/archive");
+    expect(listingPath("/archive", { page: 2, brand: undefined })).toBe(
+      "/archive?page=2"
+    );
+    expect(listingPath("/archive", { page: 2, brand: "acne" })).toBe(
+      "/archive"
+    );
+  });
+});
+
+describe("A description", () => {
+  it("is one line, cut between words", () => {
+    expect(metaDescription(" One\n\n two ")).toBe("One two");
+
+    const cut = metaDescription("word ".repeat(100));
+
+    expect(cut).toMatch(/word…$/u);
+    expect(cut.length).toBeLessThanOrEqual(160);
+  });
+});

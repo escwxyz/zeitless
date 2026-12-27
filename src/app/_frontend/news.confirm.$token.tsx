@@ -2,7 +2,7 @@ import { createFileRoute, getRouteApi, Link } from "@tanstack/react-router";
 import { useState, useTransition } from "react";
 
 import { confirmNewsSignUp } from "@/modules/marketing/subscribers/subscribers.function";
-import { pageTitle } from "@/modules/system/site/page-title";
+import { pageSeo } from "@/modules/system/site/seo";
 
 const route = getRouteApi("/_frontend/news/confirm/$token");
 
@@ -83,10 +83,6 @@ function ConfirmNewsPage() {
 
 export const Route = createFileRoute("/_frontend/news/confirm/$token")({
   component: ConfirmNewsPage,
-  head: ({ matches }) => ({
-    meta: [
-      { title: pageTitle(matches, "Confirm your sign-up") },
-      { name: "robots", content: "noindex" },
-    ],
-  }),
+  head: ({ matches }) =>
+    pageSeo(matches, { title: "Confirm your sign-up", noIndex: true }),
 });

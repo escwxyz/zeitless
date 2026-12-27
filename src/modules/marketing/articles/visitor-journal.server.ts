@@ -1,5 +1,4 @@
 import { getRequestHeaders } from "@tanstack/react-start/server";
-import { env } from "cloudflare:workers";
 
 import { shopPayload } from "@/lib/payload.server";
 import { visitorCurrency } from "@/modules/ecommerce/pricing/visitor-currency.server";
@@ -21,7 +20,3 @@ export async function isStaffRequest(): Promise<boolean> {
 
   return hasRole(user, ...STAFF_ROLES);
 }
-
-/** An address on the shop's own domain in full, as shared links need it. */
-export const absoluteUrl = (path: string) =>
-  new URL(path, env.SHOP_URL).toString();
