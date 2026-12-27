@@ -2,6 +2,7 @@ import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { createFileRoute, getRouteApi, Link } from "@tanstack/react-router";
 import { useRef } from "react";
 
+import { CategoryLink } from "@/components/shop/category-list";
 import { PhotoStage } from "@/components/shop/field-tag/photo-stage";
 import {
   PieceSpec,
@@ -10,20 +11,22 @@ import {
 import { RelatedPieces } from "@/components/shop/field-tag/related-pieces";
 import { OffTheLine } from "@/components/shop/off-the-line";
 import { getPiece } from "@/modules/ecommerce/catalogue/catalogue.function";
+import { categoryPath } from "@/modules/ecommerce/catalogue/category-tree";
 import { pageTitle } from "@/modules/system/site/page-title";
 
 const route = getRouteApi("/_frontend/pieces/$slug");
 const layout = getRouteApi("/_frontend");
 
 function PieceDetailPage() {
-  const { piece, currency, currencies, more } = route.useLoaderData();
+  const { piece, category, currency, currencies, more } = route.useLoaderData();
   const { facets } = layout.useLoaderData();
+  const categories = categoryPath(facets.categories, category);
   const actionRef = useRef<HTMLDivElement>(null);
 
   return (
     <main className="flex flex-col gap-16 pb-12 md:gap-20" id="main">
       <div className="mx-auto w-full max-w-[1440px] pt-4 sm:px-5 sm:pt-6 md:px-10 md:pt-8">
-        <nav aria-label="Breadcrumb" className="mb-4 px-5 sm:mb-6 sm:px-0">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-x-6 px-5 sm:mb-6 sm:px-0">
           <Link
             className="eyebrow text-ink-muted hover:text-ink inline-flex min-h-9 items-center gap-2 transition-colors"
             to={piece.price === null ? "/archive" : "/"}
@@ -33,7 +36,22 @@ function PieceDetailPage() {
               {piece.price === null ? "Back to Archive" : "Back to Catalogue"}
             </span>
           </Link>
-        </nav>
+          {categories.length === 0 ? null : (
+            <nav aria-label="Breadcrumb">
+              <ol className="eyebrow text-ink-muted flex flex-wrap items-center gap-x-2">
+                {categories.map((node, index) => (
+                  <li className="flex items-center gap-2" key={node.value}>
+                    {index === 0 ? null : <span aria-hidden="true">/</span>}
+                    <CategoryLink
+                      category={node}
+                      className="hover:text-ink inline-flex min-h-9 items-center transition-colors"
+                    />
+                  </li>
+                ))}
+              </ol>
+            </nav>
+          )}
+        </div>
 
         <div className="grid items-start gap-8 lg:grid-cols-12 lg:gap-12">
           <div className="lg:col-span-7">

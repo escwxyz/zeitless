@@ -6,6 +6,7 @@ import type { Shop } from "@/test/shop";
 
 import { catalogueFilters } from "./catalogue.schema";
 import { createCatalogue } from "./catalogue.server";
+import { categoryPath } from "./category-tree";
 
 let shop: Shop;
 let catalogue: ReturnType<typeof createCatalogue>;
@@ -172,6 +173,11 @@ describe("Customer catalogue", () => {
     });
 
     const { facets } = await catalogue.shell();
+    const { category } = await catalogue.piece("held");
+
+    expect(
+      categoryPath(facets.categories, category).map(({ value }) => value)
+    ).toStrictEqual(["outerwear", "jackets", "parkas"]);
 
     expect(facets.categories).toStrictEqual([
       { value: "bags", label: "Bags", children: [] },
@@ -194,10 +200,10 @@ describe("Customer catalogue", () => {
       depth: 0,
     });
 
-    expect(breadcrumbs?.map(({ label }) => label)).toStrictEqual([
-      "Outerwear",
-      "Jackets",
-      "Parkas",
+    expect(breadcrumbs?.map(({ label, url }) => [label, url])).toStrictEqual([
+      ["Outerwear", "/?category=outerwear"],
+      ["Jackets", "/?category=jackets"],
+      ["Parkas", "/?category=parkas"],
     ]);
 
     // A Category can't move under one of its own

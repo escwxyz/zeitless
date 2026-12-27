@@ -136,6 +136,17 @@ describe("The Journal", () => {
     expect(inCare.toSorted()).toStrictEqual(["rinsing", "storing"]);
     await expect(listed("washing")).resolves.toStrictEqual(["rinsing"]);
     await expect(listed("nonsense")).resolves.toStrictEqual([]);
+
+    const { breadcrumbs } = await shop.payload.findByID({
+      collection: "article-categories",
+      id: washing.id,
+      depth: 0,
+    });
+
+    expect(breadcrumbs?.map(({ label, url }) => [label, url])).toStrictEqual([
+      ["Care", "/journal?category=care"],
+      ["Washing", "/journal?category=washing"],
+    ]);
   });
 
   it("shows mentioned Pieces as they are now, and never a Draft", async () => {
