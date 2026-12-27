@@ -1,7 +1,5 @@
 @import "@ui-sdk/core/layer.css";
 @import "tailwindcss";
-@import "tw-animate-css";
-@import "shadcn/tailwind.css";
 @import "@fontsource-variable/bodoni-moda/opsz.css";
 @import "@fontsource-variable/bodoni-moda/opsz-italic.css";
 @import "@fontsource-variable/hanken-grotesk";
@@ -45,27 +43,6 @@
   /* Motion timings */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-io: cubic-bezier(0.65, 0, 0.35, 1);
-
-  /* shadcn semantic mapping */
-  --background: var(--surface);
-  --foreground: var(--ink);
-  --card: var(--surface-elevated);
-  --card-foreground: var(--ink);
-  --popover: var(--surface-elevated);
-  --popover-foreground: var(--ink);
-  --primary: var(--ink);
-  --primary-foreground: var(--surface-elevated);
-  --secondary: var(--surface-subtle);
-  --secondary-foreground: var(--ink);
-  --muted: var(--surface-subtle);
-  --muted-foreground: var(--ink-muted);
-  --accent-bg: var(--surface-subtle);
-  --accent-foreground: var(--ink);
-  --destructive: var(--accent);
-  --border: var(--hairline);
-  --input: var(--hairline-strong);
-  --ring: var(--ink);
-  --radius: 0px;
 }
 
 @media (forced-colors: active) {
@@ -79,7 +56,6 @@
     --hairline: ButtonBorder;
     --hairline-strong: ButtonBorder;
     --accent: Highlight;
-    --ring: Highlight;
   }
 }
 
@@ -140,28 +116,9 @@ body {
   --color-hairline: var(--hairline);
   --color-hairline-strong: var(--hairline-strong);
   --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
   --color-accent-soft: var(--accent-soft);
   --color-status-ok: var(--status-ok);
   --color-status-ok-soft: var(--status-ok-soft);
-
-  /* shadcn utility tokens */
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-destructive: var(--destructive);
-  --color-border: var(--border);
-  --color-input: var(--input);
-  --color-ring: var(--ring);
 
   /* Fluid editorial scale — WCAG 1.4.4 compliant (max <= 2.5x min) */
   --text-display: clamp(2.25rem, 1.5rem + 3.2vw, 4.75rem);

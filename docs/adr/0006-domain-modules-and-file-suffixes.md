@@ -11,7 +11,7 @@ src/
 │   ├── ecommerce/   catalogue, drops, pricing, shipping, checkout, payments, orders, commerce
 │   ├── marketing/   articles, drop-announcements, drop-reminders, subscribers
 │   └── system/      auth, media, notifications, site
-├── components/   shared UI: shadcn primitives (ui/) and the storefront shell (shop/)
+├── components/   shared UI: the storefront shell (shop/), built on `@ui-sdk/react`
 ├── hooks/        React hooks used by frontend components (use-*.ts)
 ├── atoms/        jotai atoms
 ├── emails/       React Email templates (the `email:dev` preview reads this folder)
