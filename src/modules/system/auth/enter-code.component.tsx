@@ -3,6 +3,7 @@ import { OTPInput, OTPInputGroup, OTPInputSlot } from "@ui-sdk/react/otp-input";
 import { useState, useTransition } from "react";
 
 import { useFormSubmit } from "@/hooks/use-form-submit";
+import { useHumanCheck } from "@/modules/system/human-check/use-human-check.component";
 
 import { emailCodeSchema } from "./auth.schema";
 import { EMAIL_CODE_LENGTH, EMAIL_CODE_MINUTES } from "./email-code";
@@ -82,9 +83,13 @@ export function EnterCode({
   const [codesSent, setCodesSent] = useState(1);
   const [resending, startResending] = useTransition();
 
+  const { widget, withToken } = useHumanCheck("sign-in-code");
+
   function handleResend() {
     startResending(async () => {
-      const message = await sendSignInCode(email);
+      const message = await withToken(
+        async (token) => await sendSignInCode(email, token)
+      );
 
       startResending(() => {
         if (message === null) {
@@ -134,6 +139,7 @@ export function EnterCode({
             Use another email
           </button>
         </div>
+        {widget}
         <output className="text-ink-secondary">{notice}</output>
       </div>
     </>

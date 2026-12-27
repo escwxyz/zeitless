@@ -129,6 +129,8 @@ const testConfig = defineConfig({
           GOOGLE_CLIENT_SECRET: "test-client-secret",
           // Overrides a real key in `.dev.vars`, so tests never send an email
           RESEND_API_KEY: "",
+          // Off, as tests have no browser to solve a challenge in
+          TURNSTILE_SECRET: "",
         },
       },
     }),

@@ -33,6 +33,7 @@ jobs:
           PAYLOAD_SECRET: ${{ secrets.PAYLOAD_SECRET }}
           BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          TURNSTILE_SECRET: ${{ secrets.TURNSTILE_SECRET }}
           RESEND_SEGMENT_ID: ${{ vars.RESEND_SEGMENT_ID }}
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
@@ -40,7 +41,7 @@ jobs:
           STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
         run: |
           missing=0
-          for name in CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_TOKEN PAYLOAD_SECRET BETTER_AUTH_SECRET RESEND_API_KEY; do
+          for name in CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_TOKEN PAYLOAD_SECRET BETTER_AUTH_SECRET RESEND_API_KEY TURNSTILE_SECRET; do
             if [ -z "${!name}" ]; then
               echo "::error::${name} is not set in the repository's Actions settings"
               missing=1
@@ -83,6 +84,7 @@ jobs:
           PAYLOAD_SECRET: ${{ secrets.PAYLOAD_SECRET }}
           BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          TURNSTILE_SECRET: ${{ secrets.TURNSTILE_SECRET }}
           RESEND_SEGMENT_ID: ${{ vars.RESEND_SEGMENT_ID }}
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
@@ -94,7 +96,8 @@ jobs:
 
           (umask 077 && jq -n '$ENV
             | { PAYLOAD_SECRET, BETTER_AUTH_SECRET, RESEND_API_KEY, RESEND_SEGMENT_ID,
-                GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET }
+                GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET,
+                TURNSTILE_SECRET }
             | with_entries(select(.value != ""))' > "$secrets_file")
 
           vp exec wrangler deploy --secrets-file "$secrets_file" --message "$GITHUB_SHA"

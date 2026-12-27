@@ -7,6 +7,7 @@ import { signInSchema } from "@/modules/system/auth/auth.schema";
 import { sendSignInCode } from "@/modules/system/auth/email-sign-in";
 import { EnterCode } from "@/modules/system/auth/enter-code.component";
 import { GoogleSignIn } from "@/modules/system/auth/google-sign-in.component";
+import { useHumanCheck } from "@/modules/system/human-check/use-human-check.component";
 
 const route = getRouteApi("/_frontend/_guest/sign-in");
 
@@ -16,6 +17,8 @@ function SignInPage() {
   // Where the code went, once it has been sent
   const [codeSentTo, setCodeSentTo] = useState<string | null>(null);
 
+  const { start, widget, withToken } = useHumanCheck("sign-in-code");
+
   const { error, onSubmit, pending } = useFormSubmit(async (formData) => {
     const input = signInSchema.safeParse(Object.fromEntries(formData));
 
@@ -23,10 +26,14 @@ function SignInPage() {
       return "Enter your email address.";
     }
 
-    const message = await sendSignInCode(input.data.email);
+    const { email } = input.data;
+
+    const message = await withToken(
+      async (token) => await sendSignInCode(email, token)
+    );
 
     if (message === null) {
-      setCodeSentTo(input.data.email);
+      setCodeSentTo(email);
     }
 
     return message;
@@ -71,6 +78,7 @@ function SignInPage() {
             className="editorial-input"
             id="signin-email"
             name="email"
+            onFocus={start}
             placeholder="you@example.com"
             required
             type="email"
@@ -86,13 +94,16 @@ function SignInPage() {
           </p>
         )}
 
-        <button
-          className="btn-primary mt-1 w-full"
-          disabled={pending}
-          type="submit"
-        >
-          {pending ? "Sending Code…" : "Email Me a Code"}
-        </button>
+        <div>
+          {widget}
+          <button
+            className="btn-primary mt-1 w-full"
+            disabled={pending}
+            type="submit"
+          >
+            {pending ? "Sending Code…" : "Email Me a Code"}
+          </button>
+        </div>
       </form>
       <GoogleSignIn error={googleError} redirect={redirect} />
     </>
