@@ -4,6 +4,6 @@ A Drop Announcement goes to every Subscriber as a Resend Broadcast. Resend has n
 
 This is the opposite of Drop Reminders (ADR 0005), where a rare duplicate to one address is better than none.
 
-Scheduled announcements wait in our database rather than in Resend. The email then shows the Drop as it is when it is sent, and cancelling needs no request that could fail. Each one records the release time Staff approved, and isn't sent once the Drop's release time differs.
+Scheduled announcements wait in our database rather than in Resend. The email then shows the Drop as it is when it is sent, and cancelling needs no request that could fail. Each one records the release time Staff approved, and isn't sent once the Drop's release time differs. This is checked when it is claimed, and again once the email is rendered.
 
 We write to D1 directly instead of going through Payload. Its `update` with a `where` looks up the matching rows first and then updates each by ID, so two overlapping runs could both claim the same announcement. We also considered Payload's Jobs Queue. It claims jobs atomically, but a claim expires, so a job interrupted while sending would run again. That is right for work that is safe to repeat, and wrong here. It would also still need our Cron trigger to run it.

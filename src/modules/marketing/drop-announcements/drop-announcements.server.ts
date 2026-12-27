@@ -14,7 +14,10 @@ import { announcementStatus } from "./announcement-status";
 import type { Broadcasts } from "./broadcasts.port";
 import { newsBroadcasts } from "./broadcasts.resend";
 import { d1DropAnnouncements } from "./drop-announcements.d1";
-import type { AnnouncementStorage } from "./drop-announcements.d1";
+import type {
+  AnnouncedDrop,
+  AnnouncementStorage,
+} from "./drop-announcements.d1";
 
 export interface DropAnnouncementsDeps {
   payload: BasePayload;
@@ -72,11 +75,26 @@ export function createDropAnnouncements({
     };
   }
 
-  async function previewAnnouncement(dropId: string) {
-    return await renderAnnouncement(payload, await findDrop(dropId), {
+  const render = async (drop: AnnouncedDrop) =>
+    await renderAnnouncement(payload, drop, {
       siteUrl,
       unsubscribeUrl: UNSUBSCRIBE_PLACEHOLDER,
     });
+
+  const previewAnnouncement = async (dropId: string) =>
+    await render(await findDrop(dropId));
+
+  /**
+   * The email to send, or `null` when the Drop was released or its release time moved while it was
+   * rendered. Checked last, against the release time the email shows.
+   */
+  async function approvedEmail(dropId: string) {
+    const drop = await findDrop(dropId);
+    const email = await render(drop);
+
+    return (await storage.isApproved(dropId, drop.releaseAt, clock.now()))
+      ? email
+      : null;
   }
 
   /** Sends the email to one member of Staff. Its unsubscribe link only leads to the shop. */
@@ -101,12 +119,15 @@ export function createDropAnnouncements({
 
   /** Sends one this caller has claimed. */
   async function deliver(dropId: string, via: Broadcasts) {
-    let email: Awaited<ReturnType<typeof previewAnnouncement>>;
+    let email: Awaited<ReturnType<typeof approvedEmail>> = null;
 
     try {
-      email = await previewAnnouncement(dropId);
+      email = await approvedEmail(dropId);
     } catch (error) {
       console.error("Could not render announcement", dropId, error);
+    }
+
+    if (email === null) {
       await storage.release(dropId);
 
       return "unsent";
@@ -168,7 +189,7 @@ export function createDropAnnouncements({
 
       throw new CommerceError(
         "announcement-unsent",
-        "It wasn't sent. Try again in a moment."
+        "It wasn't sent. Check the Drop's release time and try again."
       );
     }
 

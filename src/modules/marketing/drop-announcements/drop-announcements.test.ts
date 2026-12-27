@@ -30,10 +30,25 @@ async function announcedDrop() {
   let now = START;
   const sent: Broadcast[] = [];
   const next: BroadcastOutcome["result"][] = [];
+  const storage = d1DropAnnouncements(env.DATABASE);
+
+  /** What happens between rendering an email and sending it. */
+  const meanwhile = {
+    run: async () => {
+      await Promise.resolve();
+    },
+  };
 
   const announcements = createDropAnnouncements({
     payload: shop.payload,
-    storage: d1DropAnnouncements(env.DATABASE),
+    storage: {
+      ...storage,
+      isApproved: async (...args) => {
+        await meanwhile.run();
+
+        return await storage.isApproved(...args);
+      },
+    },
     clock: { now: () => new Date(now) },
     siteUrl: "https://zeitless.com",
     broadcasts: {
@@ -57,6 +72,7 @@ async function announcedDrop() {
     drop,
     sent,
     next,
+    meanwhile,
     at: (iso: string) => {
       now = Date.parse(iso);
     },
@@ -155,6 +171,22 @@ describe("Drop Announcements", () => {
     );
 
     await expect(news.status()).resolves.toBe("scheduled");
+  });
+
+  it("aren't sent when the release time changes while sending", async () => {
+    const news = await announcedDrop();
+    const sendAt = "2027-03-04T18:00:00.000Z";
+    await news.scheduleAnnouncement(news.drop.id, new Date(sendAt));
+    news.at(sendAt);
+    news.meanwhile.run = async () => {
+      await news.moveRelease("2027-03-06T18:00:00.000Z");
+    };
+
+    await news.runScheduledWork();
+    await news.runScheduledWork();
+
+    expect(news.sent).toHaveLength(0);
+    await expect(news.status()).resolves.toBe("moved");
   });
 
   it("can't be sent at or after the release, or in the past", async () => {

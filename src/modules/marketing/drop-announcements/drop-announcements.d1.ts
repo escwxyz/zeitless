@@ -81,6 +81,23 @@ export function d1DropAnnouncements(db: D1Database) {
       return results.map((row) => row.dropId);
     },
 
+    /** Whether Staff approved this release time, and it is still the Drop's and still ahead. */
+    async isApproved(
+      dropId: string,
+      releaseAt: string,
+      now: Date
+    ): Promise<boolean> {
+      const approved = await db
+        .prepare(`SELECT a.id FROM drop_announcements a
+        JOIN drops d ON d.id = a.drop_id
+        WHERE d.id = ? AND a.release_at = ? AND d.release_at = ?
+        AND d.released_at IS NULL AND d.release_at > ?`)
+        .bind(dropId, releaseAt, releaseAt, now.toISOString())
+        .first();
+
+      return approved !== null;
+    },
+
     async markSent(dropId: string, broadcastId: string): Promise<void> {
       await db
         .prepare(
