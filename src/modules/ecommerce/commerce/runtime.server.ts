@@ -9,11 +9,7 @@ import {
   stripePayments,
 } from "@/modules/ecommerce/payments/payment.stripe";
 import { d1DropReminders } from "@/modules/marketing/drop-reminders/drop-reminders.d1";
-import {
-  cloudflareEmailSender,
-  queueNotifications,
-} from "@/modules/system/notifications/email.queue";
-import type { EmailSender } from "@/modules/system/notifications/email.queue";
+import { queueNotifications } from "@/modules/system/notifications/email.queue";
 import config from "@/payload.config";
 
 import { createCommerce } from "./commerce.server";
@@ -97,9 +93,4 @@ export function overrideCommerceDeps(next: DepsOverride | undefined): void {
   override = next;
   dependencies = undefined;
   commerce = undefined;
-}
-
-/** What the Queue consumer delivers through: Cloudflare Email Service, from the shop's address. */
-export function emailSender(): EmailSender {
-  return cloudflareEmailSender(env.EMAIL, env.EMAIL_FROM);
 }

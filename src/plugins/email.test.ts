@@ -4,58 +4,68 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import config from "@/payload.config";
 
-describe("Payload's email adapter", () => {
+import { configEmailAdapter } from "./email";
+
+const email = {
+  to: "customer@example.com",
+  subject: "Hello",
+  html: "<p>Hello</p>",
+  text: "Hello",
+};
+
+describe(configEmailAdapter, () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
 
-  it("sends through the EMAIL binding, from the shop's address", async () => {
-    const send = vi.spyOn(env.EMAIL, "send");
+  it("sends through Resend, from the shop's address", async () => {
+    const fetched = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(Response.json({ id: "test" }));
+
     const payload = await getPayload({ config });
 
-    await payload.sendEmail({
-      to: "customer@example.com",
-      subject: "Hello",
-      html: "<p>Hello</p>",
-    });
+    await configEmailAdapter("re_test")({ payload }).sendEmail(email);
 
-    expect(send).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({
-        from: { name: "Zeitless", email: env.EMAIL_FROM },
-        to: ["customer@example.com"],
-        subject: "Hello",
-        html: "<p>Hello</p>",
-        text: "Hello",
-      })
-    );
+    expect(fetched).toHaveBeenCalledOnce();
+
+    const request = new Request(...fetched.mock.calls[0]);
+
+    expect(request.url).toBe("https://api.resend.com/emails");
+    expect(request.headers.get("Authorization")).toBe("Bearer re_test");
+    // Resend requires one, which only our patch of the adapter sets (`patches/`)
+    expect(request.headers.get("User-Agent")).toBeTruthy();
+    await expect(request.json()).resolves.toMatchObject({
+      ...email,
+      from: `Zeitless <${env.EMAIL_FROM}>`,
+    });
   });
 
-  it("only sends an attachment inline when it has a content id", async () => {
-    const send = vi
-      .spyOn(env.EMAIL, "send")
-      .mockResolvedValue({ messageId: "test" });
+  it("fails when Resend refuses the email, so the Queue retries it", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      Response.json(
+        { statusCode: 429, name: "rate_limit_exceeded", message: "Slow down" },
+        { status: 429 }
+      )
+    );
 
     const payload = await getPayload({ config });
-    const image = { content: "x", contentType: "image/png" };
 
-    await payload.sendEmail({
-      to: { name: "", address: "customer@example.com" },
-      subject: "Hello",
-      text: "Hello",
-      attachments: [
-        { ...image, filename: "logo.png", cid: "logo" },
-        { ...image, filename: "loose.png", contentDisposition: "inline" },
-      ],
-    });
+    await expect(
+      configEmailAdapter("re_test")({ payload }).sendEmail(email)
+    ).rejects.toThrow("rate_limit_exceeded");
+  });
 
-    expect(send).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({
-        to: ["customer@example.com"],
-        attachments: [
-          expect.objectContaining({ disposition: "inline", contentId: "logo" }),
-          expect.objectContaining({ disposition: "attachment" }),
-        ],
-      })
+  it("logs the email instead of sending it without a key", async () => {
+    const fetched = vi.spyOn(globalThis, "fetch");
+    const payload = await getPayload({ config });
+    const info = vi.spyOn(payload.logger, "info").mockReturnValue();
+
+    await payload.sendEmail(email);
+
+    expect(fetched).not.toHaveBeenCalled();
+    expect(info).toHaveBeenCalledWith(
+      expect.objectContaining({ to: email.to, text: email.text })
     );
   });
 });

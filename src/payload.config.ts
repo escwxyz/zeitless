@@ -103,6 +103,6 @@ export default buildConfig({
       },
     }),
   ],
-  email: configEmailAdapter(),
+  email: configEmailAdapter(env.RESEND_API_KEY),
   plugins,
 });

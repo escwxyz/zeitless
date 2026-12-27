@@ -127,6 +127,8 @@ const testConfig = defineConfig({
         bindings: {
           GOOGLE_CLIENT_ID: "test-client-id",
           GOOGLE_CLIENT_SECRET: "test-client-secret",
+          // Overrides a real key in `.dev.vars`, so tests never send an email
+          RESEND_API_KEY: "",
         },
       },
     }),
