@@ -191,7 +191,12 @@ describe("Uploading a photo", () => {
     };
 
     await expect(
-      payload.find({ collection: "images", limit: 1, req: { file } })
+      payload.find({
+        collection: "images",
+        limit: 1,
+        overrideAccess: true,
+        req: { file },
+      })
     ).resolves.toHaveProperty("docs");
   });
 
