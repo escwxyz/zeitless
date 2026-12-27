@@ -27,6 +27,9 @@
   // Google's OAuth client must allow `<BETTER_AUTH_URL>/api/auth/callback/google`. Emails go out through
   // Resend (the RESEND_API_KEY secret), from EMAIL_FROM on a domain verified there.
   "vars": {
+    // "true" sends every storefront page to /maintenance in production, leaving the admin panel and
+    // the APIs open. Set it to "false" and deploy to open the shop.
+    "MAINTENANCE_MODE": "true",
     "BETTER_AUTH_URL": "https://zeitless.com",
     "SHOP_URL": "https://zeitless.com",
     // The public domain of the R2 bucket below
