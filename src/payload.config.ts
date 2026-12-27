@@ -21,6 +21,7 @@ import { ShippingZones } from "@/modules/ecommerce/shipping/shipping-zones.colle
 import { ArticleCategories } from "@/modules/marketing/articles/article-categories.collection";
 import { Articles } from "@/modules/marketing/articles/articles.collection";
 import { DropReminders } from "@/modules/marketing/drop-reminders/drop-reminders.collection";
+import { Subscribers } from "@/modules/marketing/subscribers/subscribers.collection";
 import { Accounts } from "@/modules/system/auth/accounts.collection";
 import { Customers } from "@/modules/system/auth/customers.collection";
 import { Sessions } from "@/modules/system/auth/sessions.collection";
@@ -65,6 +66,7 @@ export default buildConfig({
     Articles,
     ArticleCategories,
     DropReminders,
+    Subscribers,
     // Staff
     Users,
     // Customers and their sign-in

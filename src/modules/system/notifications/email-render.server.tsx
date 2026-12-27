@@ -2,6 +2,7 @@ import type { ReactElement } from "react";
 import { render, toPlainText } from "react-email";
 
 import DropReminder from "@/emails/drop-reminder";
+import NewsConfirmation from "@/emails/news-confirmation";
 import OrderCancelled from "@/emails/order-cancelled";
 import OrderConfirmation from "@/emails/order-confirmation";
 import OrderShipped from "@/emails/order-shipped";
@@ -60,6 +61,13 @@ function compose(message: EmailMessage, siteName: string): ComposedEmail {
           ? `Your ${siteName} admin account`
           : `Reset your ${siteName} admin password`,
         email: <StaffPassword {...message} siteName={siteName} />,
+      };
+    }
+
+    case "news-confirmation": {
+      return {
+        subject: `Confirm your sign-up for ${siteName}'s news`,
+        email: <NewsConfirmation {...message} siteName={siteName} />,
       };
     }
 

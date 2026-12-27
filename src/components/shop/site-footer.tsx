@@ -3,6 +3,7 @@ import { getRouteApi, Link } from "@tanstack/react-router";
 
 import { useServerNow } from "@/hooks/use-now";
 import { CurrencySwitcher } from "@/modules/ecommerce/pricing/currency-switcher.component";
+import { NewsSignUp } from "@/modules/marketing/subscribers/news-sign-up.component";
 
 import { shortCountdown, timeLeft } from "./countdown";
 import { Wordmark } from "./wordmark";
@@ -20,6 +21,12 @@ export function SiteFooter() {
   return (
     <footer className="border-hairline bg-surface-subtle/50 mt-16 border-t md:mt-24">
       <div className="mx-auto flex max-w-[1440px] flex-col gap-10 px-4 py-12 sm:px-5 md:gap-12 md:px-10 md:py-16">
+        <NewsSignUp
+          hasPrivacyPolicy={site.legalPages.some(
+            ({ slug }) => slug === "privacy-policy"
+          )}
+        />
+
         <div className="grid gap-10 md:grid-cols-12">
           <div className="flex flex-col gap-4 md:col-span-5">
             <Wordmark name={site.name} />

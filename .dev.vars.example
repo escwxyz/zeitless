@@ -10,6 +10,8 @@ GOOGLE_CLIENT_SECRET=
 
 # Optional: emails. Without a key, they are written to the console instead of sent.
 RESEND_API_KEY=
+# The Resend segment Subscribers are added to. Leave empty to keep them out of Resend.
+RESEND_SEGMENT_ID=
 
 # Optional: payments
 STRIPE_SECRET_KEY=

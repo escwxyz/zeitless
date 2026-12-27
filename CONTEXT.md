@@ -66,6 +66,8 @@ A small curated reseller of second-hand fashion and streetwear. Staff source, li
 
 **Drop Reminder**: An explicit opt-in by an email address, with or without an Account, to be emailed when one Drop is released. _Avoid_: Notification, subscription, alert, wishlist
 
+**Subscriber**: An email address, with or without an Account, that signed up for the shop's news and confirmed it by email. They get the Newsletter and Drop Announcements until they unsubscribe. _Avoid_: Contact, member
+
 **Drop Announcement**: A marketing email telling Subscribers about a Drop before it is released. Staff decide when it is sent, at most once per Drop. Unlike a Drop Reminder, it isn't tied to one Drop's opt-in. _Avoid_: Drop notification
 
 #### Piece states

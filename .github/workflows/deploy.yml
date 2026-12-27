@@ -33,6 +33,7 @@ jobs:
           PAYLOAD_SECRET: ${{ secrets.PAYLOAD_SECRET }}
           BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          RESEND_SEGMENT_ID: ${{ vars.RESEND_SEGMENT_ID }}
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
           STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
@@ -46,8 +47,8 @@ jobs:
             fi
           done
 
-          # The Worker runs without these, but Google sign-in or payments won't work
-          for name in GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET; do
+          # The Worker runs without these, but Google sign-in, payments or the news list won't work
+          for name in GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET RESEND_SEGMENT_ID; do
             if [ -z "${!name}" ]; then
               echo "::warning::${name} is not set, so this deploy won't upload it"
             fi
@@ -82,6 +83,7 @@ jobs:
           PAYLOAD_SECRET: ${{ secrets.PAYLOAD_SECRET }}
           BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          RESEND_SEGMENT_ID: ${{ vars.RESEND_SEGMENT_ID }}
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
           STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
@@ -91,8 +93,8 @@ jobs:
           trap 'rm -f "$secrets_file"' EXIT
 
           (umask 077 && jq -n '$ENV
-            | { PAYLOAD_SECRET, BETTER_AUTH_SECRET, RESEND_API_KEY, GOOGLE_CLIENT_ID,
-                GOOGLE_CLIENT_SECRET, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET }
+            | { PAYLOAD_SECRET, BETTER_AUTH_SECRET, RESEND_API_KEY, RESEND_SEGMENT_ID,
+                GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET }
             | with_entries(select(.value != ""))' > "$secrets_file")
 
           vp exec wrangler deploy --secrets-file "$secrets_file" --message "$GITHUB_SHA"
