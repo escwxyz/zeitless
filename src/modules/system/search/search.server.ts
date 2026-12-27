@@ -76,6 +76,7 @@ export function createSearch(
   /** Reads on until there are enough, as many matches may be Sold. */
   async function findPieces(
     words: readonly string[],
+    wanted = MAX_PIECES,
     page = 1
   ): Promise<PublicPiece[]> {
     const { ids, hasNextPage } = await matches("pieces", words, page);
@@ -88,9 +89,12 @@ export function createSearch(
 
     const found = ids.flatMap((id) => docs.find((doc) => doc.id === id) ?? []);
 
-    return hasNextPage && found.length < MAX_PIECES
-      ? [...found, ...(await findPieces(words, page + 1))]
-      : found;
+    return hasNextPage && found.length < wanted
+      ? [
+          ...found,
+          ...(await findPieces(words, wanted - found.length, page + 1)),
+        ]
+      : found.slice(0, wanted);
   }
 
   async function readBrands(ids: readonly string[]) {
@@ -154,8 +158,7 @@ export function createSearch(
 
     const [pieces, brands, articles] = await Promise.all([
       findPieces(words).then(
-        async (docs) =>
-          await pieceViews(payload, docs.slice(0, MAX_PIECES), pricing)
+        async (docs) => await pieceViews(payload, docs, pricing)
       ),
       matches("brands", words).then(async ({ ids }) => await readBrands(ids)),
       matches("articles", words).then(async ({ ids }) =>

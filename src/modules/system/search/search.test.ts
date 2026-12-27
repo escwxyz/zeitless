@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { createPayloadRequest, getPayload } from "payload";
 import type { BasePayload } from "payload";
-import { beforeAll, describe, expect, it } from "vite-plus/test";
+import { beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 import * as searchKeywords from "@/migrations/20261227_195001_search_keywords";
 import config from "@/payload.config";
@@ -117,6 +117,39 @@ describe("Search", () => {
     expect(pieces.map(({ id }) => id)).toStrictEqual([wanted]);
   });
 
+  it("stops reading matches once it has enough Pieces", async () => {
+    // Four batches of 50, each with 20 Pieces for sale
+    await env.DATABASE.batch(
+      Array.from({ length: 200 }, (_, i) => {
+        const id = `anorak-${String(i).padStart(3, "0")}`;
+
+        return [
+          env.DATABASE.prepare(
+            "INSERT INTO pieces (id, slug, title, state, size_label, condition) VALUES (?, ?, 'Anorak', ?, 'M', 'good')"
+          ).bind(id, id, i % 50 < 20 ? "available" : "sold"),
+          env.DATABASE.prepare(
+            "INSERT INTO search (id, title, keywords, priority, created_at) VALUES (?, 'Anorak', 'anorak', 0, '2026-01-01T00:00:00.000Z')"
+          ).bind(id),
+          env.DATABASE.prepare(
+            "INSERT INTO search_rels (parent_id, path, pieces_id) VALUES (?, 'doc', ?)"
+          ).bind(id, id),
+        ];
+      }).flat()
+    );
+
+    const find = vi.spyOn(payload, "find");
+    const { pieces } = await search.find("anorak");
+
+    const pages = find.mock.calls.flatMap(([{ collection, page }]) =>
+      collection === "search" ? [page] : []
+    );
+
+    find.mockRestore();
+
+    expect(pieces).toHaveLength(24);
+    expect(Math.max(...pages.map(Number))).toBe(2);
+  });
+
   it("keeps the index itself, which holds Drafts, from Customers", async () => {
     await expect(
       payload.find({ collection: "search", overrideAccess: false })
@@ -150,6 +183,13 @@ describe("Search", () => {
     });
     await expect(search.find("garcons")).resolves.toMatchObject({
       brands: [{ slug: "cdg" }],
+    });
+
+    // Deleting a document takes its place in the index with it
+    await env.DATABASE.prepare("DELETE FROM articles WHERE id = 'care'").run();
+
+    await expect(search.find("caring")).resolves.toMatchObject({
+      articles: [],
     });
   });
 });

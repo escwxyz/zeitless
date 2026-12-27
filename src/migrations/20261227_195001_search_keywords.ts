@@ -14,7 +14,8 @@ interface Indexed {
 // result reuses the ID of its document. The search plugin keeps the index up to date from here.
 export async function up({ db }: MigrateUpArgs): Promise<void> {
   await db.run(sql`ALTER TABLE \`search\` ADD \`keywords\` text;`)
-  await db.run(sql`ALTER TABLE \`search_rels\` ADD \`articles_id\` text(36) REFERENCES articles(id);`)
+  // Payload generates this without the cascade its own schema has
+  await db.run(sql`ALTER TABLE \`search_rels\` ADD \`articles_id\` text(36) REFERENCES articles(id) ON DELETE cascade;`)
   await db.run(sql`CREATE INDEX \`search_rels_articles_id_idx\` ON \`search_rels\` (\`articles_id\`);`)
 
   await db.run(sql`DELETE FROM \`search_rels\`;`)
