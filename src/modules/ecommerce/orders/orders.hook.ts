@@ -1,4 +1,4 @@
-import type { FieldHook } from "payload";
+import type { CollectionBeforeDeleteHook, FieldHook } from "payload";
 
 import { relationId } from "@/lib/relations";
 import type { Order } from "@/payload-types";
@@ -27,4 +27,33 @@ export const listPiecesToSend: FieldHook<Order> = async ({ data, req }) => {
   const shipped = await shippedPieces(req.payload, data.id);
 
   return pieces.filter((piece) => !shipped.has(piece));
+};
+
+/**
+ * Deletes an Order's Shipments and Withdrawals before the Order itself. Both require an Order, so
+ * the database refuses to delete one they still point to.
+ */
+export const deleteWhatBelongsToOrder: CollectionBeforeDeleteHook = async ({
+  id,
+  req,
+}) => {
+  const ofOrder = {
+    where: { order: { equals: id } },
+    depth: 0,
+    overrideAccess: true,
+    req,
+  };
+
+  const deleted = await Promise.all([
+    req.payload.delete({ collection: "shipments", ...ofOrder }),
+    req.payload.delete({ collection: "withdrawals", ...ofOrder }),
+  ]);
+
+  const [error] = deleted.flatMap(({ errors }) => errors);
+
+  if (error !== undefined) {
+    throw new Error(`Could not delete what belongs to Order ${id}`, {
+      cause: error,
+    });
+  }
 };
