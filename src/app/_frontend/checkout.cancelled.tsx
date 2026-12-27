@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { z } from "zod";
 
 import { abandonCheckout } from "@/modules/ecommerce/checkout/checkout.function";
-import { pageTitle } from "@/modules/system/site/page-title";
+import { pageSeo } from "@/modules/system/site/seo";
 
 function CheckoutCancelledPage() {
   const released = Route.useLoaderData();
@@ -49,7 +49,6 @@ export const Route = createFileRoute("/_frontend/checkout/cancelled")({
     return false;
   },
   component: CheckoutCancelledPage,
-  head: ({ matches }) => ({
-    meta: [{ title: pageTitle(matches, "Checkout Status") }],
-  }),
+  head: ({ matches }) =>
+    pageSeo(matches, { title: "Checkout Status", noIndex: true }),
 });

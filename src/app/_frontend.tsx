@@ -44,10 +44,28 @@ export const Route = createFileRoute("/_frontend")({
   errorComponent: LayoutError,
   notFoundComponent: OffTheLine,
   head: ({ loaderData }) => ({
-    links: [{ rel: "stylesheet", href: styles }],
+    links: [
+      { rel: "stylesheet", href: styles },
+      // From `public/`. The admin has its own icons.
+      {
+        rel: "icon",
+        type: "image/png",
+        href: "/favicon-96x96.png",
+        sizes: "96x96",
+      },
+      { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
+      { rel: "shortcut icon", href: "/favicon.ico" },
+      {
+        rel: "apple-touch-icon",
+        sizes: "180x180",
+        href: "/apple-touch-icon.png",
+      },
+      { rel: "manifest", href: "/site.webmanifest" },
+    ],
     // A page's own title and description win over these
     meta: [
       { name: "theme-color", content: "#f8f7f3" },
+      { name: "apple-mobile-web-app-title", content: "zeitless" },
       ...(loaderData === undefined
         ? []
         : [

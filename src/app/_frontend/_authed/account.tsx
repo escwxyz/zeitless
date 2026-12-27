@@ -6,7 +6,7 @@ import { useSessionChange } from "@/hooks/use-session-change";
 import { getAccountOrders } from "@/modules/ecommerce/orders/orders.function";
 import { authClient } from "@/modules/system/auth/auth-client";
 import { forgetCurrentUser } from "@/modules/system/auth/current-user";
-import { pageTitle } from "@/modules/system/site/page-title";
+import { pageSeo } from "@/modules/system/site/seo";
 
 const route = getRouteApi("/_frontend/_authed/account");
 
@@ -88,7 +88,5 @@ export const Route = createFileRoute("/_frontend/_authed/account")({
   // Loading attaches Guest Orders to the Account, which a hover must not do
   preload: false,
   component: AccountPage,
-  head: ({ matches }) => ({
-    meta: [{ title: pageTitle(matches, "Account") }],
-  }),
+  head: ({ matches }) => pageSeo(matches, { title: "Account", noIndex: true }),
 });

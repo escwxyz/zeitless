@@ -6,9 +6,10 @@ import { ShopDate } from "@/components/shop/shop-date";
 import { imageSrcSet, imageUrl } from "@/lib/image-url";
 import { ArticleBody } from "@/modules/marketing/articles/article-body.component";
 import { ArticleCard } from "@/modules/marketing/articles/article-card.component";
+import { articleStructuredData } from "@/modules/marketing/articles/article-structured-data";
 import { getArticle } from "@/modules/marketing/articles/articles.function";
 import { articleSearch } from "@/modules/marketing/articles/articles.schema";
-import { pageTitle } from "@/modules/system/site/page-title";
+import { pageSeo } from "@/modules/system/site/seo";
 
 const route = getRouteApi("/_frontend/journal/$slug");
 
@@ -102,36 +103,19 @@ export const Route = createFileRoute("/_frontend/journal/$slug")({
   notFoundComponent: OffTheLine,
   head: ({ loaderData, matches }) => {
     if (loaderData === undefined) {
-      return { meta: [{ title: pageTitle(matches, "Journal") }] };
+      return pageSeo(matches, { title: "Journal", noIndex: true });
     }
 
-    const { article, preview, shareImage, url } = loaderData;
+    const { article, preview } = loaderData;
 
-    return {
-      links: [{ rel: "canonical", href: url }],
-      meta: [
-        { title: pageTitle(matches, article.title) },
-        { name: "description", content: article.excerpt },
-        { property: "og:type", content: "article" },
-        { property: "og:title", content: article.title },
-        { property: "og:description", content: article.excerpt },
-        { property: "og:url", content: url },
-        ...(shareImage === null
-          ? []
-          : [
-              { property: "og:image", content: shareImage },
-              { name: "twitter:card", content: "summary_large_image" },
-            ]),
-        ...(article.publishedAt === null
-          ? []
-          : [
-              {
-                property: "article:published_time",
-                content: article.publishedAt,
-              },
-            ]),
-        ...(preview ? [{ name: "robots", content: "noindex" }] : []),
-      ],
-    };
+    return pageSeo(matches, {
+      title: article.title,
+      description: article.excerpt,
+      path: `/journal/${article.slug}`,
+      image: article.cover ?? undefined,
+      article: { publishedAt: article.publishedAt },
+      noIndex: preview,
+      structuredData: (site) => articleStructuredData(article, site),
+    });
   },
 });

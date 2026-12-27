@@ -3,7 +3,7 @@ import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { OffTheLine } from "@/components/shop/off-the-line";
 import { ShopDate } from "@/components/shop/shop-date";
 import { LegalBody } from "@/modules/system/site/legal-body.component";
-import { pageTitle } from "@/modules/system/site/page-title";
+import { pageSeo } from "@/modules/system/site/seo";
 import { getLegalPage } from "@/modules/system/site/site.function";
 
 const route = getRouteApi("/_frontend/legal/$page");
@@ -33,7 +33,11 @@ export const Route = createFileRoute("/_frontend/legal/$page")({
   component: LegalPage,
   // Set here so a missing one keeps the header and footer
   notFoundComponent: OffTheLine,
-  head: ({ loaderData, matches }) => ({
-    meta: [{ title: pageTitle(matches, loaderData?.title ?? "Legal") }],
-  }),
+  head: ({ loaderData, matches, params }) =>
+    pageSeo(
+      matches,
+      loaderData === undefined
+        ? { title: "Legal", noIndex: true }
+        : { title: loaderData.title, path: `/legal/${params.page}` }
+    ),
 });

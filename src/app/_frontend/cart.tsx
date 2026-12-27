@@ -20,7 +20,7 @@ import {
   getShippingQuote,
 } from "@/modules/ecommerce/shipping/shipping.function";
 import { countryCode } from "@/modules/ecommerce/shipping/shipping.schema";
-import { pageTitle } from "@/modules/system/site/page-title";
+import { pageSeo } from "@/modules/system/site/seo";
 
 const route = getRouteApi("/_frontend/cart");
 
@@ -139,7 +139,5 @@ export const Route = createFileRoute("/_frontend/cart")({
   // Always read when opened: another Customer may have taken a Piece since
   preload: false,
   component: CartPage,
-  head: ({ matches }) => ({
-    meta: [{ title: pageTitle(matches, "Checkout") }],
-  }),
+  head: ({ matches }) => pageSeo(matches, { title: "Checkout", noIndex: true }),
 });

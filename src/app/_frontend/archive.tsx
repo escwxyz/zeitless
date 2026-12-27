@@ -22,7 +22,7 @@ import { Pagination } from "@/components/shop/pagination";
 import { getCatalogue } from "@/modules/ecommerce/catalogue/catalogue.function";
 import { catalogueFilters } from "@/modules/ecommerce/catalogue/catalogue.schema";
 import type { PieceView } from "@/modules/ecommerce/catalogue/piece-view";
-import { pageTitle, siteNameFrom } from "@/modules/system/site/page-title";
+import { listingPath, pageSeo, siteNameFrom } from "@/modules/system/site/seo";
 
 const route = getRouteApi("/_frontend/archive");
 const layout = getRouteApi("/_frontend");
@@ -138,13 +138,10 @@ export const Route = createFileRoute("/_frontend/archive")({
   // Sold and Retired Pieces rarely change
   staleTime: 5 * 60_000,
   component: ArchivePage,
-  head: ({ matches }) => ({
-    meta: [
-      { title: pageTitle(matches, "Archive") },
-      {
-        name: "description",
-        content: `Every Sold and Retired Piece in the ${siteNameFrom(matches)} archive, preserved with measurements.`,
-      },
-    ],
-  }),
+  head: ({ match, matches }) =>
+    pageSeo(matches, {
+      title: "Archive",
+      description: `Every Sold and Retired Piece in the ${siteNameFrom(matches)} archive, preserved with measurements.`,
+      path: listingPath("/archive", match.loaderDeps),
+    }),
 });

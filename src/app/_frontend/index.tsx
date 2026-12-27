@@ -13,6 +13,8 @@ import { Pagination } from "@/components/shop/pagination";
 import { getCatalogue } from "@/modules/ecommerce/catalogue/catalogue.function";
 import { catalogueFilters } from "@/modules/ecommerce/catalogue/catalogue.schema";
 import { categoryPath } from "@/modules/ecommerce/catalogue/category-tree";
+import { listingPath, pageSeo } from "@/modules/system/site/seo";
+import { siteStructuredData } from "@/modules/system/site/site-structured-data";
 
 const route = getRouteApi("/_frontend/");
 const layout = getRouteApi("/_frontend");
@@ -145,4 +147,9 @@ export const Route = createFileRoute("/_frontend/")({
   // Checkout checks every Piece again, so a Piece shown Available a little too long is harmless
   staleTime: 30_000,
   component: CataloguePage,
+  head: ({ match, matches }) =>
+    pageSeo(matches, {
+      path: listingPath("/", match.loaderDeps),
+      structuredData: siteStructuredData,
+    }),
 });
