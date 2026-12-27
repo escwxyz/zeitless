@@ -162,6 +162,39 @@ describe("Uploading a photo", () => {
     ).rejects.toThrow("could not be processed");
   });
 
+  it("refuses a photo declared as another type", async () => {
+    const before = await env.R2.list();
+
+    await expect(
+      payload.create({
+        collection: "images",
+        data: { alt: "A mislabelled photo" },
+        file: {
+          ...photo(await jpeg(600, 400)),
+          mimetype: "application/octet-stream",
+        },
+        overrideAccess: true,
+      })
+    ).rejects.toThrow("Photos must be JPEG or WebP files.");
+
+    const after = await env.R2.list();
+
+    expect(after.objects).toHaveLength(before.objects.length);
+  });
+
+  it("leaves another collection's file alone when a request also reads photos", async () => {
+    const file = {
+      data: Buffer.from("a video"),
+      mimetype: "video/mp4",
+      name: "runway.mp4",
+      size: 7,
+    };
+
+    await expect(
+      payload.find({ collection: "images", limit: 1, req: { file } })
+    ).resolves.toHaveProperty("docs");
+  });
+
   it("refuses a visitor before processing their file", async () => {
     // Processing this would fail with its own error, so a refusal shows it was never tried
     await expect(

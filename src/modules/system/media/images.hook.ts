@@ -34,6 +34,7 @@ async function optimize(data: Uint8Array): Promise<Buffer> {
  * hook, so anyone who isn't Staff is left for it to refuse, before a paid transformation.
  */
 export const optimizeUpload: CollectionBeforeOperationHook = async ({
+  args,
   overrideAccess,
   req,
 }) => {
@@ -41,15 +42,21 @@ export const optimizeUpload: CollectionBeforeOperationHook = async ({
 
   if (
     file === undefined ||
-    optimized.has(file.data) ||
-    // Payload refuses other types itself
-    !IMAGE_MIME_TYPES.includes(file.mimetype)
+    // Only creates and updates carry data. A read can share its request with another upload.
+    !("data" in args) ||
+    optimized.has(file.data)
   ) {
     return;
   }
 
   if (overrideAccess !== true && !hasRole(req.user, ...STAFF_ROLES)) {
     return;
+  }
+
+  // Payload checks the type it detects, not the declared one, so it would store a mislabelled photo
+  // as it is.
+  if (!IMAGE_MIME_TYPES.includes(file.mimetype)) {
+    throw new APIError("Photos must be JPEG or WebP files.", 415);
   }
 
   if (file.data.byteLength > MAX_BYTES) {
