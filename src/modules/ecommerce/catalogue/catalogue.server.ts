@@ -278,6 +278,25 @@ export function createCatalogue(payload: BasePayload, pricing: Pricing) {
     };
   }
 
+  /** The filter value of a Piece's Category, for linking to it and the ones above it. */
+  async function categoryOf({ category }: PublicPiece) {
+    const id = relationId(category);
+
+    const doc =
+      id === undefined
+        ? null
+        : await payload.findByID({
+            collection: "categories",
+            id,
+            select: { slug: true },
+            depth: 0,
+            disableErrors: true,
+            ...asVisitor,
+          });
+
+    return doc?.slug;
+  }
+
   async function piece(slug: string) {
     const { docs } = await payload.find({
       collection: "pieces",
@@ -294,12 +313,13 @@ export function createCatalogue(payload: BasePayload, pricing: Pricing) {
       pageNotFound();
     }
 
-    const [[found], more] = await Promise.all([
+    const [[found], category, more] = await Promise.all([
       pieceViews(payload, [doc], pricing),
+      categoryOf(doc),
       moreLike(doc),
     ]);
 
-    return { piece: found, more, ...pricing };
+    return { piece: found, category, more, ...pricing };
   }
 
   async function cart(ids: string[]) {

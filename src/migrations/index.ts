@@ -13,6 +13,7 @@ import * as migration_20261226_222509_checkout_address from './20261226_222509_c
 import * as migration_20261227_045250_globals from './20261227_045250_globals';
 import * as migration_20261227_124222_subscribers from './20261227_124222_subscribers';
 import * as migration_20261227_130608_drop_announcements from './20261227_130608_drop_announcements';
+import * as migration_20261227_180000_breadcrumb_urls from './20261227_180000_breadcrumb_urls';
 
 export const migrations = [
   {
@@ -88,6 +89,11 @@ export const migrations = [
   {
     up: migration_20261227_130608_drop_announcements.up,
     down: migration_20261227_130608_drop_announcements.down,
-    name: '20261227_130608_drop_announcements'
+    name: '20261227_130608_drop_announcements',
+  },
+  {
+    up: migration_20261227_180000_breadcrumb_urls.up,
+    down: migration_20261227_180000_breadcrumb_urls.down,
+    name: '20261227_180000_breadcrumb_urls'
   },
 ];
