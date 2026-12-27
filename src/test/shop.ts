@@ -59,6 +59,44 @@ export function fakeClock(start = "2027-03-01T10:00:00.000Z"): FakeClock {
   };
 }
 
+/** An address in this country, as the Cart's form submits it. */
+export const shipTo = (country: CountryCode) => ({
+  name: "Sam Sample",
+  line1: "Teststraße 2",
+  postalCode: "10119",
+  city: "Berlin",
+  country,
+});
+
+let events = 0;
+
+/** What Stripe's webhook sends once a Checkout Session is paid. */
+export function paidEvent(
+  checkoutId: string,
+  sessionId: string,
+  overrides: Partial<Extract<PaymentEvent, { type: "paid" }>> = {}
+): Extract<PaymentEvent, { type: "paid" }> {
+  events += 1;
+
+  return {
+    id: `evt_${events}_${crypto.randomUUID()}`,
+    type: "paid",
+    checkoutId,
+    sessionId,
+    paymentIntentId: `pi_${sessionId}`,
+    currency: "EUR",
+    amountTotal: 0,
+    shippingAddress: {
+      name: "Alex Example",
+      line1: "Torstraße 1",
+      postalCode: "10119",
+      city: "Berlin",
+      country: "DE",
+    },
+    ...overrides,
+  };
+}
+
 /** Stripe at the payment port: records what the shop asked of it. */
 export function fakePayments() {
   const sessions: (CreateSessionInput & { id: string })[] = [];
@@ -74,6 +112,18 @@ export function fakePayments() {
   // Each call answers after yielding to the event loop, like a request to Stripe would, so
   // concurrent Checkouts interleave as they do in production
   const port: PaymentPort = {
+    findPayment: async (id) => {
+      await scheduler.wait(0);
+      const session = sessions.find((candidate) => candidate.id === id);
+
+      return session === undefined || !paid.has(id)
+        ? null
+        : {
+            ...paidEvent(session.checkoutId, id),
+            id: `retrieved-${id}`,
+            shippingAddress: null,
+          };
+    },
     createSession: async (input) => {
       await scheduler.wait(0);
       const id = `cs_test_${sessions.length + 1}`;
@@ -450,35 +500,6 @@ export async function ordersFor(
   return docs;
 }
 
-let events = 0;
-
-/** What Stripe's webhook sends once a Checkout Session is paid. */
-export function paidEvent(
-  checkoutId: string,
-  sessionId: string,
-  overrides: Partial<Extract<PaymentEvent, { type: "paid" }>> = {}
-): Extract<PaymentEvent, { type: "paid" }> {
-  events += 1;
-
-  return {
-    id: `evt_${events}_${crypto.randomUUID()}`,
-    type: "paid",
-    checkoutId,
-    sessionId,
-    paymentIntentId: `pi_${sessionId}`,
-    currency: "EUR",
-    amountTotal: 0,
-    shippingAddress: {
-      name: "Alex Example",
-      line1: "Torstraße 1",
-      postalCode: "10119",
-      city: "Berlin",
-      country: "DE",
-    },
-    ...overrides,
-  };
-}
-
 /** Starts a Checkout that is expected to succeed, and returns its Checkout and Stripe session. */
 export async function startedCheckout(
   shop: Shop,
@@ -491,7 +512,7 @@ export async function startedCheckout(
 ) {
   const result = await shop.commerce.startCheckout(
     who,
-    { pieces, country },
+    { pieces, shippingAddress: shipTo(country) },
     currency
   );
 

@@ -9,6 +9,7 @@ import {
   vi,
 } from "vite-plus/test";
 
+import { relationId } from "@/lib/relations";
 import { asVisitor } from "@/lib/visitor.access";
 import { shippingFor } from "@/modules/ecommerce/shipping/shipping-zones.server";
 import {
@@ -23,6 +24,7 @@ import {
   runCron,
   seedPiece,
   seedSettings,
+  shipTo,
   startedCheckout,
 } from "@/test/shop";
 import type { Shop } from "@/test/shop";
@@ -97,7 +99,7 @@ describe("Checkout", () => {
         await expect(
           shop.commerce.startCheckout(
             who,
-            { pieces: [piece.id], country: "DE" },
+            { pieces: [piece.id], shippingAddress: shipTo("DE") },
             "EUR"
           )
         ).rejects.toThrow(/interrupted/u);
@@ -147,7 +149,7 @@ describe("Checkout", () => {
 
       const result = await shop.commerce.startCheckout(
         customer(),
-        { pieces: [available.id, sold.id], country: "DE" },
+        { pieces: [available.id, sold.id], shippingAddress: shipTo("DE") },
         "EUR"
       );
 
@@ -165,7 +167,7 @@ describe("Checkout", () => {
           async (who) =>
             await shop.commerce.startCheckout(
               who,
-              { pieces: [piece.id], country: "DE" },
+              { pieces: [piece.id], shippingAddress: shipTo("DE") },
               "EUR"
             )
         )
@@ -342,7 +344,7 @@ describe("Checkout", () => {
 
       const result = await shop.commerce.startCheckout(
         who,
-        { pieces: [sold.id], country: "DE" },
+        { pieces: [sold.id], shippingAddress: shipTo("DE") },
         "EUR"
       );
 
@@ -367,7 +369,7 @@ describe("Checkout", () => {
       await expect(
         shop.commerce.startCheckout(
           who,
-          { pieces: [other.id], country: "DE" },
+          { pieces: [other.id], shippingAddress: shipTo("DE") },
           "EUR"
         )
       ).rejects.toThrow(/previous payment/u);
@@ -427,6 +429,111 @@ describe("Checkout", () => {
         kind: "order-confirmation",
         to: who.email,
       });
+    });
+
+    it("names the Brands on Stripe's page and ships to the Checkout's own address", async () => {
+      const who = customer();
+      const piece = await seedPiece(shop.payload);
+
+      const brand = await shop.payload.findByID({
+        collection: "brands",
+        id: relationId(piece.brands?.[0]) ?? "",
+        overrideAccess: true,
+      });
+
+      const { checkoutId, session } = await startedCheckout(shop, who, [
+        piece.id,
+      ]);
+
+      expect(session.lines).toStrictEqual([
+        { name: `${brand.name} ${piece.title}`, amount: 8500 },
+      ]);
+
+      await shop.commerce.recordPayment(
+        paidEvent(checkoutId, session.id, { shippingAddress: null })
+      );
+
+      const [order] = await ordersFor(shop.payload, who.email);
+
+      expect(order.shippingAddress).toMatchObject(shipTo("DE"));
+    });
+
+    it("uses the address Stripe collected for a Checkout without its own", async () => {
+      const who = customer();
+      const piece = await seedPiece(shop.payload);
+
+      const { checkoutId, session } = await startedCheckout(shop, who, [
+        piece.id,
+      ]);
+
+      await env.DATABASE.prepare(
+        "UPDATE checkouts SET shipping_address_name = NULL, shipping_address_line1 = NULL, shipping_address_city = NULL WHERE id = ?"
+      )
+        .bind(checkoutId)
+        .run();
+      await shop.commerce.recordPayment(paidEvent(checkoutId, session.id));
+
+      const [order] = await ordersFor(shop.payload, who.email);
+
+      expect(order.shippingAddress).toMatchObject({
+        name: "Alex Example",
+        line1: "Torstraße 1",
+        city: "Berlin",
+        country: "DE",
+      });
+    });
+
+    it("creates the Order when the Customer returns before the webhook", async () => {
+      const who = customer();
+      const piece = await seedPiece(shop.payload);
+
+      const { checkoutId, session } = await startedCheckout(shop, who, [
+        piece.id,
+      ]);
+
+      // Not paid yet: nothing changes
+      await expect(
+        shop.commerce.confirmCheckout(session.id)
+      ).resolves.toMatchObject({ state: "active", order: null });
+
+      shop.stripe.paid.add(session.id);
+      const confirmed = await shop.commerce.confirmCheckout(session.id);
+      const [order] = await ordersFor(shop.payload, who.email);
+
+      expect(confirmed).toMatchObject({ state: "completed", order: order.id });
+      await expect(pieceState(shop.payload, piece.id)).resolves.toBe("sold");
+
+      // The webhook and a reload find it done
+      await expect(
+        shop.commerce.recordPayment(paidEvent(checkoutId, session.id))
+      ).resolves.toBe("already-recorded");
+
+      await shop.commerce.confirmCheckout(session.id);
+
+      expect(shop.emails.filter(({ to }) => to === who.email)).toHaveLength(1);
+    });
+
+    it("confirms nothing for a session the shop doesn't know", async () => {
+      await expect(
+        shop.commerce.confirmCheckout("cs_unknown")
+      ).resolves.toBeNull();
+    });
+
+    it("settles a paid Checkout at its deadline when no webhook ever arrives", async () => {
+      const who = customer();
+      const piece = await seedPiece(shop.payload);
+
+      const { checkoutId, session } = await startedCheckout(shop, who, [
+        piece.id,
+      ]);
+
+      shop.stripe.paid.add(session.id);
+      shop.clock.advance(33 * MINUTE);
+      await runCron(shop);
+
+      await expect(checkoutState(checkoutId)).resolves.toBe("completed");
+      await expect(ordersFor(shop.payload, who.email)).resolves.toHaveLength(1);
+      await expect(pieceState(shop.payload, piece.id)).resolves.toBe("sold");
     });
 
     it("keeps the Piece Sold when payment wins while expiry is in flight", async () => {
@@ -552,9 +659,12 @@ describe("Checkout", () => {
       );
     });
 
-    it.each([true, false])(
-      "honours payment despite a delayed webhook (alarm fired %s)",
-      async (alarm) => {
+    it.each([
+      { alarm: true, before: "sold", outcome: "already-recorded" },
+      { alarm: false, before: "held", outcome: "order-created" },
+    ])(
+      "honours payment despite a delayed webhook (alarm fired $alarm)",
+      async ({ alarm, before, outcome }) => {
         const who = customer();
         const piece = await seedPiece(shop.payload);
 
@@ -569,10 +679,10 @@ describe("Checkout", () => {
           await runDurableObjectAlarm(pieceHold(piece.id));
         }
 
-        await expect(pieceState(shop.payload, piece.id)).resolves.toBe("held");
+        await expect(pieceState(shop.payload, piece.id)).resolves.toBe(before);
         await expect(
           shop.commerce.recordPayment(paidEvent(checkoutId, session.id))
-        ).resolves.toBe("order-created");
+        ).resolves.toBe(outcome);
         await expect(ordersFor(shop.payload, who.email)).resolves.toHaveLength(
           1
         );
@@ -992,7 +1102,7 @@ describe("Checkout", () => {
       await expect(
         shop.commerce.startCheckout(
           customer(),
-          { pieces: [piece.id], country: "DE" },
+          { pieces: [piece.id], shippingAddress: shipTo("DE") },
           "CHF"
         )
       ).rejects.toThrow(/CHF/u);
@@ -1021,7 +1131,7 @@ describe("Checkout", () => {
         await expect(
           shop.commerce.startCheckout(
             customer(),
-            { pieces: [piece.id], country: "US" },
+            { pieces: [piece.id], shippingAddress: shipTo("US") },
             "EUR"
           )
         ).rejects.toMatchObject({ code: "no-shipping" });
@@ -1080,7 +1190,7 @@ describe("Checkout", () => {
         dutiesOnDelivery: false,
       });
       expect(session.shipping).toStrictEqual({
-        country: "FR",
+        address: shipTo("FR"),
         amount: quote?.shipping.amount,
         name: quote?.zone,
       });
@@ -1116,7 +1226,11 @@ describe("Checkout", () => {
           shipping: { amount, currency: "EUR" },
           dutiesOnDelivery,
         });
-        expect(session.shipping).toStrictEqual({ name: zone, amount, country });
+        expect(session.shipping).toStrictEqual({
+          name: zone,
+          amount,
+          address: shipTo(country),
+        });
         expect(session.shippingNote !== undefined).toBe(dutiesOnDelivery);
       }
     );

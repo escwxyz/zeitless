@@ -421,7 +421,10 @@ body {
   background: var(--accent-soft);
 }
 
-.editorial-input:is(:user-valid):not(:placeholder-shown) {
+.editorial-input:is(:user-valid):not(
+    :placeholder-shown,
+    [aria-invalid="true"]
+  ) {
   border-color: var(--status-ok);
 }
 

@@ -17,7 +17,8 @@ function unsplashUrl(src: string, width: number): string {
 
 /**
  * An image resized by Unsplash's CDN or Cloudflare Image Transformations.
- * Remote non-Unsplash originals need their origin allowed in Cloudflare's zone settings.
+ * Cloudflare needs Transformations turned on for the zone. It accepts originals from the zone's own
+ * hosts, like the bucket's domain. Any other origin has to be allowed in the zone's settings.
  */
 export function imageUrl(src: string, width: number): string {
   if (isUnsplash(src)) {

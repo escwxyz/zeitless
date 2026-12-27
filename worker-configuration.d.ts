@@ -7,6 +7,7 @@ interface __BaseEnv_Env {
 	EMAIL: SendEmail;
 	EMAILS: Queue;
 	SHOP_URL: "https://zeitless.com";
+	ASSETS_URL: "https://assets.zeitless.com";
 	EMAIL_FROM: "orders@zeitless.com";
 	PAYLOAD_SECRET: string;
 	BETTER_AUTH_SECRET: string;
@@ -28,7 +29,7 @@ type StringifyValues<EnvType extends Record<string, unknown>> = {
 	[Binding in keyof EnvType]: EnvType[Binding] extends string ? EnvType[Binding] : string;
 };
 declare namespace NodeJS {
-	interface ProcessEnv extends StringifyValues<Pick<Cloudflare.Env, "SHOP_URL" | "EMAIL_FROM" | "PAYLOAD_SECRET" | "BETTER_AUTH_SECRET" | "BETTER_AUTH_URL">> {}
+	interface ProcessEnv extends StringifyValues<Pick<Cloudflare.Env, "SHOP_URL" | "ASSETS_URL" | "EMAIL_FROM" | "PAYLOAD_SECRET" | "BETTER_AUTH_SECRET" | "BETTER_AUTH_URL">> {}
 }
 declare module "*.txt" {
 	const value: string;

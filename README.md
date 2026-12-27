@@ -43,7 +43,7 @@ Merging into `main` runs `.github/workflows/deploy.yml`. It runs the tests, buil
 | `PAYLOAD_SECRET`, `BETTER_AUTH_SECRET` | Actions secret | The Worker (required) |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Actions secret | Google sign-in |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Actions secret | Payments |
-| `BETTER_AUTH_URL`, `SHOP_URL`, `EMAIL_FROM` | `vars` in `wrangler.jsonc` | Public settings |
+| `BETTER_AUTH_URL`, `SHOP_URL`, `ASSETS_URL`, `EMAIL_FROM` | `vars` in `wrangler.jsonc` | Public settings |
 
 Set them with `gh secret set <NAME>` and `gh variable set <NAME>`. GitHub is the source of truth: each deploy overwrites the Worker's secrets with the ones set there. Deleting a secret from GitHub doesn't remove it from the Worker, so also run `bunx wrangler secret delete <NAME>`.
 
@@ -64,8 +64,10 @@ To add a secret, add it to `deploy.yml`, `.dev.vars.example` and `src/env.d.ts`.
 
 2. Create a Cloudflare API token from the **Edit Cloudflare Workers** template, and add the account permissions **D1: Edit** and **Queues: Edit**. Limit it to this account and the `zeitless.com` zone, then run `gh secret set CLOUDFLARE_API_TOKEN`.
 3. In Google's OAuth client, allow `https://zeitless.com/api/auth/callback/google`.
-4. In Stripe, send webhooks to `https://zeitless.com/api/stripe/webhook`.
-5. Right after the first deploy, open `https://zeitless.com/admin` and create the first admin. Until someone does, anyone can.
+4. In Stripe, add a webhook endpoint for `https://zeitless.com/api/stripe/webhook` with the events `checkout.session.completed`, `checkout.session.expired`, `checkout.session.async_payment_succeeded` and `checkout.session.async_payment_failed`, then run `gh secret set STRIPE_WEBHOOK_SECRET` with that endpoint's signing secret and redeploy. Sandboxes and live mode each need their own endpoint, matching the mode of `STRIPE_SECRET_KEY`.
+5. Connect `assets.zeitless.com` to the `zeitless-r2` bucket, under the bucket's **Settings** > **Custom Domains**.
+6. Turn on **Transformations** for the `zeitless.com` zone, under **Images** > **Transformations**. Until then, every `/cdn-cgi/image/` URL returns a 404 and product photos don't load.
+7. Right after the first deploy, open `https://zeitless.com/admin` and create the first admin. Until someone does, anyone can.
 
 ## Routing
 

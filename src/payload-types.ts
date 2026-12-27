@@ -1280,6 +1280,14 @@ export interface Checkout {
    * In cents of the currency charged.
    */
   total: number;
+  shippingAddress?: {
+    name?: string | null;
+    line1?: string | null;
+    line2?: string | null;
+    postalCode?: string | null;
+    city?: string | null;
+    region?: string | null;
+  };
   abandonTokenHash?: string | null;
   stripeSessionId?: string | null;
   order?: (string | null) | Order;
@@ -2304,6 +2312,16 @@ export interface CheckoutsSelect<T extends boolean = true> {
   shippingZone?: T;
   shippingAmount?: T;
   total?: T;
+  shippingAddress?:
+    | T
+    | {
+        name?: T;
+        line1?: T;
+        line2?: T;
+        postalCode?: T;
+        city?: T;
+        region?: T;
+      };
   abandonTokenHash?: T;
   stripeSessionId?: T;
   order?: T;
