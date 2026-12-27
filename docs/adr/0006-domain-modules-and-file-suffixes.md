@@ -9,7 +9,7 @@ src/
 ├── app/          TanStack file routes only (they must live here)
 ├── modules/
 │   ├── ecommerce/   catalogue, drops, pricing, shipping, checkout, payments, orders, commerce
-│   ├── marketing/   articles, drop-reminders, subscribers
+│   ├── marketing/   articles, drop-announcements, drop-reminders, subscribers
 │   └── system/      auth, media, notifications, site
 ├── components/   shared UI: shadcn primitives (ui/) and the storefront shell (shop/)
 ├── hooks/        React hooks used by frontend components (use-*.ts)

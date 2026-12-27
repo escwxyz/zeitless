@@ -32,6 +32,8 @@
     // The public domain of the R2 bucket below
     "ASSETS_URL": "https://assets.zeitless.com",
     "EMAIL_FROM": "orders@zeitless.com",
+    // The Resend topic readers can opt out of Drop Announcements with
+    "RESEND_DROP_TOPIC_ID": "fcb4e098-d4f1-46f8-9bcd-0fe5d9916e89",
   },
   // Hold coordination per Piece and Customer, settlement per Checkout.
   "durable_objects": {

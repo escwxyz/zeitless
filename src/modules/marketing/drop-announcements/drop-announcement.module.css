@@ -1,0 +1,14 @@
+/* A Drop's announcement, in its edit view */
+.panel {
+  display: grid;
+  gap: var(--spacer-2);
+  justify-items: start;
+  margin-block: var(--spacer-3);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacer-2);
+  align-items: center;
+}

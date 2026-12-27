@@ -205,6 +205,7 @@ export interface Config {
     'shipping-zones': ShippingZone;
     articles: Article;
     'article-categories': ArticleCategory;
+    'drop-announcements': DropAnnouncement;
     'drop-reminders': DropReminder;
     subscribers: Subscriber;
     users: User;
@@ -245,6 +246,7 @@ export interface Config {
     'shipping-zones': ShippingZonesSelect<false> | ShippingZonesSelect<true>;
     articles: ArticlesSelect<false> | ArticlesSelect<true>;
     'article-categories': ArticleCategoriesSelect<false> | ArticleCategoriesSelect<true>;
+    'drop-announcements': DropAnnouncementsSelect<false> | DropAnnouncementsSelect<true>;
     'drop-reminders': DropRemindersSelect<false> | DropRemindersSelect<true>;
     subscribers: SubscribersSelect<false> | SubscribersSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
@@ -1764,6 +1766,28 @@ export interface ArticleCategory {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "drop-announcements".
+ */
+export interface DropAnnouncement {
+  id: string;
+  drop?: (string | null) | Drop;
+  sendAt: string;
+  releaseAt: string;
+  claimedAt?: string | null;
+  broadcastId?: string | null;
+  createdBy?: {
+    relationTo: 'users';
+    value: string | User;
+  } | null;
+  updatedBy?: {
+    relationTo: 'users';
+    value: string | User;
+  } | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "drop-reminders".
  */
 export interface DropReminder {
@@ -1966,6 +1990,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'article-categories';
         value: string | ArticleCategory;
+      } | null)
+    | ({
+        relationTo: 'drop-announcements';
+        value: string | DropAnnouncement;
       } | null)
     | ({
         relationTo: 'drop-reminders';
@@ -2463,6 +2491,21 @@ export interface ArticleCategoriesSelect<T extends boolean = true> {
         label?: T;
         id?: T;
       };
+  createdBy?: T;
+  updatedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "drop-announcements_select".
+ */
+export interface DropAnnouncementsSelect<T extends boolean = true> {
+  drop?: T;
+  sendAt?: T;
+  releaseAt?: T;
+  claimedAt?: T;
+  broadcastId?: T;
   createdBy?: T;
   updatedBy?: T;
   updatedAt?: T;

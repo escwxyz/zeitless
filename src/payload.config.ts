@@ -20,6 +20,7 @@ import { ExchangeRates } from "@/modules/ecommerce/pricing/exchange-rates.collec
 import { ShippingZones } from "@/modules/ecommerce/shipping/shipping-zones.collection";
 import { ArticleCategories } from "@/modules/marketing/articles/article-categories.collection";
 import { Articles } from "@/modules/marketing/articles/articles.collection";
+import { DropAnnouncements } from "@/modules/marketing/drop-announcements/drop-announcements.collection";
 import { DropReminders } from "@/modules/marketing/drop-reminders/drop-reminders.collection";
 import { Subscribers } from "@/modules/marketing/subscribers/subscribers.collection";
 import { Accounts } from "@/modules/system/auth/accounts.collection";
@@ -65,6 +66,7 @@ export default buildConfig({
     // Marketing
     Articles,
     ArticleCategories,
+    DropAnnouncements,
     DropReminders,
     Subscribers,
     // Staff
