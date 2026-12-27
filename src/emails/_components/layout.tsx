@@ -19,11 +19,14 @@ export function EmailLayout({
   preview,
   heading,
   children,
+  footer,
 }: {
   siteName: string;
   preview: string;
   heading: string;
   children: ReactNode;
+  /** Below the sign-off, such as a marketing email's unsubscribe link. */
+  footer?: ReactNode;
 }) {
   return (
     <Html lang="en">
@@ -43,6 +46,7 @@ export function EmailLayout({
             <Text className="text-muted-foreground m-0 text-xs">
               {siteName} · One-of-a-kind Pieces, shipped from Germany
             </Text>
+            {footer}
           </Container>
         </Body>
       </Tailwind>

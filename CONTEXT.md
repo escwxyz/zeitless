@@ -66,6 +66,8 @@ A small curated reseller of second-hand fashion and streetwear. Staff source, li
 
 **Drop Reminder**: An explicit opt-in by an email address, with or without an Account, to be emailed when one Drop is released. _Avoid_: Notification, subscription, alert, wishlist
 
+**Drop Announcement**: A marketing email telling Subscribers about a Drop before it is released. Staff decide when it is sent, at most once per Drop. Unlike a Drop Reminder, it isn't tied to one Drop's opt-in. _Avoid_: Drop notification
+
 #### Piece states
 
 A Piece is always in exactly one of these states:
@@ -135,3 +137,5 @@ Import duties and taxes outside the EU are paid by the Customer on arrival; the 
 **Article Category**: What an Article is about (for example Care, Sizing), from a Staff-managed hierarchy. Unrelated to the Category of a Piece. _Avoid_: Topic, tag
 
 **Mention**: A Piece an Article refers to, in a sentence or as a card. It always shows the Piece as it is now, so a Piece that has since been Sold reads as Sold; a Draft is left out. _Avoid_: Embed, product link
+
+**Newsletter**: An occasional marketing email with a note from Staff, selected Pieces and Articles, sent to Subscribers. _Avoid_: Mailing, campaign
