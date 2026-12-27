@@ -5,7 +5,8 @@
   align-items: start;
 }
 
+/* What to decide in the dialog that cancels an Order */
 .cancel {
   display: grid;
-  gap: var(--spacer-2);
+  gap: var(--spacer-3);
 }
