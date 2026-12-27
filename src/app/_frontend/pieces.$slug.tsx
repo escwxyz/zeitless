@@ -33,7 +33,7 @@ function PieceDetailPage() {
         <div className="mb-4 flex flex-wrap items-center justify-between gap-x-6 px-5 sm:mb-6 sm:px-0">
           <Link
             className="eyebrow text-ink-muted hover:text-ink inline-flex min-h-9 items-center gap-2 transition-colors"
-            to={piece.price === null ? "/archive" : "/"}
+            to={piece.price === null ? "/archive" : "/shop"}
           >
             <ArrowLeftIcon aria-hidden="true" className="size-3.5" />
             <span>

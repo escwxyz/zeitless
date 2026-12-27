@@ -15,7 +15,7 @@ export function CategoryLink({
       {...props}
       activeOptions={{ exact: true }}
       search={{ category: category.value }}
-      to="/"
+      to="/shop"
     >
       {category.label}
     </Link>

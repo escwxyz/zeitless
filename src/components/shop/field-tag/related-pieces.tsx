@@ -33,7 +33,7 @@ export function RelatedPieces({
         <Link
           className="link-editorial eyebrow text-ink shrink-0"
           search={{ style: styleValue }}
-          to="/"
+          to="/shop"
         >
           <span>View all</span>
           <ArrowRightIcon aria-hidden="true" className="size-3.5" />

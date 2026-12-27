@@ -162,7 +162,7 @@ function CartContents({ onClose }: { onClose: () => void }) {
               Every Piece in the archive is one of one. Explore the current
               catalogue to add a Piece.
             </p>
-            <Link className="btn-secondary btn-sm" onClick={onClose} to="/">
+            <Link className="btn-secondary btn-sm" onClick={onClose} to="/shop">
               Browse Catalogue
             </Link>
           </div>

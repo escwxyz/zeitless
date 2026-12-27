@@ -119,7 +119,7 @@ function PieceAction({
       <Link
         className="link-editorial eyebrow text-ink"
         search={{ style: styleValue }}
-        to="/"
+        to="/shop"
       >
         <span>Browse similar</span>
         <ArrowRightIcon aria-hidden="true" className="size-3.5" />
@@ -199,7 +199,6 @@ export function PieceSpec({
       <Accordion
         className="border-hairline border-t"
         defaultValue={hasMeasurements ? ["measurements"] : ["provenance"]}
-        multiple
       >
         {hasMeasurements && piece.category !== null ? (
           <AccordionItem value="measurements">
@@ -286,20 +285,6 @@ export function PieceSpec({
 
       {piece.styles.length === 0 ? null : (
         <ul aria-label="Archive tags" className="flex flex-wrap gap-1.5 pt-1">
-          {piece.brands.map((brand) => (
-            <li key={`brand-${brand}`}>
-              <Link
-                className="border-hairline bg-surface-subtle text-ink-secondary hover:border-ink hover:text-ink inline-flex min-h-8 items-center border px-3 text-xs transition-colors"
-                search={{
-                  brand: facets.brands.find(({ label }) => label === brand)
-                    ?.value,
-                }}
-                to="/"
-              >
-                {brand}
-              </Link>
-            </li>
-          ))}
           {piece.styles.map((name) => (
             <li key={`style-${name}`}>
               <Link
@@ -308,7 +293,7 @@ export function PieceSpec({
                   style: facets.styles.find(({ label }) => label === name)
                     ?.value,
                 }}
-                to="/"
+                to="/shop"
               >
                 {name}
               </Link>

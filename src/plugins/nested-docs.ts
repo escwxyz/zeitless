@@ -13,7 +13,7 @@ export const configNestedDocsPlugin = () =>
     collections: ["categories", "article-categories"],
     generateURL: (_docs, currentDoc, { slug: collection }) => {
       const { slug } = withSlug.parse(currentDoc);
-      const page = collection === "article-categories" ? "/journal" : "/";
+      const page = collection === "article-categories" ? "/journal" : "/shop";
 
       return `${page}?category=${encodeURIComponent(slug)}`;
     },

@@ -30,7 +30,7 @@ export function GoogleSignIn({
   return (
     <form className="flex flex-col gap-4" onSubmit={onSubmit}>
       {message === null ? null : (
-        <p className="text-destructive" role="alert">
+        <p className="text-accent" role="alert">
           {message}
         </p>
       )}

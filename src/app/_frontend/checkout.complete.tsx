@@ -119,7 +119,7 @@ function CheckoutCompletePage() {
         <OrderReceipt order={confirmation.order} />
       ) : null}
       <div className="flex flex-wrap gap-3 pt-2">
-        <Link className="btn-primary" to="/">
+        <Link className="btn-primary" to="/shop">
           Back to Catalogue
         </Link>
         <Link className="btn-secondary" preload={false} to="/account">

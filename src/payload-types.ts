@@ -1899,7 +1899,15 @@ export interface Search {
     | {
         relationTo: 'brands';
         value: string | Brand;
+      }
+    | {
+        relationTo: 'articles';
+        value: string | Article;
       };
+  /**
+   * The words this is found by. Reindex after renaming a Brand, Category or Style.
+   */
+  keywords?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -2636,6 +2644,7 @@ export interface SearchSelect<T extends boolean = true> {
   title?: T;
   priority?: T;
   doc?: T;
+  keywords?: T;
   updatedAt?: T;
   createdAt?: T;
 }

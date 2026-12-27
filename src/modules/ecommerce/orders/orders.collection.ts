@@ -11,6 +11,7 @@ import {
 } from "@/modules/ecommerce/commerce/commerce.field";
 import { COUNTRY_OPTIONS } from "@/modules/ecommerce/shipping/countries";
 import {
+  isAdmin,
   isStaff,
   isStaffField,
   nobody,
@@ -20,7 +21,7 @@ import type { Order } from "@/payload-types";
 
 import { ORDER_STATE_LABELS, ORDER_STATES } from "./order-state";
 import { orderEndpoints } from "./orders.endpoint";
-import { listPiecesToSend } from "./orders.hook";
+import { deleteWhatBelongsToOrder, listPiecesToSend } from "./orders.hook";
 
 // What a Checkout becomes once its payment succeeds. Created and moved between states only by
 // the commerce module; Staff send its Pieces in Shipments.
@@ -51,7 +52,11 @@ export const Orders: CollectionConfig = {
     read: isStaff,
     create: nobody,
     update: ({ req }) => hasRole(req.user, ...STAFF_ROLES),
-    delete: nobody,
+    // For clearing out test Orders
+    delete: isAdmin,
+  },
+  hooks: {
+    beforeDelete: [deleteWhatBelongsToOrder],
   },
   versions: false,
   fields: [

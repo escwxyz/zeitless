@@ -43,7 +43,7 @@ function CategoryChip({
           : "border-hairline text-ink-secondary hover:border-hairline-strong hover:text-ink"
       )}
       search={(previous) => ({ ...previous, category, page: undefined })}
-      to="/"
+      to="/shop"
     >
       {children}
     </Link>
@@ -157,7 +157,7 @@ export function CatalogueToolbar({
         </div>
       </div>
 
-      <ActiveFilters to="/" />
+      <ActiveFilters to="/shop" />
     </div>
   );
 }

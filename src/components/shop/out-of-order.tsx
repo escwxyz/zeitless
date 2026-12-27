@@ -39,7 +39,7 @@ export function OutOfOrder({ error }: Pick<ErrorComponentProps, "error">) {
         >
           {pending ? "Trying again…" : "Try Again"}
         </button>
-        <Link className="btn-secondary" to="/">
+        <Link className="btn-secondary" to="/shop">
           Browse Catalogue
         </Link>
       </div>

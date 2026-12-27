@@ -9,6 +9,7 @@ import { FilterPalette } from "@/components/shop/filter-palette";
 import { Hud } from "@/components/shop/hud";
 import { MobileMenu } from "@/components/shop/mobile-menu";
 import { OffTheLine } from "@/components/shop/off-the-line";
+import { SearchOverlay } from "@/components/shop/search-overlay";
 import { SiteFooter } from "@/components/shop/site-footer";
 import { getShell } from "@/modules/ecommerce/catalogue/catalogue.function";
 import { loadCurrentUser } from "@/modules/system/auth/current-user";
@@ -31,6 +32,7 @@ function FrontendLayout() {
       <SiteFooter />
       <CartPanel />
       <FilterPalette />
+      <SearchOverlay />
       <MobileMenu />
       <CartFlights />
     </div>

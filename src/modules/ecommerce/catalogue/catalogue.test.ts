@@ -201,9 +201,9 @@ describe("Customer catalogue", () => {
     });
 
     expect(breadcrumbs?.map(({ label, url }) => [label, url])).toStrictEqual([
-      ["Outerwear", "/?category=outerwear"],
-      ["Jackets", "/?category=jackets"],
-      ["Parkas", "/?category=parkas"],
+      ["Outerwear", "/shop?category=outerwear"],
+      ["Jackets", "/shop?category=jackets"],
+      ["Parkas", "/shop?category=parkas"],
     ]);
 
     // A Category can't move under one of its own

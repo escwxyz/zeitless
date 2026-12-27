@@ -395,4 +395,44 @@ describe("Shipments", () => {
       });
     });
   });
+
+  it("lets an Admin delete a shipped Order, and nobody else", async () => {
+    const { order, pieces } = await confirmedOrder(1);
+    await shop.commerce.sendShipment(order.id, pieces, "DHL", "0100");
+
+    const staff = async (role: "admin" | "editor") =>
+      await shop.payload.create({
+        collection: "users",
+        data: {
+          name: role,
+          email: `${role}-deletes@example.com`,
+          password: "correct horse battery",
+          role,
+        },
+        overrideAccess: true,
+      });
+
+    // The first Staff member is always an Admin
+    const admin = await staff("admin");
+    const editor = await staff("editor");
+
+    const deleteAs = async (user: typeof admin) =>
+      await shop.payload.delete({
+        collection: "orders",
+        id: order.id,
+        overrideAccess: false,
+        user,
+      });
+
+    await expect(deleteAs(editor)).rejects.toThrow(/not allowed/iu);
+    await expect(deleteAs(admin)).resolves.toMatchObject({ id: order.id });
+
+    const left = await shop.payload.count({
+      collection: "shipments",
+      where: { trackingNumber: { equals: "0100" } },
+      overrideAccess: true,
+    });
+
+    expect(left.totalDocs).toBe(0);
+  });
 });

@@ -27,7 +27,7 @@ function CheckoutCancelledPage() {
         <Link className="btn-primary" to="/cart">
           Return to Cart
         </Link>
-        <Link className="btn-secondary" to="/">
+        <Link className="btn-secondary" to="/shop">
           Browse Catalogue
         </Link>
       </div>

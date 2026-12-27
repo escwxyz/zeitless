@@ -66,7 +66,9 @@ export function pieceStructuredData(
       : [
           {
             name: piece.category,
-            item: absoluteUrl(`/?category=${encodeURIComponent(categorySlug)}`),
+            item: absoluteUrl(
+              `/shop?category=${encodeURIComponent(categorySlug)}`
+            ),
           },
         ]),
     { name: piece.title, item: url },

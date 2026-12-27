@@ -23,7 +23,7 @@ const NAMES = {
 
 const TAXONOMIES = new Set(["brand", "category", "style"]);
 
-export function ActiveFilters({ to }: { to: "/" | "/archive" }) {
+export function ActiveFilters({ to }: { to: "/shop" | "/archive" }) {
   const search: Partial<CatalogueFilters> = useSearch({ strict: false });
   const { facets } = layout.useLoaderData();
   const openFilter = useSetAtom(filterOpenAtom);

@@ -53,7 +53,7 @@ describe("A Piece's structured data", () => {
     expect(breadcrumbs).toMatchObject({
       itemListElement: [
         { position: 1, item: "https://shop.example/" },
-        { position: 2, item: "https://shop.example/?category=outerwear" },
+        { position: 2, item: "https://shop.example/shop?category=outerwear" },
         { position: 3, item: "https://shop.example/pieces/coat" },
       ],
     });
