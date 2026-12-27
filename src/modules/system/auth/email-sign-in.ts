@@ -1,14 +1,30 @@
+import { HUMAN_CHECK_FAILED } from "@/modules/system/human-check/human-check";
+
 import { authClient } from "./auth-client";
 
-/** Emails a code to sign in with. Resolves to an error message, or `null` on success. */
-export async function sendSignInCode(email: string): Promise<string | null> {
-  const { error } = await authClient.emailOtp.sendVerificationOtp({
-    email,
-    type: "sign-in",
-  });
+// What Better Auth's captcha plugin answers
+const HUMAN_CHECK_ERRORS = new Set([
+  "MISSING_RESPONSE",
+  "VERIFICATION_FAILED",
+  "UNKNOWN_ERROR",
+]);
 
-  return error === null
-    ? null
+/** Emails a code to sign in with. Resolves to an error message, or `null` on success. */
+export async function sendSignInCode(
+  email: string,
+  token: string
+): Promise<string | null> {
+  const { error } = await authClient.emailOtp.sendVerificationOtp(
+    { email, type: "sign-in" },
+    { headers: { "x-captcha-response": token } }
+  );
+
+  if (error === null) {
+    return null;
+  }
+
+  return HUMAN_CHECK_ERRORS.has(error.code ?? "")
+    ? HUMAN_CHECK_FAILED
     : (error.message ?? "Could not send the code. Try again.");
 }
 

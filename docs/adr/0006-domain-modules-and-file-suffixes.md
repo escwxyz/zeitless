@@ -9,7 +9,7 @@ src/
 ├── app/          TanStack file routes only (they must live here)
 ├── modules/
 │   ├── ecommerce/   catalogue, drops, pricing, shipping, checkout, payments, orders, commerce
-│   ├── marketing/   articles, drop-reminders
+│   ├── marketing/   articles, drop-announcements, drop-reminders, subscribers
 │   └── system/      auth, media, notifications, site
 ├── components/   shared UI: shadcn primitives (ui/) and the storefront shell (shop/)
 ├── hooks/        React hooks used by frontend components (use-*.ts)
@@ -43,7 +43,7 @@ The groups follow the sections of `CONTEXT.md` and the shop's admin groups: what
 | `.do.ts` | Durable Object classes |
 | `.queue.ts` | Queue producers and consumers |
 | `.port.ts` | An interface the module depends on, implemented by an adapter |
-| `.d1.ts`, `.stripe.ts` | Adapters named for the technology behind them |
+| `.d1.ts`, `.stripe.ts`, `.resend.ts` | Adapters named for the technology behind them |
 | `.type.ts` | Types only |
 | `.admin.tsx` | Payload admin components, referenced by path from collections and `payload.config.ts` |
 | `.component.tsx` | Storefront components that belong to one module |

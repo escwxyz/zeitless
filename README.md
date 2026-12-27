@@ -41,9 +41,12 @@ Merging into `main` runs `.github/workflows/deploy.yml`. It runs the tests, buil
 | `CLOUDFLARE_API_TOKEN` | Actions secret | Deploying (required) |
 | `CLOUDFLARE_ACCOUNT_ID` | Actions variable | Deploying (required) |
 | `PAYLOAD_SECRET`, `BETTER_AUTH_SECRET` | Actions secret | The Worker (required) |
+| `RESEND_API_KEY` | Actions secret | Sending email and the news list (required) |
+| `RESEND_SEGMENT_ID` | Actions variable | Adding Subscribers to Resend, and sending to them |
+| `TURNSTILE_SECRET` | Actions secret | The bot check on sign-in, news and Drop Reminder forms (required) |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Actions secret | Google sign-in |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Actions secret | Payments |
-| `BETTER_AUTH_URL`, `SHOP_URL`, `ASSETS_URL`, `EMAIL_FROM` | `vars` in `wrangler.jsonc` | Public settings |
+| `BETTER_AUTH_URL`, `SHOP_URL`, `ASSETS_URL`, `EMAIL_FROM`, `TURNSTILE_SITE_KEY`, `RESEND_NEWSLETTER_TOPIC_ID`, `RESEND_DROP_TOPIC_ID` | `vars` in `wrangler.jsonc` | Public settings |
 
 Set them with `gh secret set <NAME>` and `gh variable set <NAME>`. GitHub is the source of truth: each deploy overwrites the Worker's secrets with the ones set there. Deleting a secret from GitHub doesn't remove it from the Worker, so also run `bunx wrangler secret delete <NAME>`.
 
@@ -67,7 +70,9 @@ To add a secret, add it to `deploy.yml`, `.dev.vars.example` and `src/env.d.ts`.
 4. In Stripe, add a webhook endpoint for `https://zeitless.com/api/stripe/webhook` with the events `checkout.session.completed`, `checkout.session.expired`, `checkout.session.async_payment_succeeded` and `checkout.session.async_payment_failed`, then run `gh secret set STRIPE_WEBHOOK_SECRET` with that endpoint's signing secret and redeploy. Sandboxes and live mode each need their own endpoint, matching the mode of `STRIPE_SECRET_KEY`.
 5. Connect `assets.zeitless.com` to the `zeitless-r2` bucket, under the bucket's **Settings** > **Custom Domains**.
 6. Turn on **Transformations** for the `zeitless.com` zone, under **Images** > **Transformations**. Until then, every `/cdn-cgi/image/` URL returns a 404 and product photos don't load.
-7. Right after the first deploy, open `https://zeitless.com/admin` and create the first admin. Until someone does, anyone can.
+7. In Resend, verify the domain of `EMAIL_FROM`, create an API key with **full access** (a sending-only key can't manage contacts), then run `gh secret set RESEND_API_KEY`. For the news, create a segment and run `gh variable set RESEND_SEGMENT_ID`, then create two **public** topics, Newsletter and Drop Announcements, that contacts are opted in to by default. That default can't be changed later.
+8. In Turnstile, create a widget for `zeitless.com`. Put its site key in `wrangler.jsonc` and run `gh secret set TURNSTILE_SECRET` with its secret.
+9. Right after the first deploy, open `https://zeitless.com/admin` and create the first admin. Until someone does, anyone can.
 
 ## Routing
 

@@ -32,6 +32,7 @@ import { Route as PayloadAdminSplatRouteImport } from './app/_payload/admin.$'
 import { Route as PayloadApiSplatRouteImport } from './app/_payload/api.$'
 import { Route as ApiAuthSplatRouteImport } from './app/api.auth.$'
 import { Route as ApiStripeWebhookRouteImport } from './app/api.stripe.webhook'
+import { Route as FrontendNewsConfirmTokenRouteImport } from './app/_frontend/news.confirm.$token'
 
 const FrontendRoute = FrontendRouteImport.update({
   id: '/_frontend',
@@ -146,6 +147,12 @@ const ApiStripeWebhookRoute = ApiStripeWebhookRouteImport.update({
   path: '/api/stripe/webhook',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FrontendNewsConfirmTokenRoute =
+  FrontendNewsConfirmTokenRouteImport.update({
+    id: '/news/confirm/$token',
+    path: '/news/confirm/$token',
+    getParentRoute: () => FrontendRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof FrontendIndexRoute
@@ -167,6 +174,7 @@ export interface FileRoutesByFullPath {
   '/api/stripe/webhook': typeof ApiStripeWebhookRoute
   '/journal/': typeof FrontendJournalIndexRoute
   '/admin/': typeof PayloadAdminIndexRoute
+  '/news/confirm/$token': typeof FrontendNewsConfirmTokenRoute
 }
 export interface FileRoutesByTo {
   '/': typeof FrontendIndexRoute
@@ -188,6 +196,7 @@ export interface FileRoutesByTo {
   '/api/stripe/webhook': typeof ApiStripeWebhookRoute
   '/journal': typeof FrontendJournalIndexRoute
   '/admin': typeof PayloadAdminIndexRoute
+  '/news/confirm/$token': typeof FrontendNewsConfirmTokenRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -214,6 +223,7 @@ export interface FileRoutesById {
   '/api/stripe/webhook': typeof ApiStripeWebhookRoute
   '/_frontend/journal/': typeof FrontendJournalIndexRoute
   '/_payload/admin/': typeof PayloadAdminIndexRoute
+  '/_frontend/news/confirm/$token': typeof FrontendNewsConfirmTokenRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -237,6 +247,7 @@ export interface FileRouteTypes {
     | '/api/stripe/webhook'
     | '/journal/'
     | '/admin/'
+    | '/news/confirm/$token'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -258,6 +269,7 @@ export interface FileRouteTypes {
     | '/api/stripe/webhook'
     | '/journal'
     | '/admin'
+    | '/news/confirm/$token'
   id:
     | '__root__'
     | '/_frontend'
@@ -283,6 +295,7 @@ export interface FileRouteTypes {
     | '/api/stripe/webhook'
     | '/_frontend/journal/'
     | '/_payload/admin/'
+    | '/_frontend/news/confirm/$token'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -455,6 +468,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiStripeWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_frontend/news/confirm/$token': {
+      id: '/_frontend/news/confirm/$token'
+      path: '/news/confirm/$token'
+      fullPath: '/news/confirm/$token'
+      preLoaderRoute: typeof FrontendNewsConfirmTokenRouteImport
+      parentRoute: typeof FrontendRoute
+    }
   }
 }
 
@@ -498,6 +518,7 @@ interface FrontendRouteChildren {
   FrontendOrdersTokenRoute: typeof FrontendOrdersTokenRoute
   FrontendPiecesSlugRoute: typeof FrontendPiecesSlugRoute
   FrontendJournalIndexRoute: typeof FrontendJournalIndexRoute
+  FrontendNewsConfirmTokenRoute: typeof FrontendNewsConfirmTokenRoute
 }
 
 const FrontendRouteChildren: FrontendRouteChildren = {
@@ -514,6 +535,7 @@ const FrontendRouteChildren: FrontendRouteChildren = {
   FrontendOrdersTokenRoute: FrontendOrdersTokenRoute,
   FrontendPiecesSlugRoute: FrontendPiecesSlugRoute,
   FrontendJournalIndexRoute: FrontendJournalIndexRoute,
+  FrontendNewsConfirmTokenRoute: FrontendNewsConfirmTokenRoute,
 }
 
 const FrontendRouteWithChildren = FrontendRoute._addFileChildren(

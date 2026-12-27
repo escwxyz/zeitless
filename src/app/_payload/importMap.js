@@ -2,6 +2,7 @@
 /* DO NOT MODIFY IT BECAUSE IT COULD BE REWRITTEN AT ANY TIME. */
 
 import { LLMInstructionsMenuItem as LLMInstructionsMenuItem_3817bf644402e67bfe6577f60ef982de } from '@payloadcms/ui'
+import { DropAnnouncementField as DropAnnouncementField_829176d6ae0a3a85959d9d1722e9a4ef } from '../../modules/marketing/drop-announcements/drop-announcement.admin'
 import { OrderActions as OrderActions_77ee6248fbcdc37290f446c0aecca16f } from '../../modules/ecommerce/orders/order-actions.admin'
 import { ShipmentActions as ShipmentActions_5fe6049793946f4bfd1bcccdf77c3e88 } from '../../modules/ecommerce/orders/shipment-actions.admin'
 import { RscEntryLexicalCell as RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
@@ -39,6 +40,7 @@ import { R2ClientUploadHandler as R2ClientUploadHandler_85cc02ed84006fcc91d3aff3
 /** @type import('payload').ImportMap */
 export const importMap = {
   "@payloadcms/ui#LLMInstructionsMenuItem": LLMInstructionsMenuItem_3817bf644402e67bfe6577f60ef982de,
+  "/modules/marketing/drop-announcements/drop-announcement.admin#DropAnnouncementField": DropAnnouncementField_829176d6ae0a3a85959d9d1722e9a4ef,
   "/modules/ecommerce/orders/order-actions.admin#OrderActions": OrderActions_77ee6248fbcdc37290f446c0aecca16f,
   "/modules/ecommerce/orders/shipment-actions.admin#ShipmentActions": ShipmentActions_5fe6049793946f4bfd1bcccdf77c3e88,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalCell": RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e,

@@ -1,7 +1,13 @@
 import { betterAuth } from "better-auth";
-import { emailOTP } from "better-auth/plugins";
+import { captcha, emailOTP } from "better-auth/plugins";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
 import { env } from "cloudflare:workers";
+
+import type { HumanCheckAction } from "@/modules/system/human-check/human-check";
+import {
+  isHumanCheckOn,
+  siteHostname,
+} from "@/modules/system/human-check/human-check.server";
 
 import { EMAIL_CODE_LENGTH, EMAIL_CODE_MINUTES } from "./email-code";
 
@@ -80,6 +86,18 @@ function createAuth() {
       },
     },
     plugins: [
+      // The one endpoint that emails anybody
+      ...(isHumanCheckOn()
+        ? [
+            captcha({
+              provider: "cloudflare-turnstile",
+              secretKey: env.TURNSTILE_SECRET ?? "",
+              endpoints: ["/email-otp/send-verification-otp"],
+              expectedAction: "sign-in-code" satisfies HumanCheckAction,
+              allowedHostnames: [siteHostname()],
+            }),
+          ]
+        : []),
       emailOTP({
         otpLength: EMAIL_CODE_LENGTH,
         expiresIn: EMAIL_CODE_MINUTES * 60,

@@ -8,6 +8,14 @@ BETTER_AUTH_URL=http://localhost:3000
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
 
+# Optional: emails. Without a key, they are written to the console instead of sent.
+RESEND_API_KEY=
+# The Resend segment Subscribers are added to. Leave empty to keep them out of Resend.
+RESEND_SEGMENT_ID=
+
+# Optional: the bot check on forms that send emails. Without a secret, it is off.
+TURNSTILE_SECRET=
+
 # Optional: payments
 STRIPE_SECRET_KEY=
 STRIPE_WEBHOOK_SECRET=

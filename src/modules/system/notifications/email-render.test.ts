@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import DropReminder from "@/emails/drop-reminder";
+import NewsConfirmation from "@/emails/news-confirmation";
 import OrderCancelled from "@/emails/order-cancelled";
 import OrderConfirmation from "@/emails/order-confirmation";
 import OrderShipped from "@/emails/order-shipped";
@@ -22,6 +23,7 @@ const messages: EmailMessage[] = [
   { kind: "drop-reminder", to, ...DropReminder.PreviewProps },
   { kind: "sign-in-code", to, ...SignInCode.PreviewProps },
   { kind: "staff-password", to, ...StaffPassword.PreviewProps },
+  { kind: "news-confirmation", to, ...NewsConfirmation.PreviewProps },
 ];
 
 describe(renderEmail, () => {
@@ -44,6 +46,7 @@ describe(renderEmail, () => {
       "Spring Drop is live",
       "482913 is your sign-in code",
       "Your Zeitless admin account",
+      "Confirm your sign-up for Zeitless's news",
     ]);
   });
 

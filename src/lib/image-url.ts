@@ -34,6 +34,25 @@ export function imageUrl(src: string, width: number): string {
   return `/cdn-cgi/image/width=${width},format=auto,quality=80/${path}`;
 }
 
+/**
+ * A photo for an email, cropped to a Piece's 4:5 frame: absolute, and a JPEG, because some email
+ * clients show neither WebP nor AVIF.
+ */
+export function emailImageUrl(src: string, siteUrl: string): string {
+  if (isUnsplash(src)) {
+    return `${src.split("?")[0] ?? src}?fm=jpg&fit=crop&w=476&h=595&q=80`;
+  }
+
+  const absolute = new URL(src, siteUrl).href;
+
+  return passThrough(src)
+    ? absolute
+    : new URL(
+        `/cdn-cgi/image/width=476,height=595,fit=cover,format=jpeg,quality=80/${absolute}`,
+        siteUrl
+      ).href;
+}
+
 /** A `srcset` for `imageUrl`, or `undefined` when the original is served as it is. */
 export function imageSrcSet(src: string): string | undefined {
   return passThrough(src)

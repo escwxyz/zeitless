@@ -1,6 +1,7 @@
 import type { CollectionConfig } from "payload";
 
 import { writtenByCommerce } from "@/modules/ecommerce/commerce/commerce.field";
+import { dropAnnouncementEndpoints } from "@/modules/marketing/drop-announcements/drop-announcements.endpoint";
 import { anyone, isStaff } from "@/modules/system/auth/auth.access";
 
 import { deleteUnreleased } from "./drops.access";
@@ -21,6 +22,7 @@ export const Drops: CollectionConfig = {
     update: isStaff,
     delete: deleteUnreleased,
   },
+  endpoints: dropAnnouncementEndpoints,
   versions: false,
   fields: [
     { name: "name", type: "text", required: true },
@@ -59,6 +61,16 @@ export const Drops: CollectionConfig = {
       },
     },
     { name: "description", type: "textarea" },
+    {
+      name: "announcement",
+      type: "ui",
+      admin: {
+        components: {
+          Field:
+            "/modules/marketing/drop-announcements/drop-announcement.admin#DropAnnouncementField",
+        },
+      },
+    },
     {
       name: "pieces",
       type: "join",

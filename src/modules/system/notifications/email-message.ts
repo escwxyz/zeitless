@@ -67,6 +67,11 @@ export type EmailMessage =
       invited: boolean;
     }
   | {
+      kind: "news-confirmation";
+      to: string;
+      url: string;
+    }
+  | {
       kind: "drop-reminder";
       to: string;
       dropName: string;

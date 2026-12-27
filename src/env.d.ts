@@ -4,7 +4,10 @@ declare namespace Cloudflare {
   interface Env {
     GOOGLE_CLIENT_ID?: string;
     GOOGLE_CLIENT_SECRET?: string;
+    RESEND_API_KEY?: string;
+    RESEND_SEGMENT_ID?: string;
     STRIPE_SECRET_KEY?: string;
     STRIPE_WEBHOOK_SECRET?: string;
+    TURNSTILE_SECRET?: string;
   }
 }

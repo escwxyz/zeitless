@@ -3,15 +3,8 @@ import type { EmailProps } from "@/modules/system/notifications/email-message";
 import { Action } from "./_components/action";
 import { EmailLayout, Paragraph } from "./_components/layout";
 import { OrderSummary } from "./_components/order-summary";
+import { formatTime } from "./_components/time";
 import { WithdrawalNotice } from "./_components/withdrawal-notice";
-
-// `timeZoneName` can't be combined with `dateStyle`, so the zone is written out
-const formatTime = (iso: string) =>
-  `${new Intl.DateTimeFormat("en", {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone: "UTC",
-  }).format(new Date(iso))} UTC`;
 
 /** Sent once payment succeeds. The only place the Order's private link is sent. */
 export default function OrderConfirmation({

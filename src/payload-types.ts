@@ -205,7 +205,9 @@ export interface Config {
     'shipping-zones': ShippingZone;
     articles: Article;
     'article-categories': ArticleCategory;
+    'drop-announcements': DropAnnouncement;
     'drop-reminders': DropReminder;
+    subscribers: Subscriber;
     users: User;
     customers: Customer;
     sessions: Session;
@@ -244,7 +246,9 @@ export interface Config {
     'shipping-zones': ShippingZonesSelect<false> | ShippingZonesSelect<true>;
     articles: ArticlesSelect<false> | ArticlesSelect<true>;
     'article-categories': ArticleCategoriesSelect<false> | ArticleCategoriesSelect<true>;
+    'drop-announcements': DropAnnouncementsSelect<false> | DropAnnouncementsSelect<true>;
     'drop-reminders': DropRemindersSelect<false> | DropRemindersSelect<true>;
+    subscribers: SubscribersSelect<false> | SubscribersSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     customers: CustomersSelect<false> | CustomersSelect<true>;
     sessions: SessionsSelect<false> | SessionsSelect<true>;
@@ -1762,6 +1766,28 @@ export interface ArticleCategory {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "drop-announcements".
+ */
+export interface DropAnnouncement {
+  id: string;
+  drop?: (string | null) | Drop;
+  sendAt: string;
+  releaseAt: string;
+  claimedAt?: string | null;
+  broadcastId?: string | null;
+  createdBy?: {
+    relationTo: 'users';
+    value: string | User;
+  } | null;
+  updatedBy?: {
+    relationTo: 'users';
+    value: string | User;
+  } | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "drop-reminders".
  */
 export interface DropReminder {
@@ -1771,6 +1797,34 @@ export interface DropReminder {
   consentedAt: string;
   claimedAt?: string | null;
   sentAt?: string | null;
+  createdBy?: {
+    relationTo: 'users';
+    value: string | User;
+  } | null;
+  updatedBy?: {
+    relationTo: 'users';
+    value: string | User;
+  } | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Who confirmed they want the shop's news. Resend keeps track of who unsubscribed.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "subscribers".
+ */
+export interface Subscriber {
+  id: string;
+  email: string;
+  requestedAt: string;
+  confirmedAt?: string | null;
+  /**
+   * When Resend was told of the last confirmation.
+   */
+  syncedAt?: string | null;
+  syncAttemptedAt?: string | null;
+  tokenHash?: string | null;
   createdBy?: {
     relationTo: 'users';
     value: string | User;
@@ -1938,8 +1992,16 @@ export interface PayloadLockedDocument {
         value: string | ArticleCategory;
       } | null)
     | ({
+        relationTo: 'drop-announcements';
+        value: string | DropAnnouncement;
+      } | null)
+    | ({
         relationTo: 'drop-reminders';
         value: string | DropReminder;
+      } | null)
+    | ({
+        relationTo: 'subscribers';
+        value: string | Subscriber;
       } | null)
     | ({
         relationTo: 'users';
@@ -2436,6 +2498,21 @@ export interface ArticleCategoriesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "drop-announcements_select".
+ */
+export interface DropAnnouncementsSelect<T extends boolean = true> {
+  drop?: T;
+  sendAt?: T;
+  releaseAt?: T;
+  claimedAt?: T;
+  broadcastId?: T;
+  createdBy?: T;
+  updatedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "drop-reminders_select".
  */
 export interface DropRemindersSelect<T extends boolean = true> {
@@ -2444,6 +2521,22 @@ export interface DropRemindersSelect<T extends boolean = true> {
   consentedAt?: T;
   claimedAt?: T;
   sentAt?: T;
+  createdBy?: T;
+  updatedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "subscribers_select".
+ */
+export interface SubscribersSelect<T extends boolean = true> {
+  email?: T;
+  requestedAt?: T;
+  confirmedAt?: T;
+  syncedAt?: T;
+  syncAttemptedAt?: T;
+  tokenHash?: T;
   createdBy?: T;
   updatedBy?: T;
   updatedAt?: T;
@@ -2836,6 +2929,7 @@ export interface CollectionQueryWidget {
       | 'articles'
       | 'article-categories'
       | 'drop-reminders'
+      | 'subscribers'
       | 'users'
       | 'customers'
       | 'sessions'
@@ -2881,6 +2975,7 @@ export interface ActivityWidget {
           | 'articles'
           | 'article-categories'
           | 'drop-reminders'
+          | 'subscribers'
           | 'users'
           | 'customers'
           | 'sessions'

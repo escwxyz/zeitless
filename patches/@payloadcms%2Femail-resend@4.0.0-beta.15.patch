@@ -1,0 +1,15 @@
+diff --git a/dist/index.js b/dist/index.js
+index 34e7e2ec948b3fef02cb051742fdd38dc75d3192..1cbedfe9b2ea25871a826d4dc35ecf0a026382e3 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -20,7 +20,9 @@ import { APIError } from 'payload';
+                     body: JSON.stringify(sendEmailOptions),
+                     headers: {
+                         Authorization: `Bearer ${apiKey}`,
+-                        'Content-Type': 'application/json'
++                        'Content-Type': 'application/json',
++                        // Resend requires one, and workerd's fetch doesn't add it
++                        'User-Agent': 'payload-email-resend'
+                     },
+                     method: 'POST'
+                 });

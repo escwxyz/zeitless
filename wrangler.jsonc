@@ -24,14 +24,19 @@
   "routes": [{ "pattern": "zeitless.com", "custom_domain": true }],
   // `.dev.vars` overrides these in `vp dev`. Secrets come from GitHub Actions, which uploads them
   // with each deploy (.github/workflows/deploy.yml).
-  // Google's OAuth client must allow `<BETTER_AUTH_URL>/api/auth/callback/google`. Emails go out through Cloudflare Email
-  // Service (the EMAIL binding below), from EMAIL_FROM on a domain onboarded to it.
+  // Google's OAuth client must allow `<BETTER_AUTH_URL>/api/auth/callback/google`. Emails go out through
+  // Resend (the RESEND_API_KEY secret), from EMAIL_FROM on a domain verified there.
   "vars": {
     "BETTER_AUTH_URL": "https://zeitless.com",
     "SHOP_URL": "https://zeitless.com",
     // The public domain of the R2 bucket below
     "ASSETS_URL": "https://assets.zeitless.com",
     "EMAIL_FROM": "orders@zeitless.com",
+    // The Turnstile widget on the forms that send emails. Its secret is TURNSTILE_SECRET.
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAHEF5k2g6GVXVMbe",
+    // The Resend topics readers can opt out of one by one
+    "RESEND_NEWSLETTER_TOPIC_ID": "37f6b864-8374-41ac-8288-42e170174912",
+    "RESEND_DROP_TOPIC_ID": "fcb4e098-d4f1-46f8-9bcd-0fe5d9916e89",
   },
   // Hold coordination per Piece and Customer, settlement per Checkout.
   "durable_objects": {
@@ -47,16 +52,21 @@
     { "tag": "v2", "new_sqlite_classes": ["PaymentSettlement"] },
     { "tag": "v3", "new_sqlite_classes": ["CheckoutRelease"] },
   ],
-  // Emails are sent from a Queue, so a slow provider never blocks Checkout or a webhook
+  // Emails are sent from a Queue, so a slow provider never blocks Checkout or a webhook. One consumer
+  // at a time, which spaces out its emails, stays under Resend's limit of 10 requests a second.
   "queues": {
     "producers": [{ "binding": "EMAILS", "queue": "zeitless-emails" }],
     "consumers": [
-      { "queue": "zeitless-emails", "max_batch_size": 10, "max_retries": 5 },
+      {
+        "queue": "zeitless-emails",
+        "max_batch_size": 10,
+        "max_retries": 5,
+        "max_concurrency": 1,
+      },
     ],
   },
   // Every minute: close Cancellation Windows, release Drops and sweep Holds whose alarm failed
   "triggers": { "crons": ["* * * * *"] },
-  "send_email": [{ "name": "EMAIL" }],
   "d1_databases": [
     {
       "binding": "DATABASE",

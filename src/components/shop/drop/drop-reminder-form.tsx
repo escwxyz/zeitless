@@ -4,9 +4,12 @@ import { useState } from "react";
 import { useFormSubmit } from "@/hooks/use-form-submit";
 import { parseReminderForm } from "@/modules/marketing/drop-reminders/drop-reminder.schema";
 import { remindMeOfDrop } from "@/modules/marketing/drop-reminders/drop-reminders.function";
+import { useHumanCheck } from "@/modules/system/human-check/use-human-check.component";
 
 export function DropReminderForm({ dropId }: { dropId: string }) {
   const [onList, setOnList] = useState(false);
+
+  const { start, widget, withToken } = useHumanCheck("drop-reminder");
 
   const { error, onSubmit, pending } = useFormSubmit(async (formData) => {
     const form = parseReminderForm(formData);
@@ -15,9 +18,14 @@ export function DropReminderForm({ dropId }: { dropId: string }) {
       return form.error.issues[0]?.message ?? "Check your email and consent.";
     }
 
-    const failure = await remindMeOfDrop({
-      data: { email: form.data.email, drop: dropId, consent: true },
-    });
+    const { email } = form.data;
+
+    const failure = await withToken(
+      async (token) =>
+        await remindMeOfDrop({
+          data: { email, drop: dropId, consent: true, token },
+        })
+    );
 
     setOnList(failure === null);
 
@@ -53,6 +61,7 @@ export function DropReminderForm({ dropId }: { dropId: string }) {
               className="editorial-input"
               id="drop-reminder-email"
               name="email"
+              onFocus={start}
               placeholder="you@example.com"
               required
               type="email"
@@ -69,6 +78,7 @@ export function DropReminderForm({ dropId }: { dropId: string }) {
             {pending ? "Saving…" : "Remind Me"}
           </button>
         </div>
+        {widget}
       </div>
 
       <label className="text-ink-secondary flex items-start gap-3 text-xs leading-relaxed">
