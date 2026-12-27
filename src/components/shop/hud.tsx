@@ -2,7 +2,7 @@ import { ListIcon, MagnifyingGlassIcon, UserIcon } from "@phosphor-icons/react";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { useSetAtom } from "jotai";
 
-import { cartOpenAtom, filterOpenAtom, menuOpenAtom } from "@/atoms/ui";
+import { cartOpenAtom, menuOpenAtom, searchOpenAtom } from "@/atoms/ui";
 import { useCart } from "@/hooks/use-cart";
 import { cn } from "@/lib/utils";
 import { CurrencySwitcher } from "@/modules/ecommerce/pricing/currency-switcher.component";
@@ -21,7 +21,7 @@ export function Hud() {
   const { currentUser } = layout.useRouteContext();
   const cart = useCart();
   const openCart = useSetAtom(cartOpenAtom);
-  const openFilter = useSetAtom(filterOpenAtom);
+  const openSearch = useSetAtom(searchOpenAtom);
   const openMenu = useSetAtom(menuOpenAtom);
 
   return (
@@ -52,11 +52,11 @@ export function Hud() {
 
         <div className="-mr-2.5 flex items-center justify-end">
           <button
-            aria-keyshortcuts="/"
-            aria-label="Filter catalogue"
+            aria-keyshortcuts="/ Meta+K Control+K"
+            aria-label="Search"
             className={iconButtonClass}
             onClick={() => {
-              openFilter(true);
+              openSearch(true);
             }}
             type="button"
           >

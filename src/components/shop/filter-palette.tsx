@@ -15,7 +15,7 @@ import {
   DrawerTitle,
 } from "@ui-sdk/react/drawer";
 import { useAtom } from "jotai";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { filterOpenAtom } from "@/atoms/ui";
 import { cn } from "@/lib/utils";
@@ -65,11 +65,6 @@ export const FILTER_NAMES: readonly FilterName[] = [
   "condition",
   "fit",
 ];
-
-export const isTyping = () =>
-  document.activeElement?.matches(
-    "input, textarea, select, [contenteditable='true']"
-  ) === true;
 
 function useFilterTarget() {
   const { pathname } = useLocation();
@@ -184,25 +179,6 @@ export function FilterPalette() {
   const { facets } = layout.useLoaderData();
   const [query, setQuery] = useState("");
   const to = useFilterTarget();
-
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      const shortcut =
-        (event.key === "/" && !isTyping()) ||
-        (event.key.toLowerCase() === "k" && (event.metaKey || event.ctrlKey));
-
-      if (shortcut) {
-        event.preventDefault();
-        setOpen(true);
-      }
-    };
-
-    addEventListener("keydown", onKey);
-
-    return () => {
-      removeEventListener("keydown", onKey);
-    };
-  }, [setOpen]);
 
   return (
     <Drawer

@@ -63,8 +63,9 @@ All existing routes and search parameters remain fully compatible with backend l
 - Sticky top bar (`64px` initial → `52px` condensed on scroll via CSS `animation-timeline: scroll(block root)` with `@supports` detection and `scroll-padding-top` synchronization).
 - **Left (desktop, `xl` and up):** `Catalogue` (`/shop`), `Categories`, the next Drop (`/drops/$slug` when one is active or upcoming), `Archive` (`/archive`), `Journal` (`/journal`).
 - **Center:** `ZEITLESS` editorial wordmark, centered at every width.
-- **Right:** Icon-only buttons, each with an accessible name: Filter (`/` or `⌘K`), Currency (`@ui-sdk/react/select`), Account, and Cart (`@ui-sdk/react/drawer`). The Cart icon is a bag with the number of Pieces printed on it, and a plain bag when the Cart is empty.
-- **Below `xl`:** A menu button on the left opens the Menu drawer (`@ui-sdk/react/drawer`) from the left edge. Below `md`, Currency and Account are only in that drawer, leaving Filter and Cart on the right.
+- **Right:** Icon-only buttons, each with an accessible name: Search (`/` or `⌘K`), Currency (`@ui-sdk/react/select`), Account, and Cart (`@ui-sdk/react/drawer`). The Cart icon is a bag with the number of Pieces printed on it, and a plain bag when the Cart is empty.
+- **Below `xl`:** A menu button on the left opens the Menu drawer (`@ui-sdk/react/drawer`) from the left edge. Below `md`, Currency and Account are only in that drawer, leaving Search and Cart on the right.
+- **Search (`SearchOverlay`):** A full-page `@ui-sdk/react/dialog` with the field on top, Brand, Category and Journal links on the left, and matching Pieces for sale on the right. Before anything is typed, it suggests the newest Pieces and their Brands. It reads the search plugin's `search` collection.
 
 ### Homepage (`/`)
 
