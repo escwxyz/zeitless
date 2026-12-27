@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './app/__root'
 import { Route as FrontendRouteImport } from './app/_frontend'
 import { Route as PayloadRouteImport } from './app/_payload'
+import { Route as MaintenanceRouteImport } from './app/maintenance'
 import { Route as FrontendIndexRouteImport } from './app/_frontend/index'
 import { Route as FrontendAuthedRouteImport } from './app/_frontend/_authed'
 import { Route as FrontendGuestRouteImport } from './app/_frontend/_guest'
@@ -41,6 +42,11 @@ const FrontendRoute = FrontendRouteImport.update({
 } as any)
 const PayloadRoute = PayloadRouteImport.update({
   id: '/_payload',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MaintenanceRoute = MaintenanceRouteImport.update({
+  id: '/maintenance',
+  path: '/maintenance',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FrontendIndexRoute = FrontendIndexRouteImport.update({
@@ -162,6 +168,7 @@ const FrontendNewsConfirmTokenRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof FrontendIndexRoute
+  '/maintenance': typeof MaintenanceRoute
   '/archive': typeof FrontendArchiveRoute
   '/cart': typeof FrontendCartRoute
   '/shop': typeof FrontendShopRoute
@@ -185,6 +192,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof FrontendIndexRoute
+  '/maintenance': typeof MaintenanceRoute
   '/archive': typeof FrontendArchiveRoute
   '/cart': typeof FrontendCartRoute
   '/shop': typeof FrontendShopRoute
@@ -210,6 +218,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_frontend': typeof FrontendRouteWithChildren
   '/_payload': typeof PayloadRouteWithChildren
+  '/maintenance': typeof MaintenanceRoute
   '/_frontend/_authed': typeof FrontendAuthedRouteWithChildren
   '/_frontend/_guest': typeof FrontendGuestRouteWithChildren
   '/_frontend/archive': typeof FrontendArchiveRoute
@@ -238,6 +247,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/maintenance'
     | '/archive'
     | '/cart'
     | '/shop'
@@ -261,6 +271,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/maintenance'
     | '/archive'
     | '/cart'
     | '/shop'
@@ -285,6 +296,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_frontend'
     | '/_payload'
+    | '/maintenance'
     | '/_frontend/_authed'
     | '/_frontend/_guest'
     | '/_frontend/archive'
@@ -313,6 +325,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   FrontendRoute: typeof FrontendRouteWithChildren
   PayloadRoute: typeof PayloadRouteWithChildren
+  MaintenanceRoute: typeof MaintenanceRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiStripeWebhookRoute: typeof ApiStripeWebhookRoute
 }
@@ -331,6 +344,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof PayloadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/maintenance': {
+      id: '/maintenance'
+      path: '/maintenance'
+      fullPath: '/maintenance'
+      preLoaderRoute: typeof MaintenanceRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_frontend/': {
@@ -581,6 +601,7 @@ const PayloadRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   FrontendRoute: FrontendRouteWithChildren,
   PayloadRoute: PayloadRouteWithChildren,
+  MaintenanceRoute: MaintenanceRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiStripeWebhookRoute: ApiStripeWebhookRoute,
 }

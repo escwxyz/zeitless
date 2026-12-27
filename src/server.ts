@@ -3,6 +3,7 @@
 // services: the Durable Objects, the Cron trigger and the email Queue.
 import handler, { createServerEntry } from "@tanstack/react-start/server-entry";
 
+import { maintenanceRedirect } from "@/modules/system/site/maintenance";
 import { workerHandlers } from "@/worker";
 import type { WorkerHandler } from "@/worker";
 
@@ -20,6 +21,21 @@ const app = createServerEntry({
 
 export default {
   // Workers passes `env` and `ctx` as further arguments, which aren't Start's request options
-  fetch: async (request) => await app.fetch(request),
+  fetch: async (request, env) => {
+    // `vp dev` always shows the shop, and the maintenance page at its own address
+    const redirectTo = import.meta.env.PROD
+      ? maintenanceRedirect(new URL(request.url).pathname, env.MAINTENANCE_MODE)
+      : null;
+
+    if (redirectTo !== null) {
+      // Temporary and never cached, so the shop is back as soon as the setting changes
+      return new Response(null, {
+        status: 302,
+        headers: { location: redirectTo, "cache-control": "no-store" },
+      });
+    }
+
+    return await app.fetch(request);
+  },
   ...workerHandlers,
 } satisfies WorkerHandler;
