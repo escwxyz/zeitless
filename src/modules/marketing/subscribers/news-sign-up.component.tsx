@@ -42,15 +42,29 @@ export function NewsSignUp({
   return (
     <section
       aria-labelledby="news-heading"
-      className="border-hairline flex flex-col gap-4 border-b pb-10 md:flex-row md:items-start md:justify-between md:gap-12"
+      className="flex w-full flex-col gap-3 md:max-w-md"
     >
-      <div className="flex max-w-sm flex-col gap-2">
+      <div className="flex flex-col gap-1.5">
         <h2 className="eyebrow text-ink-muted" id="news-heading">
           News
         </h2>
-        <p className="text-ink-secondary text-sm text-pretty">
+        <p className="text-ink-secondary text-xs leading-relaxed text-pretty">
           Our Newsletter, and word of each Drop before it is released.
           Unsubscribe at any time.
+          {hasPrivacyPolicy ? (
+            <>
+              {" "}
+              How we handle your address:{" "}
+              <Link
+                className="hover:text-ink underline underline-offset-2"
+                params={{ page: "privacy-policy" }}
+                to="/legal/$page"
+              >
+                Privacy Policy
+              </Link>
+              .
+            </>
+          ) : null}
         </p>
       </div>
       {requested ? (
@@ -58,16 +72,13 @@ export function NewsSignUp({
           Check your inbox: we sent you a link to confirm.
         </output>
       ) : (
-        <form
-          className="flex w-full max-w-md flex-col gap-2"
-          onSubmit={onSubmit}
-        >
+        <form className="flex w-full flex-col gap-2" onSubmit={onSubmit}>
           <label className="sr-only" htmlFor="news-email">
             Email address
           </label>
           <div>
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <div className="flex-1">
+            <div className="flex gap-2">
+              <div className="min-w-0 flex-1">
                 <input
                   autoComplete="email"
                   className="editorial-input"
@@ -92,18 +103,6 @@ export function NewsSignUp({
             </div>
             {widget}
           </div>
-          {hasPrivacyPolicy ? (
-            <p className="text-ink-muted text-xs">
-              How we handle your address:{" "}
-              <Link
-                className="link-editorial"
-                params={{ page: "privacy-policy" }}
-                to="/legal/$page"
-              >
-                Privacy Policy
-              </Link>
-            </p>
-          ) : null}
           {error === null ? null : (
             <p className="text-accent text-xs font-medium" role="alert">
               {error}

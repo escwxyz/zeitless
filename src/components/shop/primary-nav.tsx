@@ -15,7 +15,7 @@ import { CategoryLink, CategoryList } from "./category-list";
 
 const layout = getRouteApi("/_frontend");
 
-export const navLinkClass =
+const navLinkClass =
   "eyebrow text-ink-secondary hover:text-ink inline-flex min-h-10 shrink-0 items-center px-1 whitespace-nowrap transition-colors data-[status=active]:text-ink";
 
 const subcategoryLink = (category: CategoryNode) => (
@@ -29,8 +29,8 @@ export function PrimaryNav() {
   const { facets, nextDrop } = layout.useLoaderData();
 
   return (
-    <NavigationMenu aria-label="Primary" className="hidden md:block">
-      <NavigationMenuList className="flex items-center gap-5 lg:gap-7">
+    <NavigationMenu aria-label="Primary" className="hidden xl:block">
+      <NavigationMenuList className="flex items-center gap-5 2xl:gap-7">
         <NavigationMenuItem>
           <NavigationMenuLink
             className={navLinkClass}
@@ -91,7 +91,9 @@ export function PrimaryNav() {
               }
             >
               <span aria-hidden="true" className="status-dot" />
-              <span>{nextDrop.name}</span>
+              <span className="max-w-24 truncate 2xl:max-w-40">
+                {nextDrop.name}
+              </span>
             </NavigationMenuLink>
           </NavigationMenuItem>
         )}

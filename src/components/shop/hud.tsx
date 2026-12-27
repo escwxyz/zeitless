@@ -1,8 +1,4 @@
-import {
-  ListIcon,
-  MagnifyingGlassIcon,
-  ShoppingBagIcon,
-} from "@phosphor-icons/react";
+import { ListIcon, MagnifyingGlassIcon, UserIcon } from "@phosphor-icons/react";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { useSetAtom } from "jotai";
 
@@ -11,11 +7,14 @@ import { useCart } from "@/hooks/use-cart";
 import { cn } from "@/lib/utils";
 import { CurrencySwitcher } from "@/modules/ecommerce/pricing/currency-switcher.component";
 
-import { RollNumber } from "./motion/roll-number";
-import { navLinkClass, PrimaryNav } from "./primary-nav";
+import { CartIcon } from "./cart-icon";
+import { PrimaryNav } from "./primary-nav";
 import { Wordmark } from "./wordmark";
 
 const layout = getRouteApi("/_frontend");
+
+const iconButtonClass =
+  "text-ink hover:text-ink-secondary inline-flex size-11 shrink-0 items-center justify-center transition-colors";
 
 export function Hud() {
   const { currency, currencies, site } = layout.useLoaderData();
@@ -27,74 +26,73 @@ export function Hud() {
 
   return (
     <header className="site-header">
-      <div className="mx-auto flex h-full max-w-[1440px] items-center justify-between gap-2 px-4 sm:gap-3 sm:px-5 lg:gap-4 lg:px-10">
-        <div className="flex min-w-0 items-center gap-6">
-          <Link
-            aria-label={`${site.name} Archive home`}
-            className="inline-flex min-h-11 items-center sm:min-h-10"
-            to="/"
+      {/* Equal outer columns keep the wordmark centered whatever stands beside it */}
+      <div className="mx-auto grid h-full max-w-[1440px] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 px-4 sm:px-5 lg:px-10">
+        <div className="flex items-center">
+          <button
+            aria-label="Open menu"
+            className={cn(iconButtonClass, "-ml-2.5 xl:hidden")}
+            onClick={() => {
+              openMenu(true);
+            }}
+            type="button"
           >
-            <Wordmark name={site.name} />
-          </Link>
+            <ListIcon aria-hidden="true" className="size-6" weight="light" />
+          </button>
+          <PrimaryNav />
         </div>
 
-        <PrimaryNav />
+        <Link
+          aria-label={`${site.name} Archive home`}
+          className="inline-flex min-h-11 items-center"
+          to="/"
+        >
+          <Wordmark name={site.name} tagline={false} />
+        </Link>
 
-        <div className="flex shrink-0 items-center gap-1 sm:gap-3 lg:gap-4">
+        <div className="-mr-2.5 flex items-center justify-end">
           <button
+            aria-keyshortcuts="/"
             aria-label="Filter catalogue"
-            className="eyebrow text-ink-secondary hover:text-ink inline-flex min-h-11 min-w-11 items-center justify-center gap-2 px-2 transition-colors sm:min-h-10 sm:min-w-10"
+            className={iconButtonClass}
             onClick={() => {
               openFilter(true);
             }}
             type="button"
           >
-            <MagnifyingGlassIcon aria-hidden="true" className="size-4" />
-            <span className="hidden lg:inline">Filter</span>
-            <kbd className="meta-mono border-hairline text-ink-muted hidden border px-1.5 py-0.5 text-xs lg:inline">
-              /
-            </kbd>
+            <MagnifyingGlassIcon
+              aria-hidden="true"
+              className="size-6"
+              weight="light"
+            />
           </button>
 
           <CurrencySwitcher
-            className="hidden md:inline-flex"
+            className={cn(iconButtonClass, "max-md:hidden")}
             currencies={currencies}
             currency={currency}
+            iconOnly
           />
 
           <Link
-            className={cn(navLinkClass, "max-md:hidden")}
+            aria-label={currentUser === null ? "Sign In" : "Account"}
+            className={cn(iconButtonClass, "max-md:hidden")}
             preload={false}
             to="/account"
           >
-            {currentUser === null ? "Sign In" : "Account"}
+            <UserIcon aria-hidden="true" className="size-6" weight="light" />
           </Link>
 
           <button
             aria-label={`Open Cart, ${cart.pieces.length} ${cart.pieces.length === 1 ? "Piece" : "Pieces"}`}
-            className="eyebrow text-ink hover:text-ink-secondary inline-flex min-h-11 items-center gap-1.5 px-2 transition-colors sm:min-h-10 sm:gap-2"
+            className={iconButtonClass}
             data-cart-target
             onClick={() => {
               openCart(true);
             }}
             type="button"
           >
-            <ShoppingBagIcon aria-hidden="true" className="size-4 sm:hidden" />
-            <span className="hidden sm:inline">Cart</span>
-            <span className="meta-mono border-hairline-strong bg-surface-elevated text-ink inline-flex min-w-7 items-center justify-center border px-1.5 py-0.5">
-              <RollNumber pad={2} value={cart.pieces.length} />
-            </span>
-          </button>
-
-          <button
-            aria-label="Open menu"
-            className="text-ink inline-flex min-h-11 min-w-11 items-center justify-center md:hidden"
-            onClick={() => {
-              openMenu(true);
-            }}
-            type="button"
-          >
-            <ListIcon aria-hidden="true" className="size-5" />
+            <CartIcon count={cart.pieces.length} />
           </button>
         </div>
       </div>
