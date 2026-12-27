@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { z } from "zod";
 
 import { abandonCheckout } from "@/modules/ecommerce/checkout/checkout.function";
+import { pageTitle } from "@/modules/system/site/page-title";
 
 function CheckoutCancelledPage() {
   const released = Route.useLoaderData();
@@ -48,5 +49,7 @@ export const Route = createFileRoute("/_frontend/checkout/cancelled")({
     return false;
   },
   component: CheckoutCancelledPage,
-  head: () => ({ meta: [{ title: "Checkout Status · Zeitless" }] }),
+  head: ({ matches }) => ({
+    meta: [{ title: pageTitle(matches, "Checkout Status") }],
+  }),
 });

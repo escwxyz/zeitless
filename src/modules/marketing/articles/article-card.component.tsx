@@ -1,8 +1,8 @@
 import { Link } from "@tanstack/react-router";
 
+import { ShopDate } from "@/components/shop/shop-date";
 import { imageSrcSet, imageUrl } from "@/lib/image-url";
 
-import { ArticleDate } from "./article-date.component";
 import type { ArticleSummary } from "./articles.server";
 
 export function ArticleCard({
@@ -32,7 +32,7 @@ export function ArticleCard({
       <div className="flex flex-col gap-2">
         <p className="meta-mono text-ink-muted flex flex-wrap gap-x-3">
           {category === null ? null : <span>{category.name}</span>}
-          {publishedAt === null ? null : <ArticleDate iso={publishedAt} />}
+          {publishedAt === null ? null : <ShopDate iso={publishedAt} />}
         </p>
         <h2 className="font-editorial text-title text-ink">
           {/* The whole card is the link's target; its name is only the title */}

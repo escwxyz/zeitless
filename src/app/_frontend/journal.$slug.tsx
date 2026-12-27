@@ -2,12 +2,13 @@ import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { createFileRoute, getRouteApi, Link } from "@tanstack/react-router";
 
 import { OffTheLine } from "@/components/shop/off-the-line";
+import { ShopDate } from "@/components/shop/shop-date";
 import { imageSrcSet, imageUrl } from "@/lib/image-url";
 import { ArticleBody } from "@/modules/marketing/articles/article-body.component";
 import { ArticleCard } from "@/modules/marketing/articles/article-card.component";
-import { ArticleDate } from "@/modules/marketing/articles/article-date.component";
 import { getArticle } from "@/modules/marketing/articles/articles.function";
 import { articleSearch } from "@/modules/marketing/articles/articles.schema";
+import { pageTitle } from "@/modules/system/site/page-title";
 
 const route = getRouteApi("/_frontend/journal/$slug");
 
@@ -46,7 +47,7 @@ function ArticlePage() {
                 {category.name}
               </Link>
             )}
-            {publishedAt === null ? null : <ArticleDate iso={publishedAt} />}
+            {publishedAt === null ? null : <ShopDate iso={publishedAt} />}
           </p>
           <h1 className="font-editorial text-display text-ink">{title}</h1>
           <p className="text-ink-secondary max-w-[54ch] text-base text-pretty">
@@ -99,9 +100,9 @@ export const Route = createFileRoute("/_frontend/journal/$slug")({
   component: ArticlePage,
   // Set here so a missing one keeps the header and footer
   notFoundComponent: OffTheLine,
-  head: ({ loaderData }) => {
+  head: ({ loaderData, matches }) => {
     if (loaderData === undefined) {
-      return { meta: [{ title: "Journal · Zeitless" }] };
+      return { meta: [{ title: pageTitle(matches, "Journal") }] };
     }
 
     const { article, preview, shareImage, url } = loaderData;
@@ -109,7 +110,7 @@ export const Route = createFileRoute("/_frontend/journal/$slug")({
     return {
       links: [{ rel: "canonical", href: url }],
       meta: [
-        { title: `${article.title} · Zeitless` },
+        { title: pageTitle(matches, article.title) },
         { name: "description", content: article.excerpt },
         { property: "og:type", content: "article" },
         { property: "og:title", content: article.title },

@@ -28,6 +28,8 @@ import { Users } from "@/modules/system/auth/users.collection";
 import { Verifications } from "@/modules/system/auth/verifications.collection";
 import { Images } from "@/modules/system/media/images.collection";
 import { Videos } from "@/modules/system/media/videos.collection";
+import { LegalPages } from "@/modules/system/site/legal-pages.global";
+import { SiteSettings } from "@/modules/system/site/site-settings.global";
 import { plugins } from "@/plugins";
 import { configEmailAdapter } from "@/plugins/email";
 
@@ -70,6 +72,7 @@ export default buildConfig({
     Accounts,
     Verifications,
   ],
+  globals: [SiteSettings, ...LegalPages],
   // Deployed Workers refuse more PBKDF2 iterations than this. The local runtime doesn't, so
   // Payload's default of 600,000 only fails in production.
   auth: { passwordHashIterations: 100_000 },

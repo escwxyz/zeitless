@@ -78,11 +78,13 @@ function ArchiveRow({
 }
 
 export function ArchiveLedger({
+  siteName,
   pieces,
   view,
   first,
   onHover,
 }: {
+  siteName: string;
   pieces: readonly PieceView[];
   view: "index" | "gallery";
   first: number;
@@ -178,7 +180,7 @@ export function ArchiveLedger({
       <div className="hidden overflow-x-auto md:block">
         <table className="w-full border-collapse text-left">
           <caption className="sr-only">
-            Sold and Retired Pieces in the Zeitless Archive
+            Sold and Retired Pieces in the {siteName} Archive
           </caption>
           <thead>
             <tr className="eyebrow border-hairline text-ink-muted border-b">

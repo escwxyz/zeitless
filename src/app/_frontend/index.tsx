@@ -37,7 +37,7 @@ function normalizeView(
 
 function CataloguePage() {
   const { pieces, pagination, facets } = route.useLoaderData();
-  const { piecesOnLine, nextDrop, readAt } = layout.useLoaderData();
+  const { piecesOnLine, nextDrop, readAt, site } = layout.useLoaderData();
   const search = route.useSearch();
   const navigate = route.useNavigate();
 
@@ -72,6 +72,7 @@ function CataloguePage() {
       {showHero ? (
         <>
           <EditorialHero
+            siteName={site.name}
             nextDrop={nextDrop}
             piecesOnLine={piecesOnLine}
             readAt={readAt}
@@ -144,14 +145,4 @@ export const Route = createFileRoute("/_frontend/")({
   // Checkout checks every Piece again, so a Piece shown Available a little too long is harmless
   staleTime: 30_000,
   component: CataloguePage,
-  head: () => ({
-    meta: [
-      { title: "Zeitless · Curated Fashion Archive" },
-      {
-        name: "description",
-        content:
-          "Curated secondhand fashion archive pieces. Every Piece is one of one, documented and measured flat.",
-      },
-    ],
-  }),
 });

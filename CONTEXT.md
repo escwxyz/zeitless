@@ -120,6 +120,12 @@ An Order is always in exactly one of these states:
 
 Import duties and taxes outside the EU are paid by the Customer on arrival; the shop never collects them.
 
+### Site
+
+**Site Settings**: What the shop is called and how it introduces itself: its name, tagline, description, footer text and contact address. Only an Admin changes them.
+
+**Legal Page**: One of the texts the law asks the shop to publish: the Imprint, Privacy Policy, Terms & Conditions and Right of Withdrawal. There is exactly one of each, written by an Admin. Customers see it, and the footer links to it, once it has been saved. _Avoid_: Static page, CMS page
+
 ### Journal
 
 **Journal**: The shop's own writing: every published Article, newest first. _Avoid_: Blog, news, magazine

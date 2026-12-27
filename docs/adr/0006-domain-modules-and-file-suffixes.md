@@ -10,7 +10,7 @@ src/
 ├── modules/
 │   ├── ecommerce/   catalogue, drops, pricing, shipping, checkout, payments, orders, commerce
 │   ├── marketing/   articles, drop-reminders
-│   └── system/      auth, media, notifications
+│   └── system/      auth, media, notifications, site
 ├── components/   shared UI: shadcn primitives (ui/) and the storefront shell (shop/)
 ├── hooks/        React hooks used by frontend components (use-*.ts)
 ├── atoms/        jotai atoms
@@ -30,6 +30,7 @@ The groups follow the sections of `CONTEXT.md` and the shop's admin groups: what
 | Suffix | Contains |
 | --- | --- |
 | `.collection.ts` | A Payload `CollectionConfig` |
+| `.global.ts` | Payload `GlobalConfig`s |
 | `.hook.ts` | Payload collection hooks (not React hooks, which are `hooks/use-*.ts`) |
 | `.field.ts` | Reusable Payload fields |
 | `.block.ts` | Payload blocks, such as those in an Article's rich text |

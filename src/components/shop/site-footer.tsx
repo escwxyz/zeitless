@@ -10,7 +10,7 @@ import { Wordmark } from "./wordmark";
 const layout = getRouteApi("/_frontend");
 
 export function SiteFooter() {
-  const { piecesOnLine, nextDrop, currency, currencies, readAt } =
+  const { piecesOnLine, nextDrop, currency, currencies, readAt, site } =
     layout.useLoaderData();
 
   const now = useServerNow(readAt, 60_000);
@@ -22,11 +22,9 @@ export function SiteFooter() {
       <div className="mx-auto flex max-w-[1440px] flex-col gap-10 px-4 py-12 sm:px-5 md:gap-12 md:px-10 md:py-16">
         <div className="grid gap-10 md:grid-cols-12">
           <div className="flex flex-col gap-4 md:col-span-5">
-            <Wordmark />
+            <Wordmark name={site.name} />
             <p className="text-ink-secondary max-w-sm text-sm text-pretty">
-              Curated secondhand fashion archive. Every Piece is sourced,
-              measured flat in centimetres, and sold as one of one from Germany
-              under the Margin Scheme.
+              {site.footerText}
             </p>
             <p className="meta-mono text-ink-muted">
               {String(piecesOnLine).padStart(3, "0")} Pieces currently available
@@ -96,6 +94,16 @@ export function SiteFooter() {
                     Cart &amp; Checkout
                   </Link>
                 </li>
+                {site.contactEmail === null ? null : (
+                  <li>
+                    <a
+                      className="link-editorial text-ink-secondary hover:text-ink break-all"
+                      href={`mailto:${site.contactEmail}`}
+                    >
+                      {site.contactEmail}
+                    </a>
+                  </li>
+                )}
               </ul>
             </div>
 
@@ -113,13 +121,31 @@ export function SiteFooter() {
           </div>
         </div>
 
+        {site.legalPages.length === 0 ? null : (
+          <nav aria-label="Legal">
+            <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+              {site.legalPages.map(({ slug, title }) => (
+                <li key={slug}>
+                  <Link
+                    className="link-editorial text-ink-secondary hover:text-ink"
+                    params={{ page: slug }}
+                    to="/legal/$page"
+                  >
+                    {title}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
+
         <div className="border-hairline text-ink-muted flex flex-wrap items-center justify-between gap-4 border-t pt-6 text-xs">
           <p>
             All prices are final (German{" "}
             <span lang="de">Differenzbesteuerung</span>). Import duties outside
             the EU are settled on delivery.
           </p>
-          <p className="meta-mono">ZEITLESS ARCHIVE · GERMANY</p>
+          <p className="meta-mono uppercase">{site.name} Archive · Germany</p>
         </div>
       </div>
     </footer>

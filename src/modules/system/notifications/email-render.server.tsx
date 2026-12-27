@@ -17,56 +17,56 @@ interface ComposedEmail {
 }
 
 /** Each email's subject and template. */
-function compose(message: EmailMessage): ComposedEmail {
+function compose(message: EmailMessage, siteName: string): ComposedEmail {
   switch (message.kind) {
     case "order-confirmation": {
       return {
         subject: `Your order ${message.order.orderNumber}`,
-        email: <OrderConfirmation {...message} />,
+        email: <OrderConfirmation {...message} siteName={siteName} />,
       };
     }
 
     case "order-cancelled": {
       return {
         subject: `Order ${message.order.orderNumber} is cancelled`,
-        email: <OrderCancelled {...message} />,
+        email: <OrderCancelled {...message} siteName={siteName} />,
       };
     }
 
     case "order-shipped": {
       return {
         subject: `Order ${message.orderNumber} has shipped`,
-        email: <OrderShipped {...message} />,
+        email: <OrderShipped {...message} siteName={siteName} />,
       };
     }
 
     case "withdrawal-recorded": {
       return {
         subject: `Your return for order ${message.orderNumber}`,
-        email: <WithdrawalRecorded {...message} />,
+        email: <WithdrawalRecorded {...message} siteName={siteName} />,
       };
     }
 
     case "sign-in-code": {
       return {
         subject: `${message.code} is your sign-in code`,
-        email: <SignInCode {...message} />,
+        email: <SignInCode {...message} siteName={siteName} />,
       };
     }
 
     case "staff-password": {
       return {
         subject: message.invited
-          ? "Your Zeitless admin account"
-          : "Reset your Zeitless admin password",
-        email: <StaffPassword {...message} />,
+          ? `Your ${siteName} admin account`
+          : `Reset your ${siteName} admin password`,
+        email: <StaffPassword {...message} siteName={siteName} />,
       };
     }
 
     case "drop-reminder": {
       return {
         subject: `${message.dropName} is live`,
-        email: <DropReminder {...message} />,
+        email: <DropReminder {...message} siteName={siteName} />,
       };
     }
 
@@ -78,9 +78,10 @@ function compose(message: EmailMessage): ComposedEmail {
 
 /** An email as it is sent: HTML from its template, with a plain-text version of the same. */
 export async function renderEmail(
-  message: EmailMessage
+  message: EmailMessage,
+  siteName: string
 ): Promise<RenderedEmail> {
-  const { subject, email } = compose(message);
+  const { subject, email } = compose(message, siteName);
   const html = await render(email);
 
   return { to: message.to, subject, html, text: toPlainText(html) };

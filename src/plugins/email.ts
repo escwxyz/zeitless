@@ -7,6 +7,8 @@ import type {
 } from "payload-cloudflare-email-adapter";
 import { z } from "zod";
 
+import { DEFAULT_SITE } from "@/modules/system/site/site-defaults";
+
 // The adapter leaves an address's `name` and an inline attachment's `contentId` optional, while
 // the binding requires them. An address without a name goes out as a plain string, and an inline
 // attachment nothing can refer to as a regular one.
@@ -52,5 +54,5 @@ export const configEmailAdapter = () =>
   cloudflareEmailAdapter({
     binding,
     defaultFromAddress: env.EMAIL_FROM,
-    defaultFromName: "Zeitless",
+    defaultFromName: DEFAULT_SITE.name,
   });

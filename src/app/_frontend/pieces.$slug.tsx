@@ -10,6 +10,7 @@ import {
 import { RelatedPieces } from "@/components/shop/field-tag/related-pieces";
 import { OffTheLine } from "@/components/shop/off-the-line";
 import { getPiece } from "@/modules/ecommerce/catalogue/catalogue.function";
+import { pageTitle } from "@/modules/system/site/page-title";
 
 const route = getRouteApi("/_frontend/pieces/$slug");
 const layout = getRouteApi("/_frontend");
@@ -64,7 +65,7 @@ export const Route = createFileRoute("/_frontend/pieces/$slug")({
   component: PieceDetailPage,
   // Set here so a missing one keeps the header and footer
   notFoundComponent: OffTheLine,
-  head: ({ loaderData }) => ({
-    meta: [{ title: `${loaderData?.piece.title ?? "Piece"} · Zeitless` }],
+  head: ({ loaderData, matches }) => ({
+    meta: [{ title: pageTitle(matches, loaderData?.piece.title ?? "Piece") }],
   }),
 });

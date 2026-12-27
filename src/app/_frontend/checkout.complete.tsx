@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect } from "react";
 
 import { useEmptyCart } from "@/hooks/use-cart";
+import { pageTitle } from "@/modules/system/site/page-title";
 
 function CheckoutCompletePage() {
   const emptyCart = useEmptyCart();
@@ -42,5 +43,7 @@ function CheckoutCompletePage() {
 
 export const Route = createFileRoute("/_frontend/checkout/complete")({
   component: CheckoutCompletePage,
-  head: () => ({ meta: [{ title: "Order Paid · Zeitless" }] }),
+  head: ({ matches }) => ({
+    meta: [{ title: pageTitle(matches, "Order Paid") }],
+  }),
 });

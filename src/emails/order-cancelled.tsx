@@ -8,9 +8,11 @@ import { OrderSummary } from "./_components/order-summary";
 export default function OrderCancelled({
   order,
   refund,
+  siteName,
 }: EmailProps<"order-cancelled">) {
   return (
     <EmailLayout
+      siteName={siteName}
       heading={`Order ${order.orderNumber} is cancelled`}
       preview={`We are refunding ${formatMoney(refund)}`}
     >
@@ -24,6 +26,7 @@ export default function OrderCancelled({
 }
 
 OrderCancelled.PreviewProps = {
+  siteName: "Zeitless",
   order: {
     orderNumber: "Z270301-FGHJK",
     lines: [

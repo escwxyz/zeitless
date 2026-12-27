@@ -15,10 +15,12 @@ import { emailTailwind } from "./theme";
 
 /** The frame every shop email shares: a preview line, a heading, the body and a sign-off. */
 export function EmailLayout({
+  siteName,
   preview,
   heading,
   children,
 }: {
+  siteName: string;
   preview: string;
   heading: string;
   children: ReactNode;
@@ -31,7 +33,7 @@ export function EmailLayout({
         <Body className="bg-background text-foreground font-sans">
           <Container className="mx-auto max-w-140 px-6 py-10">
             <Text className="m-0 text-sm font-semibold tracking-widest uppercase">
-              Zeitless
+              {siteName}
             </Text>
             <Heading className="mt-8 mb-4 text-2xl font-semibold">
               {heading}
@@ -39,7 +41,7 @@ export function EmailLayout({
             {children}
             <Hr className="border-border my-8" />
             <Text className="text-muted-foreground m-0 text-xs">
-              Zeitless · One-of-a-kind Pieces, shipped from Germany
+              {siteName} · One-of-a-kind Pieces, shipped from Germany
             </Text>
           </Container>
         </Body>

@@ -20,6 +20,7 @@ import {
   getShippingQuote,
 } from "@/modules/ecommerce/shipping/shipping.function";
 import { countryCode } from "@/modules/ecommerce/shipping/shipping.schema";
+import { pageTitle } from "@/modules/system/site/page-title";
 
 const route = getRouteApi("/_frontend/cart");
 
@@ -138,5 +139,7 @@ export const Route = createFileRoute("/_frontend/cart")({
   // Always read when opened: another Customer may have taken a Piece since
   preload: false,
   component: CartPage,
-  head: () => ({ meta: [{ title: "Checkout · Zeitless" }] }),
+  head: ({ matches }) => ({
+    meta: [{ title: pageTitle(matches, "Checkout") }],
+  }),
 });

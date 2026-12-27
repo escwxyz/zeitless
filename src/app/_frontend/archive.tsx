@@ -22,8 +22,10 @@ import { Pagination } from "@/components/shop/pagination";
 import { getCatalogue } from "@/modules/ecommerce/catalogue/catalogue.function";
 import { catalogueFilters } from "@/modules/ecommerce/catalogue/catalogue.schema";
 import type { PieceView } from "@/modules/ecommerce/catalogue/piece-view";
+import { pageTitle, siteNameFrom } from "@/modules/system/site/page-title";
 
 const route = getRouteApi("/_frontend/archive");
+const layout = getRouteApi("/_frontend");
 
 const PAGE_SIZE = 24;
 
@@ -33,6 +35,7 @@ const archiveSearch = catalogueFilters.extend({
 
 function ArchivePage() {
   const { pieces, pagination } = route.useLoaderData();
+  const { site } = layout.useLoaderData();
   const search = route.useSearch();
   const navigate = route.useNavigate();
   const openFilter = useSetAtom(filterOpenAtom);
@@ -52,9 +55,9 @@ function ArchivePage() {
             The <em className="font-normal italic">Archive</em>
           </h1>
           <p className="text-ink-secondary max-w-[54ch] text-base text-pretty">
-            Every Sold and Retired Piece that has passed through Zeitless. Once
-            a Piece leaves the catalogue, its measurements and photography stay
-            here for reference.
+            Every Sold and Retired Piece that has passed through {site.name}.
+            Once a Piece leaves the catalogue, its measurements and photography
+            stay here for reference.
           </p>
         </div>
 
@@ -114,6 +117,7 @@ function ArchivePage() {
       <ActiveFilters to="/archive" />
 
       <ArchiveLedger
+        siteName={site.name}
         first={first}
         onHover={setHovered}
         pieces={pieces}
@@ -134,13 +138,12 @@ export const Route = createFileRoute("/_frontend/archive")({
   // Sold and Retired Pieces rarely change
   staleTime: 5 * 60_000,
   component: ArchivePage,
-  head: () => ({
+  head: ({ matches }) => ({
     meta: [
-      { title: "Archive · Zeitless" },
+      { title: pageTitle(matches, "Archive") },
       {
         name: "description",
-        content:
-          "Every Sold and Retired Piece in the Zeitless archive, preserved with measurements.",
+        content: `Every Sold and Retired Piece in the ${siteNameFrom(matches)} archive, preserved with measurements.`,
       },
     ],
   }),
