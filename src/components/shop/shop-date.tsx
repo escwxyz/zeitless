@@ -6,6 +6,6 @@ const format = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Europe/Berlin",
 });
 
-export function ArticleDate({ iso }: { iso: string }) {
+export function ShopDate({ iso }: { iso: string }) {
   return <time dateTime={iso}>{format.format(new Date(iso))}</time>;
 }

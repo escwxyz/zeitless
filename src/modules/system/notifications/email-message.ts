@@ -73,11 +73,11 @@ export type EmailMessage =
       dropUrl: string;
     };
 
-/** What an email's template shows: its message, less who it goes to. */
+/** What an email's template shows: its message, less who it goes to, and the shop's name. */
 export type EmailProps<Kind extends EmailMessage["kind"]> = Omit<
   Extract<EmailMessage, { kind: Kind }>,
   "kind" | "to"
->;
+> & { siteName: string };
 
 export interface RenderedEmail {
   to: string;

@@ -26,7 +26,9 @@ const messages: EmailMessage[] = [
 
 describe(renderEmail, () => {
   it("renders every email's template as HTML with a plain-text version", async () => {
-    const rendered = await Promise.all(messages.map(renderEmail));
+    const rendered = await Promise.all(
+      messages.map(async (message) => await renderEmail(message, "Zeitless"))
+    );
 
     expect(
       rendered.every(
@@ -46,11 +48,14 @@ describe(renderEmail, () => {
   });
 
   it("links the action in both HTML and plain text", async () => {
-    const { html, text } = await renderEmail({
-      kind: "drop-reminder",
-      to,
-      ...DropReminder.PreviewProps,
-    });
+    const { html, text } = await renderEmail(
+      {
+        kind: "drop-reminder",
+        to,
+        ...DropReminder.PreviewProps,
+      },
+      "Zeitless"
+    );
 
     const { dropUrl } = DropReminder.PreviewProps;
 
@@ -59,11 +64,14 @@ describe(renderEmail, () => {
   });
 
   it("shows the sign-in code in both HTML and plain text", async () => {
-    const { html, text } = await renderEmail({
-      kind: "sign-in-code",
-      to,
-      code: "012345",
-    });
+    const { html, text } = await renderEmail(
+      {
+        kind: "sign-in-code",
+        to,
+        code: "012345",
+      },
+      "Zeitless"
+    );
 
     expect(html).toContain("012345");
     expect(text).toContain("012345");
@@ -77,12 +85,33 @@ describe(renderEmail, () => {
       pieces: ["Arc'teryx Beta LT", "Salomon XT-6"],
     } satisfies EmailMessage;
 
-    const partial = await renderEmail({ ...shipment, moreToFollow: true });
-    const last = await renderEmail({ ...shipment, moreToFollow: false });
+    const partial = await renderEmail(
+      { ...shipment, moreToFollow: true },
+      "Zeitless"
+    );
+
+    const last = await renderEmail(
+      { ...shipment, moreToFollow: false },
+      "Zeitless"
+    );
 
     expect(partial.text).toContain("Arc'teryx Beta LT");
     expect(partial.text).toContain("Salomon XT-6");
     expect(partial.text).toMatch(/rest of your order will follow/u);
     expect(last.text).not.toMatch(/rest of your order will follow/u);
+  });
+
+  it("calls the shop what the site settings say", async () => {
+    const rendered = await Promise.all(
+      messages.map(async (message) => await renderEmail(message, "Renamed"))
+    );
+
+    expect(
+      rendered.every(
+        ({ html, subject, text }) =>
+          text.includes("Renamed") &&
+          !/zeitless(?!\.com)/iu.test(`${subject}${html}`)
+      )
+    ).toBeTruthy();
   });
 });

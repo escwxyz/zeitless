@@ -9,11 +9,19 @@ export type { CatalogueFilters } from "./catalogue.schema";
 
 /** What every page's chrome shows, and when it was read, for countdowns. */
 export const getShell = createServerFn({ method: "GET" }).handler(async () => {
-  const { visitorCatalogue } = await import("./visitor-catalogue.server");
+  const [{ visitorCatalogue }, { shopPayload }, { readSite }] =
+    await Promise.all([
+      import("./visitor-catalogue.server"),
+      import("@/lib/payload.server"),
+      import("@/modules/system/site/site.server"),
+    ]);
 
-  const catalogue = await visitorCatalogue();
+  const [shell, site] = await Promise.all([
+    visitorCatalogue().then(async (catalogue) => await catalogue.shell()),
+    shopPayload().then(readSite),
+  ]);
 
-  return { ...(await catalogue.shell()), readAt: new Date().toISOString() };
+  return { ...shell, site, readAt: new Date().toISOString() };
 });
 
 export const getCatalogue = createServerFn({ method: "GET" })

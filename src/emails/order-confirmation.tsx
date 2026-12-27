@@ -18,9 +18,11 @@ export default function OrderConfirmation({
   order,
   cancellationWindowClosesAt,
   dutiesOnDelivery,
+  siteName,
 }: EmailProps<"order-confirmation">) {
   return (
     <EmailLayout
+      siteName={siteName}
       heading="Thank you for your order"
       preview={`Order ${order.orderNumber} is paid`}
     >
@@ -44,6 +46,7 @@ export default function OrderConfirmation({
 }
 
 OrderConfirmation.PreviewProps = {
+  siteName: "Zeitless",
   order: {
     orderNumber: "Z270301-FGHJK",
     link: "https://zeitless.com/orders/token",

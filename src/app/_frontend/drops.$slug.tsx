@@ -19,6 +19,7 @@ import {
   getDrop,
 } from "@/modules/ecommerce/catalogue/catalogue.function";
 import { PieceCard } from "@/modules/ecommerce/catalogue/piece-card.component";
+import { pageTitle } from "@/modules/system/site/page-title";
 
 const route = getRouteApi("/_frontend/drops/$slug");
 
@@ -166,7 +167,7 @@ export const Route = createFileRoute("/_frontend/drops/$slug")({
   component: DropPage,
   // Set here so a missing one keeps the header and footer
   notFoundComponent: OffTheLine,
-  head: ({ loaderData }) => ({
-    meta: [{ title: `${loaderData?.drop.name ?? "Drop"} · Zeitless` }],
+  head: ({ loaderData, matches }) => ({
+    meta: [{ title: pageTitle(matches, loaderData?.drop.name ?? "Drop") }],
   }),
 });

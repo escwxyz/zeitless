@@ -15,9 +15,11 @@ export default function OrderShipped({
   carrier,
   trackingNumber,
   trackingUrl,
+  siteName,
 }: EmailProps<"order-shipped">) {
   return (
     <EmailLayout
+      siteName={siteName}
       heading={`Order ${orderNumber} has shipped`}
       preview={`On its way with ${carrier}`}
     >
@@ -40,6 +42,7 @@ export default function OrderShipped({
 }
 
 OrderShipped.PreviewProps = {
+  siteName: "Zeitless",
   orderNumber: "Z270301-ABCDE",
   pieces: ["Arc'teryx Beta LT"],
   moreToFollow: false,

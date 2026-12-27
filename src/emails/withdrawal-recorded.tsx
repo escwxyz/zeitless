@@ -9,9 +9,11 @@ export default function WithdrawalRecorded({
   pieces,
   refund,
   deduction,
+  siteName,
 }: EmailProps<"withdrawal-recorded">) {
   return (
     <EmailLayout
+      siteName={siteName}
       heading={`Your return for order ${orderNumber}`}
       preview={`We are refunding ${formatMoney(refund)}`}
     >
@@ -30,6 +32,7 @@ export default function WithdrawalRecorded({
 }
 
 WithdrawalRecorded.PreviewProps = {
+  siteName: "Zeitless",
   orderNumber: "Z270301-FGHJK",
   pieces: ["Stone Island Overshirt", "Margiela Tabi Boots"],
   refund: { amount: 8500, currency: "EUR" },

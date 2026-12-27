@@ -30,11 +30,13 @@ const PILLARS = [
 ] as const;
 
 export function EditorialHero({
+  siteName,
   spotlight,
   piecesOnLine,
   nextDrop,
   readAt,
 }: {
+  siteName: string;
   spotlight: PieceView | undefined;
   piecesOnLine: number;
   nextDrop: DropSummary | null;
@@ -54,7 +56,7 @@ export function EditorialHero({
         <div className="flex min-w-0 flex-col items-start gap-5 sm:gap-7 lg:col-span-7">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 sm:gap-x-4 sm:gap-y-2">
             <span className="eyebrow text-ink-muted">
-              Zeitless Archive · Issue 01
+              {siteName} Archive · Issue 01
             </span>
             <span
               aria-hidden="true"

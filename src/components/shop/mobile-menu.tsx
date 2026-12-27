@@ -21,7 +21,7 @@ const layout = getRouteApi("/_frontend");
 export function MobileMenu() {
   const [open, setOpen] = useAtom(menuOpenAtom);
 
-  const { currency, currencies, facets, nextDrop, piecesOnLine } =
+  const { currency, currencies, facets, nextDrop, piecesOnLine, site } =
     layout.useLoaderData();
 
   const { currentUser } = layout.useRouteContext();
@@ -37,9 +37,9 @@ export function MobileMenu() {
         <div className="border-hairline flex items-center justify-between gap-4 border-b px-5 py-4 sm:px-6">
           <DrawerTitle className="sr-only">Navigation menu</DrawerTitle>
           <DrawerDescription className="sr-only">
-            Browse Zeitless Archive pages and select currency.
+            Browse {site.name} Archive pages and select currency.
           </DrawerDescription>
-          <Wordmark />
+          <Wordmark name={site.name} />
           <DrawerClose
             aria-label="Close menu"
             className="text-ink-secondary hover:text-ink inline-flex size-11 items-center justify-center"

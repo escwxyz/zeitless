@@ -25,12 +25,13 @@ export function queueNotifications(queue: Queue<EmailMessage>): Notifications {
  */
 export async function deliverEmails(
   batch: MessageBatch<EmailMessage>,
-  sender: EmailSender
+  sender: EmailSender,
+  siteName: string
 ): Promise<void> {
   await Promise.all(
     batch.messages.map(async (message) => {
       try {
-        await sender.send(await renderEmail(message.body));
+        await sender.send(await renderEmail(message.body, siteName));
         message.ack();
       } catch (error) {
         console.error("Could not send email", message.body.kind, error);

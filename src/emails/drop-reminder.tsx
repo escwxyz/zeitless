@@ -7,9 +7,11 @@ import { EmailLayout, Paragraph } from "./_components/layout";
 export default function DropReminder({
   dropName,
   dropUrl,
+  siteName,
 }: EmailProps<"drop-reminder">) {
   return (
     <EmailLayout
+      siteName={siteName}
       heading={`${dropName} is live`}
       preview="It has just been released"
     >
@@ -24,6 +26,7 @@ export default function DropReminder({
 }
 
 DropReminder.PreviewProps = {
+  siteName: "Zeitless",
   dropName: "Spring Drop",
   dropUrl: "https://zeitless.com/drops/spring-drop",
 } satisfies EmailProps<"drop-reminder">;

@@ -43,8 +43,17 @@ export const Route = createFileRoute("/_frontend")({
   component: FrontendLayout,
   errorComponent: LayoutError,
   notFoundComponent: OffTheLine,
-  head: () => ({
+  head: ({ loaderData }) => ({
     links: [{ rel: "stylesheet", href: styles }],
-    meta: [{ name: "theme-color", content: "#f8f7f3" }],
+    // A page's own title and description win over these
+    meta: [
+      { name: "theme-color", content: "#f8f7f3" },
+      ...(loaderData === undefined
+        ? []
+        : [
+            { title: `${loaderData.site.name} · ${loaderData.site.tagline}` },
+            { name: "description", content: loaderData.site.description },
+          ]),
+    ],
   }),
 });

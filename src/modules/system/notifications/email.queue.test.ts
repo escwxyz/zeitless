@@ -78,7 +78,7 @@ describe(deliverEmails, () => {
       message("b", reminder),
     ]);
 
-    await deliverEmails(batch, sender);
+    await deliverEmails(batch, sender, "Zeitless");
     const result = await getQueueResult(batch, createExecutionContext());
 
     expect(result.explicitAcks).toStrictEqual(["a"]);
@@ -101,7 +101,7 @@ describe(deliverEmails, () => {
       message("c", confirmation),
     ]);
 
-    await deliverEmails(batch, sender);
+    await deliverEmails(batch, sender, "Zeitless");
     const text = sent[0]?.text ?? "";
 
     expect(text).toContain("$92.00");

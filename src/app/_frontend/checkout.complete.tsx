@@ -12,6 +12,7 @@ import { OrderReceipt } from "@/components/shop/dispatch/order-receipt";
 import { useEmptyCart } from "@/hooks/use-cart";
 import { confirmCheckout } from "@/modules/ecommerce/checkout/checkout.function";
 import type { CheckoutConfirmation } from "@/modules/ecommerce/checkout/checkout.function";
+import { pageTitle } from "@/modules/system/site/page-title";
 
 const route = getRouteApi("/_frontend/checkout/complete");
 
@@ -140,9 +141,9 @@ export const Route = createFileRoute("/_frontend/checkout/complete")({
       : await confirmCheckout({ data: { session } }),
   preload: false,
   component: CheckoutCompletePage,
-  head: () => ({
+  head: ({ matches }) => ({
     meta: [
-      { title: "Checkout Status · Zeitless" },
+      { title: pageTitle(matches, "Checkout Status") },
       { name: "robots", content: "noindex" },
     ],
   }),

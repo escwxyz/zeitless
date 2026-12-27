@@ -18,7 +18,7 @@ import { Wordmark } from "./wordmark";
 const layout = getRouteApi("/_frontend");
 
 export function Hud() {
-  const { currency, currencies } = layout.useLoaderData();
+  const { currency, currencies, site } = layout.useLoaderData();
   const { currentUser } = layout.useRouteContext();
   const cart = useCart();
   const openCart = useSetAtom(cartOpenAtom);
@@ -30,11 +30,11 @@ export function Hud() {
       <div className="mx-auto flex h-full max-w-[1440px] items-center justify-between gap-2 px-4 sm:gap-3 sm:px-5 lg:gap-4 lg:px-10">
         <div className="flex min-w-0 items-center gap-6">
           <Link
-            aria-label="Zeitless Archive home"
+            aria-label={`${site.name} Archive home`}
             className="inline-flex min-h-11 items-center sm:min-h-10"
             to="/"
           >
-            <Wordmark />
+            <Wordmark name={site.name} />
           </Link>
         </div>
 

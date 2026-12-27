@@ -5,6 +5,7 @@ import { flattenCategories } from "@/modules/ecommerce/catalogue/category-tree";
 import { ArticleCard } from "@/modules/marketing/articles/article-card.component";
 import { getJournal } from "@/modules/marketing/articles/articles.function";
 import { journalSearch } from "@/modules/marketing/articles/articles.schema";
+import { pageTitle, siteNameFrom } from "@/modules/system/site/page-title";
 
 const route = getRouteApi("/_frontend/journal/");
 
@@ -79,13 +80,12 @@ export const Route = createFileRoute("/_frontend/journal/")({
   loader: async ({ deps }) => await getJournal({ data: deps }),
   staleTime: 5 * 60_000,
   component: JournalPage,
-  head: () => ({
+  head: ({ matches }) => ({
     meta: [
-      { title: "Journal · Zeitless" },
+      { title: pageTitle(matches, "Journal") },
       {
         name: "description",
-        content:
-          "How Zeitless sources, measures and cares for secondhand Pieces, and the stories behind them.",
+        content: `How ${siteNameFrom(matches)} sources, measures and cares for secondhand Pieces, and the stories behind them.`,
       },
     ],
   }),
