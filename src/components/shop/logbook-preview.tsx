@@ -78,7 +78,7 @@ export function LogbookPreview({ piece }: { piece: PieceView | null }) {
           <img
             alt=""
             className="size-full object-cover opacity-90 grayscale"
-            src={imageUrl(photo.url, 400)}
+            src={imageUrl(photo.url, 640)}
           />
         )}
       </div>

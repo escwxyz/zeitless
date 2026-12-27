@@ -41,7 +41,7 @@ function IndexTable({
                     alt={photo.alt}
                     className="size-full object-cover"
                     loading="lazy"
-                    src={imageUrl(photo.url, 160)}
+                    src={imageUrl(photo.url, 320)}
                   />
                 )}
               </Link>
@@ -152,7 +152,7 @@ function IndexTable({
                           alt=""
                           className="aspect-piece bg-surface-subtle w-9 shrink-0 object-cover"
                           loading="lazy"
-                          src={imageUrl(photo.url, 120)}
+                          src={imageUrl(photo.url, 320)}
                         />
                       )}
                       <span className="text-ink group-hover:text-ink-secondary transition-colors">

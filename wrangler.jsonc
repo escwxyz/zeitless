@@ -80,6 +80,8 @@
       "database_id": "24901dc0-3498-436e-8109-944e593d83ba",
     },
   ],
+  // Shrinks photos as Staff upload them (images.hook.ts). `vp dev` and tests use a local version.
+  "images": { "binding": "IMAGES" },
   "r2_buckets": [
     {
       "binding": "R2",

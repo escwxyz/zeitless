@@ -65,7 +65,7 @@ function CartRow({
               "size-full object-cover",
               problem !== null && "opacity-60 grayscale"
             )}
-            src={imageUrl(photo.url, 160)}
+            src={imageUrl(photo.url, 320)}
           />
         )}
       </Link>

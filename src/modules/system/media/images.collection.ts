@@ -2,6 +2,9 @@ import type { CollectionConfig } from "payload";
 
 import { isStaff } from "@/modules/system/auth/auth.access";
 
+import { IMAGE_MIME_TYPES } from "./image-types";
+import { optimizeUpload } from "./images.hook";
+
 export const Images: CollectionConfig = {
   slug: "images",
   access: {
@@ -11,6 +14,7 @@ export const Images: CollectionConfig = {
     delete: isStaff,
   },
   versions: false,
+  hooks: { beforeOperation: [optimizeUpload] },
   fields: [
     {
       name: "alt",
@@ -21,6 +25,6 @@ export const Images: CollectionConfig = {
   upload: {
     crop: false,
     focalPoint: false,
-    mimeTypes: ["image/webp", "image/jpg", "image/jpeg"],
+    mimeTypes: IMAGE_MIME_TYPES,
   },
 };

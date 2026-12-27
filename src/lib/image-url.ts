@@ -1,4 +1,10 @@
-const WIDTHS = [320, 640, 960, 1440];
+/**
+ * Every width a photo is served in. Cloudflare bills each width of each photo once a month, so
+ * small thumbnails share the narrowest one.
+ */
+const WIDTHS = [320, 640, 960, 1440] as const;
+
+type ImageWidth = (typeof WIDTHS)[number];
 
 const UNSPLASH_HOST = "https://images.unsplash.com/";
 
@@ -20,7 +26,7 @@ function unsplashUrl(src: string, width: number): string {
  * Cloudflare needs Transformations turned on for the zone. It accepts originals from the zone's own
  * hosts, like the bucket's domain. Any other origin has to be allowed in the zone's settings.
  */
-export function imageUrl(src: string, width: number): string {
+export function imageUrl(src: string, width: ImageWidth): string {
   if (isUnsplash(src)) {
     return unsplashUrl(src, width);
   }

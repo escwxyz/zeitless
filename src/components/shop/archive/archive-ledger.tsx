@@ -47,7 +47,7 @@ function ArchiveRow({
               alt=""
               className="aspect-piece bg-surface-subtle fine:hidden w-9 shrink-0 object-cover grayscale"
               loading="lazy"
-              src={imageUrl(photo.url, 120)}
+              src={imageUrl(photo.url, 320)}
             />
           )}
           <span>{piece.title}</span>
@@ -141,7 +141,7 @@ export function ArchiveLedger({
                     alt=""
                     className="size-full object-cover opacity-85 grayscale"
                     loading="lazy"
-                    src={imageUrl(photo.url, 160)}
+                    src={imageUrl(photo.url, 320)}
                   />
                 )}
               </Link>

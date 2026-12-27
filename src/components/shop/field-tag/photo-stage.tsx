@@ -287,7 +287,7 @@ function GalleryLightbox({
                     "size-full object-cover",
                     gone && "opacity-85 grayscale"
                   )}
-                  src={imageUrl(photo.url, 240)}
+                  src={imageUrl(photo.url, 320)}
                 />
               </button>
             );

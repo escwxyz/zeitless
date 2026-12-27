@@ -55,7 +55,7 @@ export function CartLineItems({
             <img
               alt={piece.photos[0]?.alt ?? ""}
               className="size-full object-cover"
-              src={imageUrl(piece.photos[0]?.url ?? "", 180)}
+              src={imageUrl(piece.photos[0]?.url ?? "", 320)}
             />
           </Link>
           <div className="flex min-w-0 flex-1 flex-col gap-1">
