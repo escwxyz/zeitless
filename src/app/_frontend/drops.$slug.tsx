@@ -92,7 +92,10 @@ function DropPage() {
             releasing={releasing}
           />
 
-          <div className="flex w-full flex-col items-center gap-4 pt-2">
+          <div
+            className="flex w-full flex-col items-center gap-4 pt-2"
+            id="reminder"
+          >
             {drop.dropLimit === null ? null : (
               <p className="eyebrow border-hairline-strong bg-surface-elevated/85 text-ink border px-3.5 py-1.5 backdrop-blur-xs">
                 Drop Limit · {drop.dropLimit} per Customer

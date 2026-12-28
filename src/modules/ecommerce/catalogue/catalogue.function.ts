@@ -37,6 +37,14 @@ export const getShell = createServerFn({ method: "GET" }).handler(async () => {
   };
 });
 
+export const getHome = createServerFn({ method: "GET" }).handler(async () => {
+  const { visitorCatalogue } = await import("./visitor-catalogue.server");
+
+  const catalogue = await visitorCatalogue();
+
+  return await catalogue.home();
+});
+
 export const getCatalogue = createServerFn({ method: "GET" })
   .validator(catalogueFilters)
   .handler(async ({ data }) => {

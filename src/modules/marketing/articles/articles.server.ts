@@ -164,6 +164,45 @@ export function createJournal(
     };
   }
 
+  async function newest(where: Where) {
+    const { docs } = await payload.find({
+      collection: "articles",
+      where,
+      select: { ...SUMMARY_FIELDS, content: true },
+      depth: 0,
+      sort: NEWEST,
+      limit: 1,
+      ...asVisitor,
+    });
+
+    return docs[0];
+  }
+
+  /** Editors curate the homepage by ordering the Pieces in the latest Worn Now Article. */
+  async function coverStory() {
+    const categories = await readCategories();
+    const edit = categories.find(({ slug }) => slug === "worn-now");
+
+    const featured =
+      edit === undefined
+        ? undefined
+        : await newest({ category: { equals: edit.id } });
+
+    const doc = featured ?? (await newest({}));
+
+    if (doc === undefined) {
+      return null;
+    }
+
+    const [summary] = await summaries([doc], categories);
+
+    return {
+      summary,
+      curated: featured !== undefined,
+      pieceIds: referencedIds(doc.content).pieces,
+    };
+  }
+
   /** Looks up everything the content refers to in one go, as a visitor may see it. */
   async function references(
     content: ArticleContent | null | undefined
@@ -263,5 +302,5 @@ export function createJournal(
     return { article: summary, content: doc.content, references: found, more };
   }
 
-  return { browse, article };
+  return { browse, article, coverStory };
 }

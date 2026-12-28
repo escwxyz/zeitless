@@ -1,206 +1,202 @@
-import { ArrowRightIcon } from "@phosphor-icons/react";
+import { ArrowRightIcon, ArrowUpRightIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
+import { useSyncExternalStore } from "react";
 
-import { shortCountdown, timeLeft } from "@/components/shop/countdown";
+import { Hourglass } from "@/components/shop/hourglass";
 import { ArchivalCanvas } from "@/components/shop/shaders/archival-canvas";
-import { useServerNow } from "@/hooks/use-now";
 import { imageSrcSet, imageUrl } from "@/lib/image-url";
+import { PieceCard } from "@/modules/ecommerce/catalogue/piece-card.component";
 import { PiecePrice } from "@/modules/ecommerce/catalogue/piece-price.component";
 import type {
   DropSummary,
   PieceView,
 } from "@/modules/ecommerce/catalogue/piece-view";
 
-const PILLARS = [
-  {
-    index: "01",
-    title: "Single-Unit Scarcity",
-    body: "No variants, no restocks. Adding a Piece to Cart holds nothing — whoever checks out first claims it.",
-  },
-  {
-    index: "02",
-    title: "Measurements Over Tags",
-    body: "Tag sizes drift across eras and makers. Every garment is laid flat and documented in centimetres.",
-  },
-  {
-    index: "03",
-    title: "Honest Archive Pricing",
-    body: "Sold under the German Margin Scheme. No discount codes; any Price Reduction shows its 30-day Previous Price.",
-  },
-] as const;
+const ambientMedia =
+  "(min-width: 64rem) and (prefers-reduced-motion: no-preference)";
 
-export function EditorialHero({
-  siteName,
-  spotlight,
-  piecesOnLine,
-  nextDrop,
-  readAt,
-}: {
-  siteName: string;
-  spotlight: PieceView | undefined;
-  piecesOnLine: number;
-  nextDrop: DropSummary | null;
-  readAt: string;
-}) {
-  const now = useServerNow(readAt, 60_000);
-  const releaseAtMs = nextDrop === null ? null : Date.parse(nextDrop.releaseAt);
-  const left = releaseAtMs === null ? null : timeLeft(releaseAtMs, now);
-  const spotlightPhoto = spotlight?.photos[0];
-  const headlineMeasurement = spotlight?.measurements[0];
+function subscribeToLight(onChange: () => void) {
+  const media = window.matchMedia(ambientMedia);
+  media.addEventListener("change", onChange);
+
+  return () => {
+    media.removeEventListener("change", onChange);
+  };
+}
+
+function CoverCaption({ piece }: { piece: PieceView }) {
+  const [, detail] = piece.photos;
 
   return (
-    <section className="border-hairline relative overflow-hidden border-b">
-      <ArchivalCanvas variant="hero" />
-
-      <div className="relative z-10 mx-auto grid max-w-[1440px] gap-8 px-4 pt-8 pb-16 sm:gap-10 sm:px-5 sm:pb-14 md:px-10 md:pt-18 md:pb-22 lg:grid-cols-12 lg:items-end lg:gap-10">
-        <div className="flex min-w-0 flex-col items-start gap-5 sm:gap-7 lg:col-span-7">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 sm:gap-x-4 sm:gap-y-2">
-            <span className="eyebrow text-ink-muted">
-              {siteName} Archive · Issue 01
-            </span>
-            <span
-              aria-hidden="true"
-              className="text-hairline-strong hidden sm:inline"
-            >
-              /
-            </span>
-            <span className="meta-mono text-ink-secondary">
-              {String(piecesOnLine).padStart(3, "0")} One-of-One Pieces
-              Available
-            </span>
-          </div>
-
-          <h1 className="font-editorial text-display text-ink max-w-[14ch] tracking-tight">
-            One of one, <em className="font-normal italic">documented</em> to
-            keep.
-          </h1>
-
-          <p className="text-ink-secondary max-w-[54ch] text-base leading-relaxed text-pretty md:text-lg">
-            Curated secondhand archive pieces — technical outerwear, Japanese
-            workwear, and collectible silhouettes. Every Piece is photographed
-            individually, measured flat in centimetres, and sold once.
-          </p>
-
-          <div className="grid w-full grid-cols-1 gap-2.5 pt-1 min-[360px]:grid-cols-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-3">
-            <Link
-              className="btn-primary px-4 whitespace-nowrap sm:px-6"
-              to="/shop"
-            >
-              <span>Catalogue</span>
-              <ArrowRightIcon aria-hidden="true" className="size-3.5" />
-            </Link>
-            <Link
-              className="btn-secondary px-4 whitespace-nowrap sm:px-6"
-              to="/archive"
-            >
-              Sold Archive
-            </Link>
-          </div>
-
-          {nextDrop === null ? null : (
-            <Link
-              className="border-hairline bg-surface-elevated/85 hover:border-hairline-strong group mt-1 flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-1 border px-4 py-3 backdrop-blur-xs transition-colors sm:mt-2 sm:inline-flex sm:w-auto"
-              params={{ slug: nextDrop.slug }}
-              to="/drops/$slug"
-            >
-              <span className="eyebrow text-ink flex items-center gap-2">
-                <span aria-hidden="true" className="status-dot" />
-                {left !== null && left.total > 0
-                  ? "Upcoming Drop"
-                  : "Live Drop"}
-              </span>
-              <span className="text-ink text-sm font-medium">
-                {nextDrop.name}
-              </span>
-              {releaseAtMs !== null && left !== null && left.total > 0 ? (
-                <span className="meta-mono text-ink-muted">
-                  {shortCountdown(releaseAtMs, now)}
-                </span>
-              ) : null}
-              <ArrowRightIcon
-                aria-hidden="true"
-                className="text-ink-muted group-hover:text-ink size-3.5 transition-transform group-hover:translate-x-0.5"
-              />
-            </Link>
-          )}
+    <div className="cover-caption">
+      {detail === undefined ? null : (
+        <img
+          alt={detail.alt}
+          className="aspect-square w-20 object-cover sm:w-24 lg:mb-4 lg:w-full"
+          sizes="(min-width: 1024px) 24vw, (min-width: 640px) 36vw, 80px"
+          src={imageUrl(detail.url, 640)}
+          srcSet={imageSrcSet(detail.url)}
+        />
+      )}
+      <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
+        <p className="eyebrow text-ink-secondary">{piece.brands.join(" × ")}</p>
+        <div className="flex w-full flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+          <h2 className="text-base leading-tight font-medium lg:text-xl">
+            {piece.title}
+          </h2>
+          <PiecePrice className="flex-wrap text-sm" piece={piece} />
         </div>
-
-        {spotlight === undefined || spotlightPhoto === undefined ? null : (
-          <div className="lg:col-span-5">
-            <Link
-              className="border-hairline bg-surface-elevated/92 hover:border-hairline-strong group block border p-3.5 backdrop-blur-xs transition-colors sm:p-4"
-              params={{ slug: spotlight.slug }}
-              to="/pieces/$slug"
-              viewTransition
-            >
-              <div className="aspect-piece bg-surface-subtle relative overflow-hidden">
-                <img
-                  alt={spotlightPhoto.alt}
-                  className="vt-piece fine:group-hover:scale-[1.02] size-full object-cover transition-transform duration-500 ease-out"
-                  fetchPriority="high"
-                  sizes="(max-width: 1023px) 92vw, 40vw"
-                  src={imageUrl(spotlightPhoto.url, 960)}
-                  srcSet={imageSrcSet(spotlightPhoto.url)}
-                  style={{ "--vt": `piece-${spotlight.id}` }}
-                />
-                <span className="eyebrow border-hairline bg-surface-elevated/92 text-ink absolute top-3 left-3 border px-2.5 py-1 backdrop-blur-xs">
-                  Featured Specimen
-                </span>
-              </div>
-              <div className="flex flex-col gap-1.5 pt-4">
-                <div className="flex items-baseline justify-between gap-3">
-                  <span className="eyebrow text-ink-muted truncate">
-                    {spotlight.brands.join(" × ")}
-                  </span>
-                  <PiecePrice className="text-sm" piece={spotlight} />
-                </div>
-                <p className="font-editorial text-title text-ink leading-tight">
-                  {spotlight.title}
-                </p>
-                <p className="meta-mono text-ink-muted flex flex-wrap items-center justify-between gap-2 pt-1">
-                  <span>
-                    Size {spotlight.sizeLabel} · {spotlight.condition}
-                    {headlineMeasurement === undefined
-                      ? ""
-                      : ` · ${headlineMeasurement.name} ${headlineMeasurement.cm} cm`}
-                  </span>
-                  <span className="eyebrow text-ink inline-flex items-center gap-1">
-                    Inspect
-                    <ArrowRightIcon
-                      aria-hidden="true"
-                      className="size-3 transition-transform group-hover:translate-x-0.5"
-                    />
-                  </span>
-                </p>
-              </div>
-            </Link>
-          </div>
-        )}
+        <p className="text-ink-secondary text-sm">
+          {[piece.season ?? piece.era, piece.sizeLabel, piece.condition]
+            .filter(Boolean)
+            .join("  /  ")}
+        </p>
+        <span className="edit-link text-sm">
+          View piece <ArrowUpRightIcon aria-hidden="true" />
+        </span>
       </div>
+    </div>
+  );
+}
+
+function CoverFeature({
+  piece,
+  nextDrop,
+}: {
+  piece?: PieceView;
+  nextDrop: DropSummary | null;
+}) {
+  const photo = piece?.photos[0];
+
+  if (!piece || !photo) {
+    return (
+      <div className="cover-feature">
+        <img
+          alt="An olive waxed jacket worn over a white T-shirt"
+          className="cover-photo"
+          fetchPriority="high"
+          src="/editorial/field-jacket.webp"
+        />
+        <div className="cover-caption">
+          <img
+            alt="Corduroy collar and brass press stud"
+            className="aspect-square w-20 lg:mb-4 lg:w-full"
+            src="/editorial/corduroy.webp"
+          />
+          <div>
+            <p className="text-base">No pieces available right now.</p>
+            {nextDrop ? (
+              <Link
+                className="edit-link"
+                params={{ slug: nextDrop.slug }}
+                to="/drops/$slug"
+              >
+                Preview the next Drop <ArrowUpRightIcon aria-hidden="true" />
+              </Link>
+            ) : (
+              <a className="edit-link" href="#news-heading">
+                Get Drop news <ArrowRightIcon aria-hidden="true" />
+              </a>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <Link
+      className="cover-feature"
+      params={{ slug: piece.slug }}
+      to="/pieces/$slug"
+      viewTransition
+    >
+      <img
+        alt={photo.alt}
+        className="cover-photo vt-piece"
+        fetchPriority="high"
+        sizes="(min-width: 1024px) 36vw, (min-width: 640px) 60vw, 92vw"
+        src={imageUrl(photo.url, 960)}
+        srcSet={imageSrcSet(photo.url)}
+        style={{ "--vt": `piece-${piece.id}` }}
+      />
+      <CoverCaption piece={piece} />
+    </Link>
+  );
+}
+
+export function EditorialHero({
+  spotlight,
+  nextDrop,
+}: {
+  spotlight?: PieceView;
+  nextDrop: DropSummary | null;
+}) {
+  const category = spotlight?.category ?? null;
+
+  const ambient = useSyncExternalStore(
+    subscribeToLight,
+    () => window.matchMedia(ambientMedia).matches,
+    () => false
+  );
+
+  return (
+    <section aria-labelledby="cover-title" className="relative isolate">
+      {ambient ? (
+        <ArchivalCanvas className="cover-light" variant="hero" />
+      ) : null}
+      <div className="home-spread cover">
+        <div className="cover-copy">
+          <p className="eyebrow font-semibold">
+            {category === null ? "Curated secondhand" : `The ${category} edit`}
+          </p>
+          <h1 className="font-editorial" id="cover-title">
+            <span>Made then.</span> <em>Worn now.</em>
+          </h1>
+          <p className="hidden text-base lg:block">
+            One of each. Measured flat in centimetres.
+          </p>
+          <Link className="edit-link" to={spotlight ? "/shop" : "/archive"}>
+            {spotlight ? "Shop the catalogue" : "Browse the archive"}{" "}
+            <ArrowRightIcon aria-hidden="true" />
+          </Link>
+        </div>
+        <CoverFeature nextDrop={nextDrop} piece={spotlight} />
+      </div>
+      <Hourglass className="relative mx-auto mt-5 hidden h-10 lg:block" />
     </section>
   );
 }
 
-export function ManifestoBand() {
+export function SelectedPieces({ pieces }: { pieces: PieceView[] }) {
+  if (pieces.length === 0) {
+    return null;
+  }
+
   return (
     <section
-      aria-label="Archive principles"
-      className="border-hairline bg-surface border-b"
+      aria-labelledby="selection-title"
+      className="home-spread mt-10 lg:mt-2"
     >
-      <div className="border-hairline divide-hairline mx-auto grid max-w-[1440px] divide-y md:grid-cols-3 md:divide-x md:divide-y-0">
-        {PILLARS.map((pillar) => (
-          <div
-            className="scroll-reveal flex flex-col gap-2 px-4 py-7 sm:px-5 sm:py-8 md:px-10 md:py-10"
-            key={pillar.index}
-          >
-            <span className="meta-mono text-accent">{pillar.index}</span>
-            <h2 className="font-editorial text-ink text-xl">{pillar.title}</h2>
-            <p className="text-ink-secondary max-w-[40ch] text-sm text-pretty">
-              {pillar.body}
-            </p>
-          </div>
-        ))}
+      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-2 lg:mb-8">
+        <h2 className="font-editorial text-headline" id="selection-title">
+          Selected pieces
+        </h2>
+        <Link className="edit-link text-sm" to="/shop">
+          View all <ArrowRightIcon aria-hidden="true" />
+        </Link>
       </div>
+      <ul className="home-selection grid grid-cols-2 items-start gap-x-4 gap-y-10 sm:gap-x-8 lg:grid-cols-12 lg:gap-y-20">
+        {pieces.map((piece, index) => (
+          <li className="scroll-reveal min-w-0" key={piece.id}>
+            <PieceCard
+              sizes="(min-width: 1440px) 664px, 48vw"
+              number={index + 1}
+              piece={piece}
+            />
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

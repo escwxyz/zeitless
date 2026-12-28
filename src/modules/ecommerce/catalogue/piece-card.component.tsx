@@ -57,11 +57,13 @@ export function PieceCard({
   number,
   priority = false,
   editorial = false,
+  sizes,
 }: {
   piece: PieceView;
   number: number;
   priority?: boolean;
   editorial?: boolean;
+  sizes?: string;
 }) {
   const [photo, next] = piece.photos;
   const { addToCart, has } = useAddToCart();
@@ -90,9 +92,10 @@ export function PieceCard({
               fetchPriority={priority ? "high" : undefined}
               loading={priority ? undefined : "lazy"}
               sizes={
-                editorial
+                sizes ??
+                (editorial
                   ? "(max-width: 767px) 100vw, 48vw"
-                  : "(max-width: 767px) 50vw, (max-width: 1279px) 33vw, 24vw"
+                  : "(max-width: 767px) 50vw, (max-width: 1279px) 33vw, 24vw")
               }
               src={imageUrl(photo.url, editorial ? 960 : 640)}
               srcSet={imageSrcSet(photo.url)}

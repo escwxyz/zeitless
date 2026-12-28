@@ -1,16 +1,25 @@
-import { PauseIcon, PlayIcon } from "@phosphor-icons/react";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { clock, effect, frameLoop, init, surface } from "vgpu";
+import { useEffect, useRef, useSyncExternalStore } from "react";
+import type { RefObject } from "react";
 import type { FrameLoopHandle, Gpu } from "vgpu";
 
 import { cn } from "@/lib/utils";
 
 import archivalSilkShader from "./archival-silk.wgsl";
+import footerSilkShader from "./footer-silk.wgsl";
+import {
+  paintWordmark,
+  wordmarkBindings,
+  wordmarkBounds,
+} from "./wordmark-mask";
 
-interface ArchivalCanvasProps {
-  variant?: "hero" | "drop";
-  className?: string;
-}
+const variants = { hero: 0, drop: 1, footer: 2 };
+
+type ArchivalCanvasProps = { className?: string } & (
+  | { variant?: "hero" | "drop"; wordmark?: never }
+  | { variant: "footer"; wordmark: RefObject<SVGSVGElement | null> }
+);
+
+const loadRenderer = async () => await import("vgpu").catch(() => null);
 
 function subscribeReducedMotion(onChange: () => void) {
   const media =
@@ -36,23 +45,16 @@ function readReducedMotion() {
 export function ArchivalCanvas({
   variant = "hero",
   className,
+  wordmark,
 }: ArchivalCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [webgpuActive, setWebgpuActive] = useState(false);
-  const [paused, setPaused] = useState(false);
 
   const prefersReduced = useSyncExternalStore(
     subscribeReducedMotion,
     readReducedMotion,
-    () => false
+    () => true
   );
-
-  const pausedRef = useRef(false);
-
-  useEffect(() => {
-    pausedRef.current = paused;
-  }, [paused]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -67,12 +69,14 @@ export function ArchivalCanvas({
     let removePointer: (() => void) | null = null;
 
     if (
+      !prefersReduced &&
       canvas !== null &&
       container !== null &&
       typeof navigator !== "undefined" &&
       "gpu" in navigator
     ) {
-      let inView = true;
+      let inView = false;
+      let started = false;
 
       const pointer = { x: 0.62, y: 0.42, targetX: 0.62, targetY: 0.42 };
 
@@ -93,31 +97,31 @@ export function ArchivalCanvas({
         );
       };
 
-      observer = new IntersectionObserver(
-        ([entry]) => {
-          inView = entry?.isIntersecting ?? true;
-        },
-        { threshold: 0.01 }
-      );
-
-      observer.observe(container);
-      container.addEventListener("pointermove", onPointerMove, {
+      const region = container.parentElement ?? container;
+      region.addEventListener("pointermove", onPointerMove, {
         passive: true,
       });
       removePointer = () => {
-        container.removeEventListener("pointermove", onPointerMove);
+        region.removeEventListener("pointermove", onPointerMove);
       };
 
       const mount = async () => {
-        if (canvas === null) {
+        const svg = wordmark?.current;
+
+        const [renderer, mask] = await Promise.all([
+          loadRenderer(),
+          svg ? paintWordmark(svg) : null,
+        ]);
+
+        if (variant === "footer" && !mask) {
           return;
         }
 
-        try {
-          gpu = await init();
-        } catch {
+        if (cancelled || renderer === null) {
           return;
         }
+
+        gpu = await renderer.init();
 
         if (cancelled) {
           gpu.dispose();
@@ -126,12 +130,22 @@ export function ArchivalCanvas({
           return;
         }
 
-        const canvasSurface = surface(gpu, canvas, { dpr: [1, 1.75] });
-        const variantCode = variant === "drop" ? 1 : 0;
+        const canvasSurface = renderer.surface(gpu, canvas, { dpr: [1, 1.75] });
+        const variantCode = variants[variant];
+        const shader = mask ? footerSilkShader : archivalSilkShader;
 
-        const silk = effect(gpu, archivalSilkShader, {
+        const bindings =
+          svg && mask
+            ? {
+                ...wordmarkBindings(renderer, gpu, mask),
+                bounds: wordmarkBounds(svg, container),
+              }
+            : {};
+
+        const silk = renderer.effect(gpu, shader, {
           label: `archival-silk-${variant}`,
           set: {
+            ...bindings,
             params: {
               time: 0,
               aspect:
@@ -150,7 +164,17 @@ export function ArchivalCanvas({
           silk.dispose();
         };
 
+        await silk.compile(canvasSurface);
+
+        if (cancelled) {
+          return;
+        }
+
         stopResize = canvasSurface.onResize(({ width, height }) => {
+          if (svg) {
+            silk.set({ bounds: wordmarkBounds(svg, container) });
+          }
+
           silk.set({
             params: {
               aspect: height > 0 ? width / height : 1.5,
@@ -158,53 +182,78 @@ export function ArchivalCanvas({
           });
         });
 
-        setWebgpuActive(true);
+        let firstFrame = true;
 
-        const reduced = window.matchMedia(
-          "(prefers-reduced-motion: reduce)"
-        ).matches;
+        const restoreOnLoss = async (device: Gpu) => {
+          await device.lost;
 
-        if (reduced) {
-          silk.draw(canvasSurface);
+          if (!cancelled) {
+            delete container.dataset.rendered;
+          }
+        };
 
-          return;
-        }
+        void restoreOnLoss(gpu);
 
-        const gpuClock = clock(gpu);
+        const gpuClock = renderer.clock(gpu);
         let elapsed = 0;
 
-        loop = frameLoop(gpu, (frame) => {
-          if (!inView || pausedRef.current) {
-            return;
-          }
+        loop = renderer.frameLoop(
+          gpu,
+          (frame) => {
+            if (!inView) {
+              return;
+            }
 
-          elapsed += Math.min(gpuClock.deltaTime, 0.05);
-          pointer.x += (pointer.targetX - pointer.x) * 0.045;
-          pointer.y += (pointer.targetY - pointer.y) * 0.045;
+            elapsed += Math.min(gpuClock.deltaTime, 0.05);
+            pointer.x += (pointer.targetX - pointer.x) * 0.045;
+            pointer.y += (pointer.targetY - pointer.y) * 0.045;
 
-          const scrollRatio = Math.min(
-            1,
-            window.scrollY / Math.max(window.innerHeight, 1)
-          );
+            const scrollRatio = Math.min(
+              1,
+              window.scrollY / Math.max(window.innerHeight, 1)
+            );
 
-          silk.set({
-            params: {
-              time: elapsed,
-              pointerX: pointer.x,
-              pointerY: pointer.y,
-              scroll: scrollRatio,
-            },
-          });
+            silk.set({
+              params: {
+                time: elapsed,
+                pointerX: pointer.x,
+                pointerY: pointer.y,
+                scroll: scrollRatio,
+              },
+            });
 
-          frame.pass(canvasSurface, silk);
-        });
+            frame.pass(canvasSurface, silk);
+
+            if (firstFrame) {
+              firstFrame = false;
+              container.dataset.rendered = "";
+            }
+          },
+          { fps: variant === "footer" ? 30 : 0 }
+        );
       };
 
-      void mount();
+      observer = new IntersectionObserver(([entry]) => {
+        inView = entry?.isIntersecting ?? false;
+
+        if (inView && !started) {
+          started = true;
+          void mount().catch(() => {
+            // Keep the SVG and CSS surface if fonts or WebGPU are unavailable.
+            gpu?.dispose();
+          });
+        }
+      });
+      observer.observe(container);
     }
 
     return () => {
       cancelled = true;
+
+      if (container) {
+        delete container.dataset.rendered;
+      }
+
       observer?.disconnect();
       removePointer?.();
       loop?.stop();
@@ -212,47 +261,19 @@ export function ArchivalCanvas({
       disposeEffect?.();
       gpu?.dispose();
     };
-  }, [variant]);
+  }, [variant, prefersReduced, wordmark]);
 
   return (
     <div
       className={cn(
         "archival-light-fallback pointer-events-none absolute inset-0 overflow-hidden",
         variant === "drop" && "archival-light-fallback-drop",
+        variant === "footer" && "footer-light",
         className
       )}
       ref={containerRef}
     >
-      <canvas
-        aria-hidden="true"
-        className={cn(
-          "block size-full transition-opacity duration-700 ease-out",
-          webgpuActive ? "opacity-100" : "opacity-0"
-        )}
-        ref={canvasRef}
-      />
-      {webgpuActive && !prefersReduced ? (
-        <button
-          aria-label={paused ? "Play ambient surface" : "Pause ambient surface"}
-          className="border-hairline bg-surface-elevated/80 text-ink-muted hover:text-ink pointer-events-auto absolute right-4 bottom-4 z-10 inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 border px-2.5 text-xs backdrop-blur-xs transition-colors sm:min-h-9 sm:min-w-9"
-          onClick={() => {
-            setPaused((current) => !current);
-          }}
-          type="button"
-        >
-          {paused ? (
-            <>
-              <PlayIcon aria-hidden="true" className="size-3" weight="fill" />
-              <span className="max-sm:sr-only">Play</span>
-            </>
-          ) : (
-            <>
-              <PauseIcon aria-hidden="true" className="size-3" weight="fill" />
-              <span className="max-sm:sr-only">Pause</span>
-            </>
-          )}
-        </button>
-      ) : null}
+      <canvas aria-hidden="true" className="block size-full" ref={canvasRef} />
     </div>
   );
 }

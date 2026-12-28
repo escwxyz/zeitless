@@ -30,7 +30,7 @@ export function PrimaryNav() {
 
   return (
     <NavigationMenu aria-label="Primary" className="hidden xl:block">
-      <NavigationMenuList className="flex items-center gap-5 2xl:gap-7">
+      <NavigationMenuList className="flex items-center gap-2 min-[1400px]:gap-5">
         <NavigationMenuItem>
           <NavigationMenuLink
             className={navLinkClass}
@@ -91,9 +91,7 @@ export function PrimaryNav() {
               }
             >
               <span aria-hidden="true" className="status-dot" />
-              <span className="max-w-24 truncate 2xl:max-w-40">
-                {nextDrop.name}
-              </span>
+              <span className="max-w-24 truncate">{nextDrop.name}</span>
             </NavigationMenuLink>
           </NavigationMenuItem>
         )}
