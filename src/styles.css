@@ -466,6 +466,23 @@ body {
     var(--surface-subtle);
 }
 
+.archival-light-fallback:not([data-rendered]) .ambient-toggle {
+  display: none;
+}
+
+/* Let clicks on the lettering and uncovered background reach the animation. */
+.footer-light[data-rendered] + .home-spread,
+.cover-light[data-rendered] + .cover,
+.archival-light-fallback[data-rendered] + .maintenance-copy {
+  pointer-events: none;
+}
+
+.footer-light + .home-spread :is(button, a, p),
+.cover-light + .cover :is(a, p, h1, img),
+.maintenance-copy > * {
+  pointer-events: auto;
+}
+
 .archival-light-fallback canvas {
   opacity: 0;
   transition: opacity 450ms ease-out;

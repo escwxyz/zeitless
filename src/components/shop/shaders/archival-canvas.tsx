@@ -1,4 +1,4 @@
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { RefObject } from "react";
 import type { FrameLoopHandle, Gpu } from "vgpu";
 
@@ -49,6 +49,13 @@ export function ArchivalCanvas({
 }: ArchivalCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  const [paused, setPaused] = useState(false);
+  const pausedRef = useRef(false);
+
+  useEffect(() => {
+    pausedRef.current = paused;
+  }, [paused]);
 
   const prefersReduced = useSyncExternalStore(
     subscribeReducedMotion,
@@ -170,7 +177,10 @@ export function ArchivalCanvas({
           return;
         }
 
+        let needsPaint = true;
         stopResize = canvasSurface.onResize(({ width, height }) => {
+          needsPaint = true;
+
           if (svg) {
             silk.set({ bounds: wordmarkBounds(svg, container) });
           }
@@ -200,28 +210,32 @@ export function ArchivalCanvas({
         loop = renderer.frameLoop(
           gpu,
           (frame) => {
-            if (!inView) {
+            if (!inView || (pausedRef.current && !needsPaint)) {
               return;
             }
 
-            elapsed += Math.min(gpuClock.deltaTime, 0.05);
-            pointer.x += (pointer.targetX - pointer.x) * 0.045;
-            pointer.y += (pointer.targetY - pointer.y) * 0.045;
+            // On resize, repaint the frozen frame with the new wordmark bounds.
+            if (!pausedRef.current) {
+              elapsed += Math.min(gpuClock.deltaTime, 0.05);
+              pointer.x += (pointer.targetX - pointer.x) * 0.045;
+              pointer.y += (pointer.targetY - pointer.y) * 0.045;
 
-            const scrollRatio = Math.min(
-              1,
-              window.scrollY / Math.max(window.innerHeight, 1)
-            );
+              const scrollRatio = Math.min(
+                1,
+                window.scrollY / Math.max(window.innerHeight, 1)
+              );
 
-            silk.set({
-              params: {
-                time: elapsed,
-                pointerX: pointer.x,
-                pointerY: pointer.y,
-                scroll: scrollRatio,
-              },
-            });
+              silk.set({
+                params: {
+                  time: elapsed,
+                  pointerX: pointer.x,
+                  pointerY: pointer.y,
+                  scroll: scrollRatio,
+                },
+              });
+            }
 
+            needsPaint = false;
             frame.pass(canvasSurface, silk);
 
             if (firstFrame) {
@@ -263,6 +277,10 @@ export function ArchivalCanvas({
     };
   }, [variant, prefersReduced, wordmark]);
 
+  const action = paused
+    ? "Resume background animation"
+    : "Pause background animation";
+
   return (
     <div
       className={cn(
@@ -274,6 +292,22 @@ export function ArchivalCanvas({
       ref={containerRef}
     >
       <canvas aria-hidden="true" className="block size-full" ref={canvasRef} />
+      <button
+        aria-label={action}
+        className="ambient-toggle group pointer-events-auto absolute inset-0 cursor-pointer focus-visible:-outline-offset-4"
+        onClick={() => {
+          setPaused((current) => !current);
+        }}
+        title={action}
+        type="button"
+      >
+        <span
+          aria-hidden="true"
+          className="bg-surface text-ink absolute top-4 right-4 hidden px-3 py-2 text-sm group-focus-visible:block"
+        >
+          {paused ? "Resume" : "Pause"}
+        </span>
+      </button>
     </div>
   );
 }
