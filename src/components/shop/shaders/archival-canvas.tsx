@@ -12,6 +12,9 @@ import {
   wordmarkBounds,
 } from "./wordmark-mask";
 
+const drag = (distance: number) =>
+  Math.min(0.06, Math.max(-0.06, distance * 0.3));
+
 const variants = { hero: 0, drop: 1, footer: 2 };
 
 type ArchivalCanvasProps = { className?: string } & (
@@ -50,6 +53,7 @@ export function ArchivalCanvas({
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
+  const resumePoint = useRef<{ x: number; y: number } | null>(null);
   const [paused, setPaused] = useState(false);
   const pausedRef = useRef(false);
 
@@ -87,6 +91,12 @@ export function ArchivalCanvas({
 
       const pointer = { x: 0.62, y: 0.42, targetX: 0.62, targetY: 0.42 };
 
+      let inside = false;
+
+      const leave = () => {
+        inside = false;
+      };
+
       const onPointerMove = (event: PointerEvent) => {
         const rect = container.getBoundingClientRect();
 
@@ -94,6 +104,7 @@ export function ArchivalCanvas({
           return;
         }
 
+        inside = true;
         pointer.targetX = Math.min(
           1,
           Math.max(0, (event.clientX - rect.left) / rect.width)
@@ -108,7 +119,11 @@ export function ArchivalCanvas({
       region.addEventListener("pointermove", onPointerMove, {
         passive: true,
       });
+      region.addEventListener("pointerleave", leave);
+      region.addEventListener("pointercancel", leave);
       removePointer = () => {
+        region.removeEventListener("pointerleave", leave);
+        region.removeEventListener("pointercancel", leave);
         region.removeEventListener("pointermove", onPointerMove);
       };
 
@@ -141,9 +156,14 @@ export function ArchivalCanvas({
         const variantCode = variants[variant];
         const shader = mask ? footerSilkShader : archivalSilkShader;
 
+        const pull = [0, 0, 0, 0];
+        const wave = [0, 0, 5, 0];
+
         const bindings =
           svg && mask
             ? {
+                pull,
+                wave,
                 ...wordmarkBindings(renderer, gpu, mask),
                 bounds: wordmarkBounds(svg, container),
               }
@@ -216,9 +236,34 @@ export function ArchivalCanvas({
 
             // On resize, repaint the frozen frame with the new wordmark bounds.
             if (!pausedRef.current) {
-              elapsed += Math.min(gpuClock.deltaTime, 0.05);
-              pointer.x += (pointer.targetX - pointer.x) * 0.045;
-              pointer.y += (pointer.targetY - pointer.y) * 0.045;
+              const dt = Math.min(gpuClock.deltaTime, 0.05);
+              elapsed += dt;
+              const follow = svg ? 1 - Math.exp(-dt * 9) : 0.045;
+              const dx = pointer.targetX - pointer.x;
+              const dy = pointer.targetY - pointer.y;
+              pointer.x += dx * follow;
+              pointer.y += dy * follow;
+
+              if (svg) {
+                const [width, height] = canvasSurface.size;
+                const ease = 1 - Math.exp(-dt * 4);
+
+                pull[0] +=
+                  (drag((dx * width) / Math.max(1, height)) - pull[0]) * ease;
+                pull[1] += (drag(dy) - pull[1]) * ease;
+                pull[2] += (Number(inside) - pull[2]) * ease;
+                const point = resumePoint.current;
+
+                if (point) {
+                  wave[0] = point.x;
+                  wave[1] = point.y;
+                  wave[2] = 0;
+                  resumePoint.current = null;
+                }
+
+                wave[2] = Math.min(5, wave[2] + dt);
+                silk.set({ pull, wave });
+              }
 
               const scrollRatio = Math.min(
                 1,
@@ -295,7 +340,15 @@ export function ArchivalCanvas({
       <button
         aria-label={action}
         className="ambient-toggle group pointer-events-auto absolute inset-0 cursor-pointer focus-visible:-outline-offset-4"
-        onClick={() => {
+        onClick={(event) => {
+          if (paused && wordmark && event.detail > 0) {
+            const rect = event.currentTarget.getBoundingClientRect();
+            resumePoint.current = {
+              x: (event.clientX - rect.left) / rect.width,
+              y: (event.clientY - rect.top) / rect.height,
+            };
+          }
+
           setPaused((current) => !current);
         }}
         title={action}
