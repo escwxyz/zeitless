@@ -1,14 +1,10 @@
 import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 
 import { CloserLook } from "@/components/shop/catalogue/closer-look";
-import {
-  EditorialHero,
-  SelectedPieces,
-} from "@/components/shop/catalogue/editorial-hero";
-import {
-  HomeJournal,
-  NextDrop,
-} from "@/components/shop/catalogue/home-journal";
+import { EditorialHero } from "@/components/shop/catalogue/editorial-hero";
+import { HomeJournal } from "@/components/shop/catalogue/home-journal";
+import { NextDrop } from "@/components/shop/catalogue/next-drop";
+import { SelectedPieces } from "@/components/shop/catalogue/selected-pieces";
 import { getHome } from "@/modules/ecommerce/catalogue/catalogue.function";
 import { pageSeo } from "@/modules/system/site/seo";
 import { siteStructuredData } from "@/modules/system/site/site-structured-data";

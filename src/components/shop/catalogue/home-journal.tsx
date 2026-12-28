@@ -2,15 +2,9 @@ import { ArrowRightIcon, ArrowUpRightIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 
-import { Hourglass } from "@/components/shop/hourglass";
-import { LocalTime } from "@/components/shop/local-time";
-import { useServerNow } from "@/hooks/use-now";
 import { imageSrcSet, imageUrl } from "@/lib/image-url";
 import { PiecePrice } from "@/modules/ecommerce/catalogue/piece-price.component";
-import type {
-  DropSummary,
-  PieceView,
-} from "@/modules/ecommerce/catalogue/piece-view";
+import type { PieceView } from "@/modules/ecommerce/catalogue/piece-view";
 import type { ArticleSummary } from "@/modules/marketing/articles/articles.server";
 
 export function HomeJournal({
@@ -117,40 +111,6 @@ export function HomeJournal({
           Read the story <ArrowRightIcon aria-hidden="true" />
         </Link>
       </div>
-    </section>
-  );
-}
-
-export function NextDrop({
-  drop,
-  readAt,
-}: {
-  drop: DropSummary;
-  readAt: string;
-}) {
-  const now = useServerNow(readAt);
-  const upcoming = Date.parse(drop.releaseAt) > now;
-
-  return (
-    <section
-      aria-labelledby="next-drop-title"
-      className="archival-light-fallback-drop mt-20 flex flex-col items-center gap-4 px-5 py-16 text-center md:mt-32 md:py-24"
-    >
-      <Hourglass className="mb-2 h-10" />
-      <p className="eyebrow">{upcoming ? "Next Drop" : "Releasing now"}</p>
-      <h2 className="font-editorial text-display" id="next-drop-title">
-        {drop.name}
-      </h2>
-      <LocalTime className="meta-mono text-sm" iso={drop.releaseAt} />
-      <Link
-        className="edit-link mt-2"
-        hash={upcoming ? "reminder" : "pieces"}
-        params={{ slug: drop.slug }}
-        to="/drops/$slug"
-      >
-        {upcoming ? "Set a reminder" : "View the Drop"}{" "}
-        <ArrowRightIcon aria-hidden="true" />
-      </Link>
     </section>
   );
 }
