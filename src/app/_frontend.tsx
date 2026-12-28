@@ -17,7 +17,11 @@ import { loadCurrentUser } from "@/modules/system/auth/current-user";
 
 function FrontendLayout() {
   return (
-    <div className="bg-surface text-ink flex min-h-dvh flex-col">
+    <div
+      className="bg-surface text-ink flex min-h-dvh flex-col focus:outline-none"
+      id="storefront-top"
+      tabIndex={-1}
+    >
       <a
         className="eyebrow bg-ink text-surface-elevated sr-only z-50 px-4 py-3 focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
         href="#main"

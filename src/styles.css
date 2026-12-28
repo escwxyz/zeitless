@@ -1,5 +1,6 @@
 @import "@ui-sdk/core/layer.css";
 @import "tailwindcss";
+@import "./components/shop/catalogue/home.css";
 @import "@fontsource-variable/bodoni-moda/opsz.css";
 @import "@fontsource-variable/bodoni-moda/opsz-italic.css";
 @import "@fontsource-variable/hanken-grotesk";
@@ -465,6 +466,81 @@ body {
     var(--surface-subtle);
 }
 
+.archival-light-fallback:not([data-rendered]) .ambient-toggle {
+  display: none;
+}
+
+/* Let clicks on the lettering and uncovered background reach the animation. */
+.footer-light[data-rendered] + .home-spread,
+.cover-light[data-rendered] + .cover,
+.archival-light-fallback[data-rendered] + .maintenance-copy {
+  pointer-events: none;
+}
+
+.footer-light + .home-spread :is(button, a, p),
+.cover-light + .cover :is(a, p, h1, img),
+.maintenance-copy > * {
+  pointer-events: auto;
+}
+
+.archival-light-fallback canvas {
+  opacity: 0;
+  transition: opacity 450ms ease-out;
+}
+
+.archival-light-fallback[data-rendered] canvas {
+  opacity: 1;
+}
+
+@media (forced-colors: none) and (prefers-reduced-motion: no-preference) {
+  .footer-wordmark {
+    transition: opacity 450ms ease-out;
+  }
+
+  .footer-light[data-rendered] + .home-spread .footer-wordmark {
+    opacity: 0;
+  }
+}
+
+.footer-light.archival-light-fallback {
+  background: transparent;
+}
+
+.footer-light[data-rendered]::before {
+  opacity: 0;
+}
+
+.footer-light::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transition: opacity 450ms ease-out;
+  mask-image: linear-gradient(
+    transparent 6%,
+    rgb(0 0 0 / 10%) 16%,
+    rgb(0 0 0 / 50%) 32%,
+    rgb(0 0 0 / 90%) 47%,
+    var(--ink) 57%
+  );
+  background:
+    linear-gradient(transparent 65%, var(--surface-subtle)),
+    linear-gradient(
+      146deg,
+      var(--surface-elevated) 17%,
+      var(--hairline) 33%,
+      var(--surface-elevated) 45%,
+      var(--surface-subtle) 55%,
+      var(--hairline) 68%,
+      var(--surface-elevated) 82%
+    );
+}
+
+@media (forced-colors: active) {
+  .footer-light {
+    display: none;
+  }
+}
+
 /* ---------- Modern CSS Scroll-Driven Header Condense ---------- */
 
 .site-header {
@@ -731,6 +807,12 @@ body {
     var(--accent) 0 2px,
     transparent 2px 5px
   );
+}
+
+.site-header .wordmark-text {
+  font-size: clamp(1.0625rem, 2.1vw, 1.875rem);
+  letter-spacing: 0.28em;
+  margin-right: -0.28em;
 }
 
 .wordmark-text {

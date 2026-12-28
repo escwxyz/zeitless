@@ -124,12 +124,18 @@ describe("Customer catalogue", () => {
     expect(result.pieces).toHaveLength(0);
   });
 
-  it("announces the next unreleased Drop and counts only listed Pieces", async () => {
+  it("announces the next unreleased Drop and excludes Held Pieces from availability", async () => {
     const shell = await catalogue.shell();
 
-    // The 121 Available Pieces and the Held one
-    expect(shell.piecesOnLine).toBe(122);
+    expect(shell.piecesOnLine).toBe(121);
     expect(shell.nextDrop).toMatchObject({ slug, releasedAt: null });
+  });
+
+  it("leaves the homepage empty when no Piece has photos or story is published", async () => {
+    await expect(catalogue.home()).resolves.toStrictEqual({
+      pieces: [],
+      story: null,
+    });
   });
 
   it("does not broaden an unknown Category to the whole catalogue", async () => {

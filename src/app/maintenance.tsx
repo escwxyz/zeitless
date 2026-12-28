@@ -19,7 +19,7 @@ function MaintenancePage() {
 
       <main className="relative flex flex-1 overflow-hidden" id="main">
         <ArchivalCanvas variant="hero" />
-        <div className="relative z-10 mx-auto flex w-full max-w-[1440px] flex-col items-start justify-end gap-5 px-4 pt-16 pb-24 sm:gap-7 sm:px-5 md:px-10 md:pb-22">
+        <div className="maintenance-copy relative z-10 mx-auto flex w-full max-w-[1440px] flex-col items-start justify-end gap-5 px-4 pt-16 pb-24 sm:gap-7 sm:px-5 md:px-10 md:pb-22">
           <p className="eyebrow text-ink-muted">Opening Soon</p>
           <h1 className="font-editorial text-display text-ink max-w-[14ch] tracking-tight">
             The archive is <em className="font-normal italic">not yet</em> open.

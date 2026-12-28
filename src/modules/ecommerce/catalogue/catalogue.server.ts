@@ -4,6 +4,7 @@ import { pageNotFound } from "@/lib/not-found";
 import { relationId } from "@/lib/relations";
 import { asVisitor } from "@/lib/visitor.access";
 import type { Currency } from "@/modules/ecommerce/pricing/currencies";
+import { createJournal } from "@/modules/marketing/articles/articles.server";
 
 import type { CatalogueFilters } from "./catalogue.schema";
 import { categoryAndDescendants, categoryTree } from "./category-tree";
@@ -16,6 +17,9 @@ const PAGE_SIZE = 24;
 
 /** How many other Pieces a Piece's page shows. */
 const RELATED_PIECES = 4;
+
+/** The cover and up to six more Pieces. */
+const HOME_PIECES = 7;
 
 interface Pricing {
   currency: Currency;
@@ -129,7 +133,7 @@ export function createCatalogue(payload: BasePayload, pricing: Pricing) {
       readTaxonomy(),
       payload.count({
         collection: "pieces",
-        where: { state: { in: [...LISTED_PIECE_STATES] } },
+        where: { state: { equals: "available" } },
         ...asVisitor,
       }),
       nextDrop(),
@@ -322,9 +326,9 @@ export function createCatalogue(payload: BasePayload, pricing: Pricing) {
     return { piece: found, category, more, ...pricing };
   }
 
-  async function cart(ids: string[]) {
+  async function piecesById(ids: string[]) {
     if (ids.length === 0) {
-      return { pieces: [], ...pricing };
+      return [];
     }
 
     const { docs } = await payload.find({
@@ -337,8 +341,60 @@ export function createCatalogue(payload: BasePayload, pricing: Pricing) {
       ...asVisitor,
     });
 
-    return { pieces: await pieceViews(payload, docs, pricing), ...pricing };
+    return docs;
   }
 
-  return { shell, browse, drop: browseDrop, piece, cart };
+  async function cart(ids: string[]) {
+    return {
+      pieces: await pieceViews(payload, await piecesById(ids), pricing),
+      ...pricing,
+    };
+  }
+
+  async function home() {
+    const [story, { docs }] = await Promise.all([
+      createJournal(payload, pricing).coverStory(),
+      payload.find({
+        collection: "pieces",
+        where: {
+          and: [
+            { state: { equals: "available" } },
+            { photos: { exists: true } },
+          ],
+        },
+        select: PIECE_FIELDS,
+        depth: 0,
+        sort: ["-createdAt", "id"],
+        limit: HOME_PIECES,
+        ...asVisitor,
+      }),
+    ]);
+
+    // Resolve shared photos, prices and Brands once, even when the Article features new arrivals.
+    const ids = story?.pieceIds ?? [];
+    const latest = new Set(docs.map(({ id }) => id));
+    const others = await piecesById(ids.filter((id) => !latest.has(id)));
+    const views = await pieceViews(payload, [...docs, ...others], pricing);
+    const byId = new Map(views.map((view) => [view.id, view]));
+    const mentioned = ids.flatMap((id) => byId.get(id) ?? []);
+
+    const order =
+      story?.curated === true ? new Set([...ids, ...latest]) : latest;
+
+    const pieces = [...order].flatMap((id) => {
+      const view = byId.get(id);
+
+      return view?.buyable === true && view.photos.length > 0 ? [view] : [];
+    });
+
+    return {
+      pieces: pieces.slice(0, HOME_PIECES),
+      story:
+        story === null
+          ? null
+          : { ...story.summary, pieces: mentioned.slice(0, 3) },
+    };
+  }
+
+  return { shell, browse, drop: browseDrop, piece, cart, home };
 }

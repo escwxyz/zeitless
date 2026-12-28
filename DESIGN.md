@@ -69,11 +69,19 @@ All existing routes and search parameters remain fully compatible with backend l
 
 ### Homepage (`/`)
 
-1. **Editorial Hero + `vgpu` WebGPU Atmospheric Canvas:**
-   - Full-bleed daylight `vgpu` WebGPU shader (`ArchivalSilkCanvas`) rendering slow, woven-linen optical light waves calibrated to `--surface` and `--surface-subtle` with gentle pointer parallax, automatic off-screen pause, `prefers-reduced-motion` static frame, visible Pause/Play motion button (WCAG 2.2.2), and CSS fallback.
-   - Asymmetric 12-column editorial spread: left column introduces the archive ethos, live piece count, upcoming Drop callout, and primary browse CTA; right column spotlights a featured one-of-one Piece with direct `viewTransition` into `/pieces/$slug`.
-2. **Scroll-Driven Editorial Manifesto Band:**
-   - Three concise archival pillars (_One of One_, _Laid-Flat Measurements_, _Margin Scheme Transparency_) revealed via CSS `animation-timeline: view()` (`entry 0%` → `entry 100%`) with `IntersectionObserver` fallback.
+1. **Cover** — “Made then. Worn now.” pairs a Piece with its detail photograph and the Catalogue link. Wide screens use three columns and an optional, pausable WebGPU light effect. Phones stack the cover and a compact caption. In an empty shop, the two illustrations in `public/editorial/` introduce the brand and direct visitors to the Archive, upcoming Drop or news signup. They are never used as listing photos.
+2. **Selected pieces** — Up to six more Available Pieces alternate between large and small frames. Compact screens use two columns. Held Pieces remain in the Catalogue and do not count towards availability.
+3. **A closer look** — The first selected Piece with Measurements supplies the study. A thread descends from the double Z and opens into a ruler. The photos crossfade with native scroll progress on wide screens. Measurements and Condition remain visible independently of the animation. Compact screens, reduced motion and browsers without scroll timelines keep a still photograph.
+4. **Worn now** — The latest public Article in the `worn-now` Category supplies the story and controls curation. Its first three visible Pieces link to their detail pages with current state and pricing. With no published edit, the latest public Journal Article appears and the shop sorts the selection by recency. An empty Journal omits this section.
+5. **Next Drop and footer** — The next unreleased Drop links to the reminder form and displays the visitor's local time. The shared footer provides news signup, customer and legal links, and a rotating hourglass that returns keyboard focus to the top. The footer shader uses the wordmark as a texture mask. The lettering and silk share the same folds and light at up to 30 fps while visible. Click the lettering or exposed background to pause or resume the animation. The same interaction works on ambient backgrounds throughout the storefront. Keyboard users can focus the surface and press Enter or Space. A static SVG and gradient take over with reduced motion or without WebGPU.
+   - Saved Legal Pages appear at the lower right, in two columns on small screens. The local seed fills only empty pages with clearly marked preview content.
+   - Optional public build variables `VITE_INSTAGRAM_HANDLE`, `VITE_PINTEREST_HANDLE` and `VITE_TIKTOK_HANDLE` enable individual social icons below the email form. Set each to a username without the leading @. Missing or invalid handles leave no empty space.
+
+#### Preparing an edit
+
+Publish a Journal Article in a Category with slug `worn-now`. Put the desired cover Piece first, followed by the other selected Pieces in reading order. Mentions, internal Piece links and Piece blocks all count. The first seven distinct Available Pieces with photos supply the cover and gallery. New arrivals fill gaps as stock changes. The Article cover is the photograph used for the story.
+
+For the featured Piece, use a portrait as photo one, a detail as photo two and a flat lay as photo three. Missing photos shorten the sequence. A single photo is sufficient. Include actual measurements and any condition notes. The page skips the study if no selected Piece has measurements.
 
 ### Catalogue (`/shop`)
 
@@ -110,6 +118,6 @@ All existing routes and search parameters remain fully compatible with backend l
 ## 5. Components & Technical Stack
 
 - **Interactive Primitives:** `@ui-sdk/react` (`Drawer`, `Dialog`, `Select`, `SegmentedControl`, `Accordion`, `Field`, `Input`) with `@import "@ui-sdk/core/layer.css";` loaded first in `src/styles.css`.
-- **Shader Layer:** `vgpu` (`effect`, `surface`, `clock`, `frameLoop`, `init`) + `wgslVitePlugin` in `vite.config.ts` compiling `src/components/shop/shaders/archival-silk.wgsl` at build time.
+- **Shader Layer:** `vgpu` (`effect`, `surface`, `clock`, `frameLoop`, `init`) + `wgslVitePlugin` in `vite.config.ts` compiling `archival-silk.wgsl` and `footer-silk.wgsl` at build time.
 - **Motion:** CSS Scroll-Driven Animations (`scroll()` / `view()`), Same-Document View Transitions (`viewTransition: true` in TanStack Router), and `motion/react` (`AnimatePresence` / `motion` / `useReducedMotion`) for crisp compositor-only state transitions.
 - **Styling:** Tailwind CSS v4 `@theme inline` tokens in `src/styles.css`.
