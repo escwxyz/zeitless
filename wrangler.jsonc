@@ -29,7 +29,7 @@
   "vars": {
     // "true" sends every storefront page to /maintenance in production, leaving the admin panel and
     // the APIs open. Set it to "false" and deploy to open the shop.
-    "MAINTENANCE_MODE": "true",
+    "MAINTENANCE_MODE": "false",
     "BETTER_AUTH_URL": "https://zeitless.com",
     "SHOP_URL": "https://zeitless.com",
     // The public domain of the R2 bucket below
