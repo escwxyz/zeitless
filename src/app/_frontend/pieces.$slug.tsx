@@ -5,6 +5,7 @@ import { useRef } from "react";
 import { CategoryLink } from "@/components/shop/category-list";
 import { PhotoStage } from "@/components/shop/field-tag/photo-stage";
 import {
+  FollowingAction,
   PieceSpec,
   StickyMobileBar,
 } from "@/components/shop/field-tag/piece-spec";
@@ -22,10 +23,13 @@ const route = getRouteApi("/_frontend/pieces/$slug");
 const layout = getRouteApi("/_frontend");
 
 function PieceDetailPage() {
-  const { piece, category, currency, currencies, more } = route.useLoaderData();
+  const { piece, category, currency, currencies, more, shippingRates } =
+    route.useLoaderData();
+
   const { facets } = layout.useLoaderData();
   const categories = categoryPath(facets.categories, category);
   const actionRef = useRef<HTMLDivElement>(null);
+  const specRef = useRef<HTMLDivElement>(null);
 
   return (
     <main className="flex flex-col gap-16 pb-12 md:gap-20" id="main">
@@ -61,15 +65,19 @@ function PieceDetailPage() {
           <div className="lg:col-span-7">
             <PhotoStage piece={piece} />
           </div>
-          <div className="pdp-sticky-panel px-5 sm:px-0 lg:col-span-5">
-            <PieceSpec
-              actionRef={actionRef}
-              currencies={currencies}
-              currency={currency}
-              facets={facets}
-              piece={piece}
-              styleValue={more.style}
-            />
+          <div className="px-5 sm:px-0 lg:col-span-5 lg:flex lg:flex-col lg:self-stretch">
+            <div ref={specRef}>
+              <PieceSpec
+                actionRef={actionRef}
+                currencies={currencies}
+                currency={currency}
+                facets={facets}
+                piece={piece}
+                shippingRates={shippingRates}
+                styleValue={more.style}
+              />
+            </div>
+            <FollowingAction piece={piece} specRef={specRef} />
           </div>
         </div>
       </div>

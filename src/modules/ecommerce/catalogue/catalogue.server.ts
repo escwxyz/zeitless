@@ -4,6 +4,7 @@ import { pageNotFound } from "@/lib/not-found";
 import { relationId } from "@/lib/relations";
 import { asVisitor } from "@/lib/visitor.access";
 import type { Currency } from "@/modules/ecommerce/pricing/currencies";
+import { shippingRates } from "@/modules/ecommerce/shipping/shipping-zones.server";
 import { createJournal } from "@/modules/marketing/articles/articles.server";
 
 import { brandSlugs } from "./catalogue.schema";
@@ -322,13 +323,14 @@ export function createCatalogue(payload: BasePayload, pricing: Pricing) {
       pageNotFound();
     }
 
-    const [[found], category, more] = await Promise.all([
+    const [[found], category, more, rates] = await Promise.all([
       pieceViews(payload, [doc], pricing),
       categoryOf(doc),
       moreLike(doc),
+      shippingRates(payload, pricing, asVisitor),
     ]);
 
-    return { piece: found, category, more, ...pricing };
+    return { piece: found, category, more, shippingRates: rates, ...pricing };
   }
 
   async function piecesById(ids: string[]) {

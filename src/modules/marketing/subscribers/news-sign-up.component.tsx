@@ -82,11 +82,11 @@ export function NewsSignUp({
             Email address
           </label>
           <div>
-            <div className="peer border-ink has-user-invalid:border-accent flex items-center gap-2 border-b">
+            <div className="peer border-hairline-strong has-user-invalid:border-accent not-has-user-invalid:has-focus-visible:border-ink flex items-center gap-2 border-b transition-colors">
               <input
                 aria-errormessage="news-email-error"
                 autoComplete="email"
-                className="placeholder:text-ink-muted min-h-12 min-w-0 flex-1 bg-transparent text-base"
+                className="placeholder:text-ink-muted min-h-12 min-w-0 flex-1 bg-transparent text-base outline-hidden"
                 id="news-email"
                 name="email"
                 onFocus={start}

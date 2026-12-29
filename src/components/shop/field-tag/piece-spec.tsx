@@ -20,9 +20,19 @@ import { PiecePrice } from "@/modules/ecommerce/catalogue/piece-price.component"
 import type { PieceView } from "@/modules/ecommerce/catalogue/piece-view";
 import type { Currency } from "@/modules/ecommerce/pricing/currencies";
 import { CurrencySwitcher } from "@/modules/ecommerce/pricing/currency-switcher.component";
+import { ShippingRates } from "@/modules/ecommerce/shipping/shipping-rates.component";
+import type { ShippingRateView } from "@/modules/ecommerce/shipping/shipping-zones.server";
 
 import { ConditionGauge } from "./condition-gauge";
 import { Measurements } from "./measurements";
+
+/** Every section starts open. Values without a section on this Piece are ignored. */
+const OPEN_SECTIONS = [
+  "measurements",
+  "provenance",
+  "specifications",
+  "shipping",
+];
 
 function CartAction({
   piece,
@@ -148,6 +158,7 @@ export function PieceSpec({
   currency,
   currencies,
   facets,
+  shippingRates,
   styleValue,
   actionRef,
 }: {
@@ -155,6 +166,7 @@ export function PieceSpec({
   currency: Currency;
   currencies: readonly Currency[];
   facets: Facets;
+  shippingRates: readonly ShippingRateView[];
   styleValue?: string;
   actionRef: RefObject<HTMLDivElement | null>;
 }) {
@@ -166,7 +178,7 @@ export function PieceSpec({
     piece.measurements.length > 0 && piece.category !== null;
 
   return (
-    <article className="flex flex-col gap-5 lg:py-2 lg:pr-1">
+    <article className="flex flex-col gap-5 lg:py-2">
       <header className="flex flex-col gap-2">
         <p className="eyebrow text-ink-muted">
           {piece.brands.map((name, index) => {
@@ -219,7 +231,8 @@ export function PieceSpec({
 
       <Accordion
         className="border-hairline border-t"
-        defaultValue={hasMeasurements ? ["measurements"] : ["provenance"]}
+        defaultValue={OPEN_SECTIONS}
+        multiple
       >
         {hasMeasurements && piece.category !== null ? (
           <AccordionItem value="measurements">
@@ -300,6 +313,7 @@ export function PieceSpec({
                 duties are paid on delivery.
               </p>
             </div>
+            <ShippingRates rates={shippingRates} />
           </AccordionPanel>
         </AccordionItem>
       </Accordion>
@@ -326,21 +340,22 @@ export function PieceSpec({
   );
 }
 
-export function StickyMobileBar({
-  piece,
-  actionRef,
-}: {
-  piece: PieceView;
-  actionRef: RefObject<HTMLDivElement | null>;
-}) {
-  const [hidden, setHidden] = useState(true);
+/** Whether an element is off screen. False until measured, so nothing flashes on load. */
+function useOffScreen(
+  ref: RefObject<HTMLElement | null>,
+  rootMargin?: string
+): boolean {
+  const [offScreen, setOffScreen] = useState(false);
 
   useEffect(() => {
-    const element = actionRef.current;
+    const element = ref.current;
 
-    const observer = new IntersectionObserver(([entry]) => {
-      setHidden(entry?.isIntersecting ?? false);
-    });
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setOffScreen(entry !== undefined && !entry.isIntersecting);
+      },
+      { rootMargin }
+    );
 
     if (element !== null) {
       observer.observe(element);
@@ -349,7 +364,59 @@ export function StickyMobileBar({
     return () => {
       observer.disconnect();
     };
-  }, [actionRef]);
+  }, [ref, rootMargin]);
+
+  return offScreen;
+}
+
+/**
+ * On desktop, keeps the Cart action beside a gallery that runs longer than the specification. It
+ * fills the empty rest of the column, so it leaves with the gallery and never covers anything.
+ */
+export function FollowingAction({
+  piece,
+  specRef,
+}: {
+  piece: PieceView;
+  specRef: RefObject<HTMLDivElement | null>;
+}) {
+  // What the sticky header covers counts as gone
+  const visible = useOffScreen(specRef, "-64px 0px 0px 0px");
+
+  if (!piece.buyable) {
+    return null;
+  }
+
+  return (
+    <div className="following-action max-lg:hidden">
+      <div
+        aria-hidden={!visible}
+        className={cn(
+          "following-action-card border-hairline flex-col gap-4 border-y py-5 transition-opacity duration-200",
+          !visible && "pointer-events-none opacity-0"
+        )}
+        inert={!visible}
+      >
+        <div className="flex items-baseline justify-between gap-4">
+          <p className="font-editorial text-title text-ink min-w-0 truncate">
+            {piece.title}
+          </p>
+          <PiecePrice className="shrink-0 text-base" piece={piece} />
+        </div>
+        <CartAction piece={piece} wide />
+      </div>
+    </div>
+  );
+}
+
+export function StickyMobileBar({
+  piece,
+  actionRef,
+}: {
+  piece: PieceView;
+  actionRef: RefObject<HTMLDivElement | null>;
+}) {
+  const hidden = !useOffScreen(actionRef);
 
   if (!piece.buyable) {
     return null;
