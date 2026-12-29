@@ -901,6 +901,58 @@ body {
   }
 }
 
+/* ---------- Photo dots under the Piece gallery ---------- */
+
+@property --fade-before {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --fade-after {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+/* Six dots and gaps of 1.5rem, plus the longer current dot */
+.photo-dots {
+  min-width: 0;
+  max-width: 11.25rem;
+  overflow: clip;
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--fade-before) calc(100% - var(--fade-after)),
+    transparent
+  );
+}
+
+.photo-dots[data-more-before] {
+  --fade-before: 2.5rem;
+}
+
+.photo-dots[data-more-after] {
+  --fade-after: 2.5rem;
+}
+
+/* Every dot before the first one in view is a short one */
+.photo-dots-row {
+  transform: translateX(calc(var(--start, 0) * -1.5rem));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .photo-dots {
+    transition:
+      --fade-before 240ms var(--ease-out),
+      --fade-after 240ms var(--ease-out);
+  }
+
+  .photo-dots-row {
+    transition: transform 240ms var(--ease-out);
+  }
+}
+
 .no-scrollbar {
   scrollbar-width: none;
 }
