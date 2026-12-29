@@ -43,7 +43,7 @@ function CategoryChip({
           : "border-hairline text-ink-secondary hover:border-hairline-strong hover:text-ink"
       )}
       search={(previous) => ({ ...previous, category, page: undefined })}
-      to="/shop"
+      to="."
     >
       {children}
     </Link>

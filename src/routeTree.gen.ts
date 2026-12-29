@@ -21,6 +21,8 @@ import { Route as FrontendShopRouteImport } from './app/_frontend/shop'
 import { Route as FrontendAuthedAccountRouteImport } from './app/_frontend/_authed/account'
 import { Route as FrontendGuestSignInRouteImport } from './app/_frontend/_guest/sign-in'
 import { Route as FrontendGuestSignUpRouteImport } from './app/_frontend/_guest/sign-up'
+import { Route as FrontendBrandsIndexRouteImport } from './app/_frontend/brands.index'
+import { Route as FrontendBrandsSlugRouteImport } from './app/_frontend/brands.$slug'
 import { Route as FrontendCheckoutCancelledRouteImport } from './app/_frontend/checkout.cancelled'
 import { Route as FrontendCheckoutCompleteRouteImport } from './app/_frontend/checkout.complete'
 import { Route as FrontendDropsSlugRouteImport } from './app/_frontend/drops.$slug'
@@ -91,6 +93,16 @@ const FrontendGuestSignUpRoute = FrontendGuestSignUpRouteImport.update({
   id: '/sign-up',
   path: '/sign-up',
   getParentRoute: () => FrontendGuestRoute,
+} as any)
+const FrontendBrandsIndexRoute = FrontendBrandsIndexRouteImport.update({
+  id: '/brands/',
+  path: '/brands/',
+  getParentRoute: () => FrontendRoute,
+} as any)
+const FrontendBrandsSlugRoute = FrontendBrandsSlugRouteImport.update({
+  id: '/brands/$slug',
+  path: '/brands/$slug',
+  getParentRoute: () => FrontendRoute,
 } as any)
 const FrontendCheckoutCancelledRoute =
   FrontendCheckoutCancelledRouteImport.update({
@@ -175,6 +187,7 @@ export interface FileRoutesByFullPath {
   '/account': typeof FrontendAuthedAccountRoute
   '/sign-in': typeof FrontendGuestSignInRoute
   '/sign-up': typeof FrontendGuestSignUpRoute
+  '/brands/$slug': typeof FrontendBrandsSlugRoute
   '/checkout/cancelled': typeof FrontendCheckoutCancelledRoute
   '/checkout/complete': typeof FrontendCheckoutCompleteRoute
   '/drops/$slug': typeof FrontendDropsSlugRoute
@@ -186,6 +199,7 @@ export interface FileRoutesByFullPath {
   '/api/$': typeof PayloadApiSplatRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/stripe/webhook': typeof ApiStripeWebhookRoute
+  '/brands/': typeof FrontendBrandsIndexRoute
   '/journal/': typeof FrontendJournalIndexRoute
   '/admin/': typeof PayloadAdminIndexRoute
   '/news/confirm/$token': typeof FrontendNewsConfirmTokenRoute
@@ -199,6 +213,7 @@ export interface FileRoutesByTo {
   '/account': typeof FrontendAuthedAccountRoute
   '/sign-in': typeof FrontendGuestSignInRoute
   '/sign-up': typeof FrontendGuestSignUpRoute
+  '/brands/$slug': typeof FrontendBrandsSlugRoute
   '/checkout/cancelled': typeof FrontendCheckoutCancelledRoute
   '/checkout/complete': typeof FrontendCheckoutCompleteRoute
   '/drops/$slug': typeof FrontendDropsSlugRoute
@@ -210,6 +225,7 @@ export interface FileRoutesByTo {
   '/api/$': typeof PayloadApiSplatRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/stripe/webhook': typeof ApiStripeWebhookRoute
+  '/brands': typeof FrontendBrandsIndexRoute
   '/journal': typeof FrontendJournalIndexRoute
   '/admin': typeof PayloadAdminIndexRoute
   '/news/confirm/$token': typeof FrontendNewsConfirmTokenRoute
@@ -228,6 +244,7 @@ export interface FileRoutesById {
   '/_frontend/_authed/account': typeof FrontendAuthedAccountRoute
   '/_frontend/_guest/sign-in': typeof FrontendGuestSignInRoute
   '/_frontend/_guest/sign-up': typeof FrontendGuestSignUpRoute
+  '/_frontend/brands/$slug': typeof FrontendBrandsSlugRoute
   '/_frontend/checkout/cancelled': typeof FrontendCheckoutCancelledRoute
   '/_frontend/checkout/complete': typeof FrontendCheckoutCompleteRoute
   '/_frontend/drops/$slug': typeof FrontendDropsSlugRoute
@@ -239,6 +256,7 @@ export interface FileRoutesById {
   '/_payload/api/$': typeof PayloadApiSplatRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/stripe/webhook': typeof ApiStripeWebhookRoute
+  '/_frontend/brands/': typeof FrontendBrandsIndexRoute
   '/_frontend/journal/': typeof FrontendJournalIndexRoute
   '/_payload/admin/': typeof PayloadAdminIndexRoute
   '/_frontend/news/confirm/$token': typeof FrontendNewsConfirmTokenRoute
@@ -254,6 +272,7 @@ export interface FileRouteTypes {
     | '/account'
     | '/sign-in'
     | '/sign-up'
+    | '/brands/$slug'
     | '/checkout/cancelled'
     | '/checkout/complete'
     | '/drops/$slug'
@@ -265,6 +284,7 @@ export interface FileRouteTypes {
     | '/api/$'
     | '/api/auth/$'
     | '/api/stripe/webhook'
+    | '/brands/'
     | '/journal/'
     | '/admin/'
     | '/news/confirm/$token'
@@ -278,6 +298,7 @@ export interface FileRouteTypes {
     | '/account'
     | '/sign-in'
     | '/sign-up'
+    | '/brands/$slug'
     | '/checkout/cancelled'
     | '/checkout/complete'
     | '/drops/$slug'
@@ -289,6 +310,7 @@ export interface FileRouteTypes {
     | '/api/$'
     | '/api/auth/$'
     | '/api/stripe/webhook'
+    | '/brands'
     | '/journal'
     | '/admin'
     | '/news/confirm/$token'
@@ -306,6 +328,7 @@ export interface FileRouteTypes {
     | '/_frontend/_authed/account'
     | '/_frontend/_guest/sign-in'
     | '/_frontend/_guest/sign-up'
+    | '/_frontend/brands/$slug'
     | '/_frontend/checkout/cancelled'
     | '/_frontend/checkout/complete'
     | '/_frontend/drops/$slug'
@@ -317,6 +340,7 @@ export interface FileRouteTypes {
     | '/_payload/api/$'
     | '/api/auth/$'
     | '/api/stripe/webhook'
+    | '/_frontend/brands/'
     | '/_frontend/journal/'
     | '/_payload/admin/'
     | '/_frontend/news/confirm/$token'
@@ -415,6 +439,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/sign-up'
       preLoaderRoute: typeof FrontendGuestSignUpRouteImport
       parentRoute: typeof FrontendGuestRoute
+    }
+    '/_frontend/brands/': {
+      id: '/_frontend/brands/'
+      path: '/brands'
+      fullPath: '/brands/'
+      preLoaderRoute: typeof FrontendBrandsIndexRouteImport
+      parentRoute: typeof FrontendRoute
+    }
+    '/_frontend/brands/$slug': {
+      id: '/_frontend/brands/$slug'
+      path: '/brands/$slug'
+      fullPath: '/brands/$slug'
+      preLoaderRoute: typeof FrontendBrandsSlugRouteImport
+      parentRoute: typeof FrontendRoute
     }
     '/_frontend/checkout/cancelled': {
       id: '/_frontend/checkout/cancelled'
@@ -550,6 +588,7 @@ interface FrontendRouteChildren {
   FrontendCartRoute: typeof FrontendCartRoute
   FrontendShopRoute: typeof FrontendShopRoute
   FrontendIndexRoute: typeof FrontendIndexRoute
+  FrontendBrandsSlugRoute: typeof FrontendBrandsSlugRoute
   FrontendCheckoutCancelledRoute: typeof FrontendCheckoutCancelledRoute
   FrontendCheckoutCompleteRoute: typeof FrontendCheckoutCompleteRoute
   FrontendDropsSlugRoute: typeof FrontendDropsSlugRoute
@@ -557,6 +596,7 @@ interface FrontendRouteChildren {
   FrontendLegalPageRoute: typeof FrontendLegalPageRoute
   FrontendOrdersTokenRoute: typeof FrontendOrdersTokenRoute
   FrontendPiecesSlugRoute: typeof FrontendPiecesSlugRoute
+  FrontendBrandsIndexRoute: typeof FrontendBrandsIndexRoute
   FrontendJournalIndexRoute: typeof FrontendJournalIndexRoute
   FrontendNewsConfirmTokenRoute: typeof FrontendNewsConfirmTokenRoute
 }
@@ -568,6 +608,7 @@ const FrontendRouteChildren: FrontendRouteChildren = {
   FrontendCartRoute: FrontendCartRoute,
   FrontendShopRoute: FrontendShopRoute,
   FrontendIndexRoute: FrontendIndexRoute,
+  FrontendBrandsSlugRoute: FrontendBrandsSlugRoute,
   FrontendCheckoutCancelledRoute: FrontendCheckoutCancelledRoute,
   FrontendCheckoutCompleteRoute: FrontendCheckoutCompleteRoute,
   FrontendDropsSlugRoute: FrontendDropsSlugRoute,
@@ -575,6 +616,7 @@ const FrontendRouteChildren: FrontendRouteChildren = {
   FrontendLegalPageRoute: FrontendLegalPageRoute,
   FrontendOrdersTokenRoute: FrontendOrdersTokenRoute,
   FrontendPiecesSlugRoute: FrontendPiecesSlugRoute,
+  FrontendBrandsIndexRoute: FrontendBrandsIndexRoute,
   FrontendJournalIndexRoute: FrontendJournalIndexRoute,
   FrontendNewsConfirmTokenRoute: FrontendNewsConfirmTokenRoute,
 }

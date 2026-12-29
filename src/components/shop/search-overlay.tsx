@@ -176,8 +176,8 @@ function Results({ query, onClose }: { query: string; onClose: () => void }) {
               <Link
                 className={chipClass}
                 onClick={onClose}
-                search={{ brand: slug }}
-                to="/shop"
+                params={{ slug }}
+                to="/brands/$slug"
               >
                 {name}
               </Link>
