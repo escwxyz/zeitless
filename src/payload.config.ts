@@ -28,6 +28,7 @@ import { Customers } from "@/modules/system/auth/customers.collection";
 import { Sessions } from "@/modules/system/auth/sessions.collection";
 import { Users } from "@/modules/system/auth/users.collection";
 import { Verifications } from "@/modules/system/auth/verifications.collection";
+import { explainErrorToStaff } from "@/modules/system/errors/errors.hook";
 import { imageFileUrl } from "@/modules/system/media/image-file-url";
 import { Images } from "@/modules/system/media/images.collection";
 import { Videos } from "@/modules/system/media/videos.collection";
@@ -82,6 +83,7 @@ export default buildConfig({
   // Payload's default of 600,000 only fails in production.
   auth: { passwordHashIterations: 100_000 },
   editor: lexicalEditor(),
+  hooks: { afterError: [explainErrorToStaff] },
   // In the CLI, `env` comes from `.dev.vars`. A `PAYLOAD_SECRET` set in the shell wins, so
   // `bun run deploy:database` can run with the deployed Worker's secret.
   secret: process.env.PAYLOAD_SECRET || env.PAYLOAD_SECRET || "",

@@ -39,17 +39,16 @@ This project lints and formats its code with Ultracite, which runs Oxlint + Oxfm
 
 ## Commands
 
-- `bunx ultracite fix` formats the code and applies the fixes the linter can make itself.
-- `bunx ultracite check` reports what's left and changes nothing.
-- `bunx ultracite doctor` checks the setup when a command won't run.
+- `vp check --fix` formats the code and applies the fixes the linter can make itself.
+- `vp check` reports what's left, type errors included, and changes nothing.
 
-`fix` and `check` take file paths, such as `bunx ultracite fix src/app.ts`. Use these commands instead of calling the linter or formatter directly, so the project's config applies.
+Both take file paths, such as `vp check --fix src/app.ts`. Ultracite's rules are set up in `vite.config.ts`, which only `vp` reads: `bunx ultracite` finds no linter configuration here.
 
 ## After you edit code
 
-1. Run `fix` on the files you changed. Don't format by hand or with another tool.
+1. Run `vp check --fix` on the files you changed. Don't format by hand or with another tool.
 2. Change the code to resolve whatever it still reports.
-3. Run `check` on those files before you call the work done.
+3. Run `vp check` on those files before you call the work done.
 
 Leave problems in code you didn't touch, and say that you saw them.
 
