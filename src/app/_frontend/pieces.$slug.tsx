@@ -61,7 +61,7 @@ function PieceDetailPage() {
           )}
         </div>
 
-        <div className="grid items-start gap-8 lg:grid-cols-12 lg:gap-12">
+        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-12">
           <div className="lg:col-span-7">
             <PhotoStage piece={piece} />
           </div>
