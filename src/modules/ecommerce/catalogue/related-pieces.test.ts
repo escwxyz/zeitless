@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 
-import { openShop, seedDrop, seedPiece } from "@/test/shop";
+import { openShop, seedDrop, seedPiece, seedSettings } from "@/test/shop";
 import type { Shop } from "@/test/shop";
 
 import { createCatalogue } from "./catalogue.server";
@@ -62,6 +62,37 @@ describe("A Piece's page", () => {
     expect(more.style).toBeUndefined();
     expect(more.pieces.length).toBeGreaterThan(0);
     expect(more.pieces.map(({ id }) => id)).not.toContain(plain.id);
+  });
+
+  it("lists each Shipping Zone's converted rate, the rest of the world last", async () => {
+    const { world } = await seedSettings(shop.payload);
+
+    // Cheaper than every named zone, to show that it still comes last
+    await shop.payload.update({
+      collection: "shipping-zones",
+      id: world.id,
+      data: { shippingRate: 100 },
+      overrideAccess: true,
+    });
+
+    const piece = await seedPiece(shop.payload);
+
+    const inDollars = createCatalogue(shop.payload, {
+      currency: "USD",
+      rate: 1.08,
+      currencies: ["EUR", "USD"],
+    });
+
+    const { shippingRates } = await inDollars.piece(piece.slug);
+
+    expect(
+      shippingRates.map(({ zone, rate }) => [zone, rate.amount, rate.currency])
+    ).toStrictEqual([
+      ["Germany", 500, "USD"],
+      ["EU", 1300, "USD"],
+      ["UK", 1900, "USD"],
+      ["Rest of world", 100, "USD"],
+    ]);
   });
 
   it("announces the earliest Drop that is not released", async () => {

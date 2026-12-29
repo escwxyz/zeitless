@@ -90,8 +90,8 @@ For the featured Piece, use a portrait as photo one, a detail as photo two and a
 
 ### Piece Detail (`/pieces/$slug`)
 
-- Sticky 4:5 photo stage with filmstrip thumbnails and full-screen pointer-tracking loupe on the left.
-- Clean archival specification column on the right: Brands, Bodoni Moda Title, tabular Price (with Previous Price & currency switcher), honest one-of-one scarcity note, primary Add to Cart / Held / Scheduled / Sold action, 4-segment Condition indicator, **Laid-Flat Measurements with interactive "Your Fit" comparison rulers**, and `@ui-sdk/react/accordion` for Details, Provenance/Description, and Margin Scheme & Shipping.
+- Expanded 4:5 photo gallery on the left, opening a full-screen lightbox with a pointer-tracking loupe. The gallery and the specification column scroll together with the page; neither is sticky. On desktop, once the specification has scrolled away beside a longer gallery, a compact title, Price and Cart action follows in the empty column until the gallery ends.
+- Clean archival specification column on the right: Brands, Bodoni Moda Title, tabular Price (with Previous Price & currency switcher), honest one-of-one scarcity note, primary Add to Cart / Held / Scheduled / Sold action, 4-segment Condition indicator, **Laid-Flat Measurements with interactive "Your Fit" comparison rulers**, and `@ui-sdk/react/accordion` for Details, Provenance/Description, and Margin Scheme & Shipping. Every section starts open and closes independently. The last one ends with the time to ship out and a table of Shipping Rates by Shipping Zone.
 - Related Pieces grid in the same Style below.
 
 ### Drop (`/drops/$slug`)

@@ -881,18 +881,23 @@ body {
   }
 }
 
-.pdp-sticky-panel {
-  scrollbar-width: thin;
-  scrollbar-color: var(--hairline-strong) transparent;
+/* The rest of the Piece page's right column, beside a longer gallery */
+.following-action {
+  flex: 1 1 0;
+  min-height: 0;
+  container-type: size;
 }
 
-@media (min-width: 64rem) {
-  .pdp-sticky-panel {
-    position: sticky;
-    top: var(--header-h);
-    max-height: calc(100dvh - var(--header-h));
-    overflow-y: auto;
-    overscroll-behavior-y: contain;
+.following-action-card {
+  display: none;
+  position: sticky;
+  top: calc(var(--header-h-compact) + 1.5rem);
+}
+
+/* Only where there is room for the card and some scrolling */
+@container (min-height: 14rem) {
+  .following-action-card {
+    display: flex;
   }
 }
 
