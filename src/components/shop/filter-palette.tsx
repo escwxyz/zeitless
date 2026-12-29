@@ -4,6 +4,7 @@ import {
   Link,
   useLocation,
   useNavigate,
+  useParams,
   useSearch,
 } from "@tanstack/react-router";
 import {
@@ -14,12 +15,18 @@ import {
   DrawerDescription,
   DrawerTitle,
 } from "@ui-sdk/react/drawer";
+import { Toggle } from "@ui-sdk/react/toggle";
 import { useAtom } from "jotai";
 import { useState } from "react";
 
 import { filterOpenAtom } from "@/atoms/ui";
 import { cn } from "@/lib/utils";
-import { parseSizeForm } from "@/modules/ecommerce/catalogue/catalogue.schema";
+import {
+  brandSlugs,
+  catalogueFilters,
+  parseSizeForm,
+  toggleBrand,
+} from "@/modules/ecommerce/catalogue/catalogue.schema";
 import type { CatalogueFilters } from "@/modules/ecommerce/catalogue/catalogue.schema";
 import { flattenCategories } from "@/modules/ecommerce/catalogue/category-tree";
 
@@ -72,6 +79,11 @@ function useFilterTarget() {
   return pathname.startsWith("/archive") ? "/archive" : "/shop";
 }
 
+export function useBrandSlug() {
+  return useParams({ from: "/_frontend/brands/$slug", shouldThrow: false })
+    ?.slug;
+}
+
 function ChipGroup({
   name,
   label,
@@ -85,7 +97,14 @@ function ChipGroup({
 }) {
   const search: Partial<CatalogueFilters> = useSearch({ strict: false });
   const to = useFilterTarget();
-  const current = search[name];
+  const navigate = useNavigate();
+  const slug = useBrandSlug();
+
+  // This drawer lives above the listing routes, where the query is still unvalidated.
+  const selectedBrands =
+    name === "brand"
+      ? brandSlugs(slug ?? catalogueFilters.shape.brand.parse(search.brand))
+      : [];
 
   const shown = options.filter((option) =>
     option.label.toLowerCase().includes(query.toLowerCase())
@@ -100,27 +119,64 @@ function ChipGroup({
       <legend className="eyebrow text-ink-muted mb-1">{label}</legend>
       <div className="flex flex-wrap gap-1.5">
         {shown.map((option) => {
-          const active = current === option.value;
+          const active =
+            name === "brand"
+              ? selectedBrands.includes(option.value)
+              : search[name] === option.value;
+
+          const className = cn(
+            "inline-flex min-h-11 items-center gap-1.5 border px-3 text-xs font-medium transition-colors sm:min-h-9",
+            active
+              ? "border-ink bg-ink text-surface-elevated"
+              : "border-hairline bg-surface text-ink-secondary hover:border-hairline-strong hover:text-ink"
+          );
+
+          const content = (
+            <>
+              <span>{option.label}</span>
+              {active ? <XIcon aria-hidden="true" className="size-3" /> : null}
+            </>
+          );
+
+          if (name === "brand") {
+            return (
+              <Toggle
+                className={className}
+                key={option.value}
+                onPressedChange={() => {
+                  void navigate({
+                    to,
+                    search: (previous: Partial<CatalogueFilters>) => ({
+                      ...previous,
+                      brand: toggleBrand(
+                        slug ??
+                          catalogueFilters.shape.brand.parse(previous.brand),
+                        option.value
+                      ),
+                      page: undefined,
+                    }),
+                  });
+                }}
+                pressed={active}
+              >
+                {content}
+              </Toggle>
+            );
+          }
 
           return (
             <Link
               aria-current={active ? "true" : undefined}
-              className={cn(
-                "inline-flex min-h-11 items-center gap-1.5 border px-3 text-xs font-medium transition-colors sm:min-h-9",
-                active
-                  ? "border-ink bg-ink text-surface-elevated"
-                  : "border-hairline bg-surface text-ink-secondary hover:border-hairline-strong hover:text-ink"
-              )}
+              className={className}
               key={option.value}
               search={(previous: Partial<CatalogueFilters>) => ({
                 ...previous,
                 page: undefined,
                 [name]: active ? undefined : option.value,
               })}
-              to={to}
+              to="."
             >
-              <span>{option.label}</span>
-              {active ? <XIcon aria-hidden="true" className="size-3" /> : null}
+              {content}
             </Link>
           );
         })}
@@ -132,7 +188,6 @@ function ChipGroup({
 function SizeField({ onApplied }: { onApplied: () => void }) {
   const search: Partial<CatalogueFilters> = useSearch({ strict: false });
   const navigate = useNavigate();
-  const to = useFilterTarget();
 
   return (
     <form
@@ -143,7 +198,7 @@ function SizeField({ onApplied }: { onApplied: () => void }) {
 
         if (form.success) {
           void navigate({
-            to,
+            to: ".",
             search: (previous: Partial<CatalogueFilters>) => ({
               ...previous,
               page: undefined,
@@ -197,7 +252,7 @@ export function FilterPalette() {
         <div className="border-hairline flex items-center justify-between gap-4 border-b px-5 py-4 sm:px-6">
           <div className="flex flex-col gap-0.5">
             <DrawerTitle className="eyebrow text-ink">
-              Filter Archive
+              {to === "/archive" ? "Filter Archive" : "Filter Catalogue"}
             </DrawerTitle>
             <DrawerDescription className="text-ink-muted text-xs">
               Refine by Brand, Category, Style, Era, Condition, Fit, or Size
@@ -250,7 +305,7 @@ export function FilterPalette() {
               query={query}
             />
             <ChipGroup
-              label="Brand"
+              label="Brands"
               name="brand"
               options={facets.brands}
               query={query}

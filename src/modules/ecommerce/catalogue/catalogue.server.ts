@@ -6,6 +6,7 @@ import { asVisitor } from "@/lib/visitor.access";
 import type { Currency } from "@/modules/ecommerce/pricing/currencies";
 import { createJournal } from "@/modules/marketing/articles/articles.server";
 
+import { brandSlugs } from "./catalogue.schema";
 import type { CatalogueFilters } from "./catalogue.schema";
 import { categoryAndDescendants, categoryTree } from "./category-tree";
 import { ARCHIVED_PIECE_STATES, LISTED_PIECE_STATES } from "./piece-state";
@@ -145,6 +146,12 @@ export function createCatalogue(payload: BasePayload, pricing: Pricing) {
   async function browse(filters: CatalogueFilters) {
     const { brands, categories, styles, facets } = await readTaxonomy();
 
+    const selectedBrands = new Set(brandSlugs(filters.brand));
+
+    const brandIds = brands.docs
+      .filter(({ slug }) => selectedBrands.has(slug))
+      .map(({ id }) => id);
+
     // A Category includes every one under it
     const categoryIds =
       filters.category === undefined
@@ -161,9 +168,7 @@ export function createCatalogue(payload: BasePayload, pricing: Pricing) {
       {
         and: [
           { state: { in: [...visible] } },
-          ...(filters.brand === undefined
-            ? []
-            : [{ brands: { in: [bySlug(brands.docs, filters.brand) ?? ""] } }]),
+          ...(selectedBrands.size === 0 ? [] : [{ brands: { in: brandIds } }]),
           ...(categoryIds === undefined
             ? []
             : [{ category: { in: categoryIds } }]),

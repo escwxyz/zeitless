@@ -10,9 +10,37 @@ export const dropSearch = z.object({
   page: pageParam,
 });
 
+/** Payload slugs exclude commas, so existing single-Brand links also represent a selection. */
+export function brandSlugs(value?: string): string[] {
+  const slugs = value
+    ?.split(",")
+    .map((slug) => slug.trim())
+    .filter(Boolean);
+
+  return [...new Set(slugs)].toSorted();
+}
+
+function serializeBrands(slugs: string[]) {
+  return slugs.length === 0 ? undefined : slugs.join(",");
+}
+
+export function toggleBrand(value: string | undefined, slug: string) {
+  const slugs = brandSlugs(value);
+
+  return serializeBrands(
+    slugs.includes(slug)
+      ? slugs.filter((selected) => selected !== slug)
+      : [...slugs, slug].toSorted()
+  );
+}
+
 /** The filters a Customer can browse Pieces by, as search params. */
 export const catalogueFilters = dropSearch.extend({
-  brand: z.string().optional().catch(undefined),
+  brand: z
+    .string()
+    .transform((value) => serializeBrands(brandSlugs(value)))
+    .optional()
+    .catch(undefined),
   category: z.string().optional().catch(undefined),
   style: z.string().optional().catch(undefined),
   season: z

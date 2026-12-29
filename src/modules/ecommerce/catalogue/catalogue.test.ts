@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it } from "vite-plus/test";
 import { openShop, seedDrop } from "@/test/shop";
 import type { Shop } from "@/test/shop";
 
+import { readBrand } from "./brand.server";
 import { catalogueFilters } from "./catalogue.schema";
 import { createCatalogue } from "./catalogue.server";
 import { categoryPath } from "./category-tree";
@@ -221,6 +222,97 @@ describe("Customer catalogue", () => {
         overrideAccess: true,
       })
     ).rejects.toThrow(/parent/iu);
+  });
+
+  describe("Brand selection", () => {
+    beforeAll(async () => {
+      const createBrand = async (name: string) =>
+        await shop.payload.create({
+          collection: "brands",
+          data: { name, description: name, slug: name.toLowerCase() },
+          overrideAccess: true,
+        });
+
+      const first = await createBrand("Alpha");
+      const second = await createBrand("Beta");
+
+      const category = await shop.payload.create({
+        collection: "categories",
+        data: { name: "Shirts", slug: "shirts" },
+        overrideAccess: true,
+      });
+
+      // Piece 24 is a collaboration at the page boundary. Piece 25 belongs only to Beta.
+      await env.DATABASE.prepare(`INSERT INTO pieces_rels ("order", parent_id, path, brands_id)
+      SELECT 1, id, 'brands', ? FROM pieces WHERE id BETWEEN 'piece-001' AND 'piece-024' OR id IN ('draft','sold')
+      UNION ALL SELECT 2, id, 'brands', ? FROM pieces WHERE id IN ('piece-024','piece-025','retired','scheduled')`)
+        .bind(first.id, second.id)
+        .run();
+      await env.DATABASE.prepare(
+        "UPDATE pieces SET category_id = ? WHERE id IN ('piece-024','piece-026')"
+      )
+        .bind(category.id)
+        .run();
+    });
+
+    it("returns public introduction fields without requiring a Brand image", async () => {
+      await expect(readBrand(shop.payload, "alpha")).resolves.toStrictEqual({
+        name: "Alpha",
+        description: "Alpha",
+        slug: "alpha",
+        image: null,
+      });
+    });
+
+    it("returns a not-found response for a missing Brand", async () => {
+      await expect(readBrand(shop.payload, "missing")).rejects.toMatchObject({
+        isNotFound: true,
+      });
+    });
+
+    it("matches any selected Brand and counts a collaboration once across pages", async () => {
+      const brand = "alpha,beta";
+      const pageOne = await catalogue.browse({ brand });
+      const pageTwo = await catalogue.browse({ brand, page: 2 });
+
+      expect(pageOne.pagination.totalPieces).toBe(25);
+      expect(pageOne.pieces.map(({ id }) => id)).toStrictEqual(
+        ids.slice(0, 24)
+      );
+      expect(pageTwo.pieces.map(({ id }) => id)).toStrictEqual(["piece-025"]);
+    });
+
+    it("intersects Brands with the Category and listing state", async () => {
+      const brand = "alpha,beta";
+      const shirts = await catalogue.browse({ brand, category: "shirts" });
+
+      expect(shirts.pieces.map(({ id }) => id)).toStrictEqual(["piece-024"]);
+
+      const archive = await catalogue.browse({ brand, archive: true });
+
+      expect(archive.pieces.map(({ id }) => id).toSorted()).toStrictEqual([
+        "retired",
+        "sold",
+      ]);
+    });
+
+    it.each(["beta", "unknown,beta"])(
+      "matches known Brands in %s",
+      async (brand) => {
+        const result = await catalogue.browse({ brand });
+
+        expect(result.pieces.map(({ id }) => id)).toStrictEqual([
+          "piece-024",
+          "piece-025",
+        ]);
+      }
+    );
+
+    it("does not broaden unknown Brands to the whole catalogue", async () => {
+      const unknown = await catalogue.browse({ brand: "unknown,missing" });
+
+      expect(unknown.pagination.totalPieces).toBe(0);
+    });
   });
 
   it("drops search params that make no sense and keeps the rest", () => {

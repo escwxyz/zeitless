@@ -3,10 +3,14 @@ import { getRouteApi, Link, useSearch } from "@tanstack/react-router";
 import { useSetAtom } from "jotai";
 
 import { filterOpenAtom } from "@/atoms/ui";
+import {
+  brandSlugs,
+  toggleBrand,
+} from "@/modules/ecommerce/catalogue/catalogue.schema";
 import type { CatalogueFilters } from "@/modules/ecommerce/catalogue/catalogue.schema";
 import { flattenCategories } from "@/modules/ecommerce/catalogue/category-tree";
 
-import { FILTER_NAMES } from "./filter-palette";
+import { FILTER_NAMES, useBrandSlug } from "./filter-palette";
 
 const layout = getRouteApi("/_frontend");
 
@@ -21,26 +25,36 @@ const NAMES = {
   fit: "Fit",
 } satisfies Record<(typeof FILTER_NAMES)[number], string>;
 
-const TAXONOMIES = new Set(["brand", "category", "style"]);
-
 export function ActiveFilters({ to }: { to: "/shop" | "/archive" }) {
   const search: Partial<CatalogueFilters> = useSearch({ strict: false });
   const { facets } = layout.useLoaderData();
   const openFilter = useSetAtom(filterOpenAtom);
 
-  const labelOf = (name: string, value: string) =>
-    (TAXONOMIES.has(name)
-      ? [
-          ...facets.brands,
-          ...flattenCategories(facets.categories),
-          ...facets.styles,
-        ].find((option) => option.value === value)?.label
-      : undefined) ?? value.replaceAll("-", " ");
+  const brand = useBrandSlug() ?? search.brand;
+
+  const options = {
+    brand: facets.brands,
+    category: flattenCategories(facets.categories),
+    style: facets.styles,
+  };
 
   const active = FILTER_NAMES.flatMap((name) => {
-    const value = search[name];
+    const filter = name === "brand" ? brand : search[name];
 
-    return value === undefined ? [] : [{ name, value }];
+    if (filter === undefined) {
+      return [];
+    }
+
+    const values = name === "brand" ? brandSlugs(filter) : [filter];
+
+    return values.map((value) => {
+      const label =
+        name === "brand" || name === "category" || name === "style"
+          ? options[name].find((option) => option.value === value)?.label
+          : undefined;
+
+      return { name, value, label: label ?? value.replaceAll("-", " ") };
+    });
   });
 
   if (active.length === 0) {
@@ -49,20 +63,20 @@ export function ActiveFilters({ to }: { to: "/shop" | "/archive" }) {
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      {active.map(({ name, value }) => (
+      {active.map(({ name, value, label }) => (
         <Link
-          aria-label={`Remove filter ${NAMES[name]}: ${labelOf(name, value)}`}
+          aria-label={`Remove filter ${NAMES[name]}: ${label}`}
           className="border-ink bg-ink text-surface-elevated inline-flex min-h-8 items-center gap-2 border px-2.5 text-xs font-medium transition-opacity hover:opacity-85"
-          key={name}
+          key={`${name}-${value}`}
           search={(previous: Partial<CatalogueFilters>) => ({
             ...previous,
             page: undefined,
-            [name]: undefined,
+            [name]: name === "brand" ? toggleBrand(brand, value) : undefined,
           })}
-          to={to}
+          to={name === "brand" ? to : "."}
         >
           <span className="opacity-65">{NAMES[name]}</span>
-          <span className="capitalize">{labelOf(name, value)}</span>
+          <span className="capitalize">{label}</span>
           <XIcon aria-hidden="true" className="size-3" />
         </Link>
       ))}

@@ -70,6 +70,13 @@ export function MobileMenu() {
               />
             )}
           />
+          <Link
+            className="font-editorial text-headline text-ink hover:text-ink-secondary py-2 transition-colors"
+            onClick={close}
+            to="/brands"
+          >
+            Brands
+          </Link>
           {nextDrop === null ? null : (
             <Link
               className="font-editorial text-headline text-ink hover:text-ink-secondary flex items-center gap-3 py-2 transition-colors"

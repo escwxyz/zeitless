@@ -93,3 +93,12 @@ export const getCartPieces = createServerFn({ method: "GET" })
   });
 
 export type CartPieces = Awaited<ReturnType<typeof getCartPieces>>;
+
+export const getBrand = createServerFn({ method: "GET" })
+  .validator(z.object({ slug: z.string() }))
+  .handler(async ({ data }) => {
+    const { shopPayload } = await import("@/lib/payload.server");
+    const { readBrand } = await import("./brand.server");
+
+    return await readBrand(await shopPayload(), data.slug);
+  });

@@ -9,7 +9,7 @@ import {
 } from "@ui-sdk/react/dialog";
 import { useShortcut } from "@ui-sdk/react/shortcuts";
 import { useAtom } from "jotai";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { searchOpenAtom } from "@/atoms/ui";
 import { imageSrcSet, imageUrl } from "@/lib/image-url";
@@ -170,14 +170,14 @@ function Results({ query, onClose }: { query: string; onClose: () => void }) {
   return (
     <div className="grid gap-10 px-4 py-8 sm:px-5 md:grid-cols-[minmax(0,1fr)_minmax(0,3fr)] md:gap-12 md:px-10 md:py-12">
       <div className="flex flex-col gap-8 max-md:empty:hidden md:gap-12">
-        <ChipSection title={words.length === 0 ? "Suggestions" : "Brands"}>
+        <ChipSection title="Brands">
           {(results?.brands ?? []).map(({ slug, name }) => (
             <li key={slug}>
               <Link
                 className={chipClass}
                 onClick={onClose}
-                search={{ brand: slug }}
-                to="/shop"
+                params={{ slug }}
+                to="/brands/$slug"
               >
                 {name}
               </Link>
@@ -244,6 +244,7 @@ function Results({ query, onClose }: { query: string; onClose: () => void }) {
 
 function SearchPanel({ onClose }: { onClose: () => void }) {
   const [query, setQuery] = useState("");
+  const input = useRef<HTMLInputElement>(null);
 
   return (
     <>
@@ -254,7 +255,7 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
             onSubmit={(event) => {
               // Results follow the typing. This only puts a phone's keyboard away.
               event.preventDefault();
-              document.querySelector<HTMLElement>("#site-search")?.blur();
+              input.current?.blur();
             }}
           >
             <MagnifyingGlassIcon
@@ -262,9 +263,10 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
               className="text-ink size-5 shrink-0"
             />
             <input
+              ref={input}
               aria-label="Search Pieces, Brands and Articles"
               autoComplete="off"
-              className="text-ink placeholder:text-ink-muted h-12 min-w-0 flex-1 bg-transparent text-base outline-none"
+              className="text-ink placeholder:text-ink-muted h-12 min-w-0 flex-1 bg-transparent text-base outline-none [&::-webkit-search-cancel-button]:hidden"
               enterKeyHint="search"
               id="site-search"
               maxLength={200}
@@ -275,6 +277,18 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
               type="search"
               value={query}
             />
+            {query.length > 0 ? (
+              <button
+                className="text-ink-secondary hover:text-ink min-h-11 shrink-0 text-sm underline underline-offset-4"
+                onClick={() => {
+                  setQuery("");
+                  input.current?.focus();
+                }}
+                type="button"
+              >
+                Clear
+              </button>
+            ) : null}
           </form>
         </search>
         <DialogClose
