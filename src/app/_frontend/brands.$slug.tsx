@@ -6,8 +6,9 @@ import {
   getBrand,
   getCatalogue,
 } from "@/modules/ecommerce/catalogue/catalogue.function";
+import { brandStructuredData } from "@/modules/ecommerce/catalogue/listing-structured-data";
 import { shopSearch } from "@/modules/ecommerce/catalogue/shop.schema";
-import { listingPath, pageSeo } from "@/modules/system/site/seo";
+import { isFiltered, listingPath, pageSeo } from "@/modules/system/site/seo";
 
 const route = getRouteApi("/_frontend/brands/$slug");
 
@@ -50,13 +51,23 @@ export const Route = createFileRoute("/_frontend/brands/$slug")({
       return pageSeo(matches, { title: "Brands", noIndex: true });
     }
 
-    const { brand } = loaderData;
+    const { brand, catalogue } = loaderData;
+    const path = listingPath(`/brands/${brand.slug}`, match.loaderDeps);
 
     return pageSeo(matches, {
+      meta: brand.meta,
       title: brand.name,
       description: brand.description,
-      path: listingPath(`/brands/${brand.slug}`, match.loaderDeps),
+      path,
       image: brand.image ?? undefined,
+      // A filtered page counts as the unfiltered one, which lists other Pieces
+      structuredData: isFiltered(match.loaderDeps)
+        ? undefined
+        : (site) =>
+            brandStructuredData(
+              { ...brand, path, pieces: catalogue.pieces },
+              site
+            ),
     });
   },
 });

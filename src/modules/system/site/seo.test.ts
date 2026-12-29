@@ -48,6 +48,43 @@ describe("A page's tags", () => {
     });
   });
 
+  it("share the shop's own image when the page has none", () => {
+    const { meta } = pageSeo(matches, { title: "Drop", path: "/drops/one" });
+
+    expect(meta).toContainEqual({
+      property: "og:image",
+      content: "https://shop.example/og.png",
+    });
+  });
+
+  it("prefer what Staff wrote, with their title as it is", () => {
+    const { meta } = pageSeo(matches, {
+      meta: {
+        title: "A coat like no other",
+        description: "Written by Staff",
+        image: { url: "/staff.jpg", alt: "Chosen by Staff" },
+      },
+      title: "Coat",
+      description: "A coat",
+      image: { url: "/coat.jpg", alt: "A coat" },
+    });
+
+    expect(meta).toContainEqual({ title: "A coat like no other" });
+    expect(meta).toContainEqual({
+      property: "og:title",
+      content: "A coat like no other",
+    });
+    expect(meta).toContainEqual({
+      name: "description",
+      content: "Written by Staff",
+    });
+    expect(meta).toContainEqual({
+      property: "og:image",
+      content: "https://shop.example/staff.jpg",
+    });
+    expect(JSON.stringify(meta)).not.toContain("coat.jpg");
+  });
+
   it("keep a private page's address out", () => {
     const seo = pageSeo(matches, {
       title: "Order",

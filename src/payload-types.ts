@@ -317,28 +317,13 @@ export interface UserAuthOperations {
  */
 export interface Piece {
   id: string;
-  /**
-   * Held and Sold are set by Checkouts and Orders, never by hand.
-   */
-  state: 'draft' | 'scheduled' | 'available' | 'held' | 'sold' | 'retired';
   heldByCheckout?: string | null;
-  slug: string;
   title: string;
   /**
    * The first photo is the one shown in listings.
    */
   photos?: (string | Image)[] | null;
   description?: string | null;
-  /**
-   * A collaboration has several Brands.
-   */
-  brands: (string | Brand)[];
-  category: string | Category;
-  drop?: (string | null) | Drop;
-  /**
-   * Pieces can have several Styles, for example 'gorecore' and 'goth'.
-   */
-  styles?: (string | Style)[] | null;
   /**
    * The brand's release, for example 2026 AW.
    */
@@ -395,6 +380,22 @@ export interface Piece {
         id?: string | null;
       }[]
     | null;
+  meta?: SeoMeta;
+  /**
+   * Held and Sold are set by Checkouts and Orders, never by hand.
+   */
+  state: 'draft' | 'scheduled' | 'available' | 'held' | 'sold' | 'retired';
+  slug: string;
+  /**
+   * A collaboration has several Brands.
+   */
+  brands: (string | Brand)[];
+  category: string | Category;
+  drop?: (string | null) | Drop;
+  /**
+   * Pieces can have several Styles, for example 'gorecore' and 'goth'.
+   */
+  styles?: (string | Style)[] | null;
   createdBy?: {
     relationTo: 'users';
     value: string | User;
@@ -491,6 +492,18 @@ export interface User {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "SeoMeta".
+ */
+export interface SeoMeta {
+  title?: string | null;
+  description?: string | null;
+  /**
+   * Maximum upload file size: 12MB. Recommended file size for images is <500KB.
+   */
+  image?: (string | null) | Image;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "brands".
  */
 export interface Brand {
@@ -499,6 +512,7 @@ export interface Brand {
   image?: (string | null) | Image;
   description: string;
   slug: string;
+  meta?: SeoMeta;
   /**
    * The Brand's official website.
    */
@@ -550,6 +564,13 @@ export interface Drop {
   id: string;
   name: string;
   slug: string;
+  description?: string | null;
+  pieces?: {
+    docs?: (string | Piece)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  meta?: SeoMeta;
   /**
    * When every Scheduled Piece in this Drop becomes Available.
    */
@@ -562,12 +583,6 @@ export interface Drop {
    * The most Pieces from this Drop one Customer may buy. Leave empty for no limit.
    */
   dropLimit?: number | null;
-  description?: string | null;
-  pieces?: {
-    docs?: (string | Piece)[];
-    hasNextPage?: boolean;
-    totalDocs?: number;
-  };
   createdBy?: {
     relationTo: 'users';
     value: string | User;
@@ -1718,6 +1733,7 @@ export interface Article {
   excerpt: string;
   cover: string | Image;
   content: LexicalRichText<LexicalNodes_C70EC329>;
+  meta?: SeoMeta;
   slug: string;
   category?: (string | null) | ArticleCategory;
   /**
@@ -2104,16 +2120,10 @@ export interface PayloadLlmInstruction {
  * via the `definition` "pieces_select".
  */
 export interface PiecesSelect<T extends boolean = true> {
-  state?: T;
   heldByCheckout?: T;
-  slug?: T;
   title?: T;
   photos?: T;
   description?: T;
-  brands?: T;
-  category?: T;
-  drop?: T;
-  styles?: T;
   season?:
     | T
     | {
@@ -2141,10 +2151,26 @@ export interface PiecesSelect<T extends boolean = true> {
         from?: T;
         id?: T;
       };
+  meta?: T | SeoMetaSelect<T>;
+  state?: T;
+  slug?: T;
+  brands?: T;
+  category?: T;
+  drop?: T;
+  styles?: T;
   createdBy?: T;
   updatedBy?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "SeoMeta_select".
+ */
+export interface SeoMetaSelect<T extends boolean = true> {
+  title?: T;
+  description?: T;
+  image?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2153,11 +2179,12 @@ export interface PiecesSelect<T extends boolean = true> {
 export interface DropsSelect<T extends boolean = true> {
   name?: T;
   slug?: T;
+  description?: T;
+  pieces?: T;
+  meta?: T | SeoMetaSelect<T>;
   releaseAt?: T;
   releasedAt?: T;
   dropLimit?: T;
-  description?: T;
-  pieces?: T;
   createdBy?: T;
   updatedBy?: T;
   updatedAt?: T;
@@ -2172,6 +2199,7 @@ export interface BrandsSelect<T extends boolean = true> {
   image?: T;
   description?: T;
   slug?: T;
+  meta?: T | SeoMetaSelect<T>;
   website?: T;
   createdBy?: T;
   updatedBy?: T;
@@ -2474,6 +2502,7 @@ export interface ArticlesSelect<T extends boolean = true> {
   excerpt?: T;
   cover?: T;
   content?: T;
+  meta?: T | SeoMetaSelect<T>;
   slug?: T;
   category?: T;
   publishedAt?: T;

@@ -2,8 +2,14 @@ import { createFileRoute, getRouteApi, redirect } from "@tanstack/react-router";
 
 import { CatalogueListing } from "@/components/shop/catalogue/catalogue-listing";
 import { getCatalogue } from "@/modules/ecommerce/catalogue/catalogue.function";
+import { pieceListingStructuredData } from "@/modules/ecommerce/catalogue/listing-structured-data";
 import { shopSearch } from "@/modules/ecommerce/catalogue/shop.schema";
-import { listingPath, pageSeo, siteNameFrom } from "@/modules/system/site/seo";
+import {
+  isFiltered,
+  listingPath,
+  pageSeo,
+  siteNameFrom,
+} from "@/modules/system/site/seo";
 
 const route = getRouteApi("/_frontend/shop");
 
@@ -27,10 +33,22 @@ export const Route = createFileRoute("/_frontend/shop")({
   // Checkout checks every Piece again, so a Piece shown Available a little too long is harmless
   staleTime: 30_000,
   component: CataloguePage,
-  head: ({ match, matches }) =>
-    pageSeo(matches, {
+  head: ({ loaderData, match, matches }) => {
+    const path = listingPath("/shop", match.loaderDeps);
+
+    return pageSeo(matches, {
       title: "Catalogue",
       description: `Every Piece available from ${siteNameFrom(matches)} right now: one of one, measured flat and sold once.`,
-      path: listingPath("/shop", match.loaderDeps),
-    }),
+      path,
+      // A filtered page counts as the unfiltered one, which lists other Pieces
+      structuredData:
+        loaderData === undefined || isFiltered(match.loaderDeps)
+          ? undefined
+          : (site) =>
+              pieceListingStructuredData(
+                { name: "Catalogue", path, pieces: loaderData.pieces },
+                site
+              ),
+    });
+  },
 });

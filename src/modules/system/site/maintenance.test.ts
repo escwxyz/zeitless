@@ -22,6 +22,7 @@ describe(maintenanceRedirect, () => {
     "/api/auth/get-session",
     "/api/stripe/webhook",
     "/_serverFn/abc",
+    "/robots.txt",
   ])("leaves %s alone while closed", (pathname) => {
     expect(maintenanceRedirect(pathname, "true")).toBeNull();
   });

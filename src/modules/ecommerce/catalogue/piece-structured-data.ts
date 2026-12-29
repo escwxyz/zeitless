@@ -1,12 +1,8 @@
-import type {
-  BreadcrumbList,
-  ItemAvailability,
-  Product,
-  Thing,
-  WithContext,
-} from "schema-dts";
+import type { ItemAvailability, Product, Thing, WithContext } from "schema-dts";
 
+import { pagePath } from "@/modules/system/site/page-paths";
 import type { SeoSite } from "@/modules/system/site/seo";
+import { breadcrumbs } from "@/modules/system/site/structured-data";
 
 import type { PieceView } from "./piece-view";
 
@@ -32,9 +28,11 @@ export const pieceSummary = ({
 export function pieceStructuredData(
   piece: PieceView,
   categorySlug: string | undefined,
-  { name, absoluteUrl }: SeoSite
+  site: SeoSite
 ): WithContext<Thing>[] {
-  const url = absoluteUrl(`/pieces/${piece.slug}`);
+  const { absoluteUrl } = site;
+  const path = pagePath("pieces", piece.slug);
+  const url = absoluteUrl(path);
 
   const product: WithContext<Product> = {
     "@context": "https://schema.org",
@@ -59,30 +57,18 @@ export function pieceStructuredData(
           },
   };
 
-  const trail = [
-    { name, item: absoluteUrl("/") },
-    ...(piece.category === null || categorySlug === undefined
-      ? []
-      : [
-          {
-            name: piece.category,
-            item: absoluteUrl(
-              `/shop?category=${encodeURIComponent(categorySlug)}`
-            ),
-          },
-        ]),
-    { name: piece.title, item: url },
+  return [
+    product,
+    breadcrumbs(site, [
+      ...(piece.category === null || categorySlug === undefined
+        ? []
+        : [
+            {
+              name: piece.category,
+              path: `/shop?category=${encodeURIComponent(categorySlug)}`,
+            },
+          ]),
+      { name: piece.title, path },
+    ]),
   ];
-
-  const breadcrumbs: WithContext<BreadcrumbList> = {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: trail.map((step, index) => ({
-      "@type": "ListItem",
-      position: index + 1,
-      ...step,
-    })),
-  };
-
-  return [product, breadcrumbs];
 }

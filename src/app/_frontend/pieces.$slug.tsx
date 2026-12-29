@@ -100,9 +100,10 @@ export const Route = createFileRoute("/_frontend/pieces/$slug")({
       return pageSeo(matches, { title: "Piece", noIndex: true });
     }
 
-    const { category, piece } = loaderData;
+    const { category, meta, piece } = loaderData;
 
     return pageSeo(matches, {
+      meta,
       title: piece.title,
       description: pieceSummary(piece),
       path: `/pieces/${piece.slug}`,

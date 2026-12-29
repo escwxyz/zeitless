@@ -18,16 +18,28 @@ export const Brands: CollectionConfig = {
   },
   versions: false,
   fields: [
-    { name: "name", type: "text", required: true, unique: true },
     {
-      name: "image",
-      type: "upload",
-      relationTo: "images",
-      required: false,
-      hasMany: false,
+      type: "tabs",
+      // The SEO plugin adds its tab after this one. Payload only shows fields in the sidebar from
+      // outside the tabs.
+      tabs: [
+        {
+          label: "Brand",
+          fields: [
+            { name: "name", type: "text", required: true, unique: true },
+            {
+              name: "image",
+              type: "upload",
+              relationTo: "images",
+              required: false,
+              hasMany: false,
+            },
+            { name: "description", type: "textarea", required: true },
+            { name: "slug", type: "slug", useAsSlug: "name" },
+          ],
+        },
+      ],
     },
-    { name: "description", type: "textarea", required: true },
-    { name: "slug", type: "slug", useAsSlug: "name" },
     {
       name: "website",
       type: "text",

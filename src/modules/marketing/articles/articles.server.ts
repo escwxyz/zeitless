@@ -10,6 +10,7 @@ import {
 import { PIECE_FIELDS } from "@/modules/ecommerce/catalogue/piece-view";
 import { pieceViews } from "@/modules/ecommerce/catalogue/piece-view.server";
 import type { Currency } from "@/modules/ecommerce/pricing/currencies";
+import { readPageMeta } from "@/modules/system/site/page-meta.server";
 import type { Article, ArticlesSelect } from "@/payload-types";
 
 import { referencedIds } from "./article-content";
@@ -270,7 +271,12 @@ export function createJournal(
       payload.find({
         collection: "articles",
         where: { slug: { equals: slug } },
-        select: { ...SUMMARY_FIELDS, content: true },
+        select: {
+          ...SUMMARY_FIELDS,
+          content: true,
+          meta: true,
+          updatedAt: true,
+        },
         depth: 0,
         limit: 1,
         ...(preview ? { draft: true, overrideAccess: true } : asVisitor),
@@ -294,12 +300,20 @@ export function createJournal(
       ...asVisitor,
     });
 
-    const [[summary, ...more], found] = await Promise.all([
+    const [[summary, ...more], found, meta] = await Promise.all([
       summaries([doc, ...others], categories),
       references(doc.content),
+      readPageMeta(payload, doc.meta),
     ]);
 
-    return { article: summary, content: doc.content, references: found, more };
+    return {
+      article: summary,
+      content: doc.content,
+      references: found,
+      more,
+      meta,
+      updatedAt: doc.updatedAt,
+    };
   }
 
   return { browse, article, coverStory };

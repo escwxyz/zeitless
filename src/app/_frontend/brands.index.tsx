@@ -2,6 +2,7 @@ import { createFileRoute, getRouteApi, Link } from "@tanstack/react-router";
 
 import type { Facets } from "@/modules/ecommerce/catalogue/catalogue.function";
 import { pageSeo, siteNameFrom } from "@/modules/system/site/seo";
+import { breadcrumbs } from "@/modules/system/site/structured-data";
 
 const layout = getRouteApi("/_frontend");
 
@@ -99,5 +100,8 @@ export const Route = createFileRoute("/_frontend/brands/")({
       title: "Brands",
       description: `Browse all Brands at ${siteNameFrom(matches)} from A to Z and explore their available and archived Pieces.`,
       path: "/brands",
+      structuredData: (site) => [
+        breadcrumbs(site, [{ name: "Brands", path: "/brands" }]),
+      ],
     }),
 });

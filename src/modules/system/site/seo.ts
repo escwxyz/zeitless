@@ -12,6 +12,9 @@ const layoutData = z.object({
   }),
 });
 
+/** Shown for a shared page without an image of its own. From `public/`, 1200×630. */
+export const DEFAULT_OG_IMAGE = "/og.png";
+
 type Matches = readonly { routeId: string; loaderData?: unknown }[];
 
 /** What a page's structured data says about the shop, and its addresses in full. */
@@ -21,13 +24,23 @@ export interface SeoSite {
   absoluteUrl: (path: string) => string;
 }
 
+/** What Staff wrote for one page in the admin, which wins over what the page says by itself. */
+export interface PageMeta {
+  /** The whole title: the shop's name isn't added to it. */
+  title?: string;
+  description?: string;
+  image?: { url: string; alt: string };
+}
+
 interface PageSeo {
+  meta?: PageMeta;
   /** The shop's name is added to it. Without one, the page is titled like the shop itself. */
   title?: string;
   /** The shop's own description when missing. */
   description?: string;
   /** The page's one address, for search engines and shared links. */
   path?: string;
+  /** The shop's own image when missing. */
   image?: { url: string; alt: string };
   /** When an Article was published. Only an Article has this. */
   article?: { publishedAt: string | null };
@@ -48,33 +61,36 @@ interface MetaTag {
 const MAX_DESCRIPTION = 160;
 
 /** Text on one line, cut between words to what search engines show of a description. */
-export function metaDescription(text: string): string {
+export function metaDescription(text: string, max = MAX_DESCRIPTION): string {
   const line = text.replaceAll(/\s+/gu, " ").trim();
 
-  if (line.length <= MAX_DESCRIPTION) {
+  if (line.length <= max) {
     return line;
   }
 
-  const cut = line.slice(0, MAX_DESCRIPTION);
+  const cut = line.slice(0, max);
   const lastSpace = cut.lastIndexOf(" ");
 
-  return `${cut.slice(0, lastSpace === -1 ? MAX_DESCRIPTION - 1 : lastSpace)}…`;
+  return `${cut.slice(0, lastSpace === -1 ? max - 1 : lastSpace)}…`;
 }
+
+type ListingSearch = { page?: number } & Record<
+  string,
+  string | number | boolean | undefined
+>;
+
+/** Whether a page of results shows only some of them, whichever page it is. */
+export const isFiltered = ({ page: _page, ...filters }: ListingSearch) =>
+  Object.values(filters).some((value) => value !== undefined);
 
 /**
  * The address search engines should list a page of results under. Filters make endless
  * combinations of the same results, so a filtered page counts as the unfiltered one.
  */
-export function listingPath(
-  path: string,
-  {
-    page = 1,
-    ...filters
-  }: { page?: number } & Record<string, string | number | boolean | undefined>
-): string {
-  const filtered = Object.values(filters).some((value) => value !== undefined);
+export function listingPath(path: string, search: ListingSearch): string {
+  const { page = 1 } = search;
 
-  return filtered || page === 1 ? path : `${path}?page=${page}`;
+  return isFiltered(search) || page === 1 ? path : `${path}?page=${page}`;
 }
 
 /** The shop, from what the storefront layout loaded. */
@@ -89,27 +105,33 @@ function siteFrom(matches: Matches) {
 /** The shop's name in a route's `head`. */
 export const siteNameFrom = (matches: Matches) => siteFrom(matches).name;
 
-/** The tags of a storefront page, for its route's `head`. */
-export function pageSeo(
-  matches: Matches,
-  {
-    title,
-    description,
-    path,
-    image,
-    article,
-    noIndex = false,
-    structuredData,
-  }: PageSeo = {}
+/** How a page is titled, described and pictured: by Staff, by itself or like the shop, in that order. */
+function pageTexts(
+  site: { name: string; tagline: string; description: string },
+  { meta = {}, title, description, image }: PageSeo
 ) {
-  const site = siteFrom(matches);
-
-  const fullTitle =
+  const ownTitle =
     title === undefined
       ? `${site.name} · ${site.tagline}`
       : `${title} · ${site.name}`;
 
-  const summary = metaDescription(description ?? site.description);
+  return {
+    fullTitle: meta.title ?? ownTitle,
+    // Shared links name the shop separately
+    sharedTitle: meta.title ?? title ?? ownTitle,
+    summary: metaDescription(
+      meta.description ?? description ?? site.description
+    ),
+    shared: meta.image ?? image ?? { url: DEFAULT_OG_IMAGE, alt: site.name },
+  };
+}
+
+/** The tags of a storefront page, for its route's `head`. */
+export function pageSeo(matches: Matches, page: PageSeo = {}) {
+  const { path, article, noIndex = false, structuredData } = page;
+  const site = siteFrom(matches);
+
+  const { fullTitle, sharedTitle, summary, shared } = pageTexts(site, page);
 
   const meta: MetaTag[] = [
     { title: fullTitle },
@@ -128,12 +150,9 @@ export function pageSeo(
       property: "og:type",
       content: article === undefined ? "website" : "article",
     },
-    { property: "og:title", content: title ?? fullTitle },
+    { property: "og:title", content: sharedTitle },
     { property: "og:description", content: summary },
-    {
-      name: "twitter:card",
-      content: image === undefined ? "summary" : "summary_large_image",
-    }
+    { name: "twitter:card", content: "summary_large_image" }
   );
 
   if (article !== undefined && article.publishedAt !== null) {
@@ -151,12 +170,10 @@ export function pageSeo(
 
   const absoluteUrl = (to: string) => new URL(to, siteUrl).href;
 
-  if (image !== undefined) {
-    meta.push(
-      { property: "og:image", content: absoluteUrl(image.url) },
-      { property: "og:image:alt", content: image.alt }
-    );
-  }
+  meta.push(
+    { property: "og:image", content: absoluteUrl(shared.url) },
+    { property: "og:image:alt", content: shared.alt }
+  );
 
   for (const data of structuredData?.({
     name: site.name,

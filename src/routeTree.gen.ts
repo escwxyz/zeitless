@@ -12,6 +12,8 @@ import { Route as rootRouteImport } from './app/__root'
 import { Route as FrontendRouteImport } from './app/_frontend'
 import { Route as PayloadRouteImport } from './app/_payload'
 import { Route as MaintenanceRouteImport } from './app/maintenance'
+import { Route as RobotsDottxtRouteImport } from './app/robots[.]txt'
+import { Route as SitemapDotxmlRouteImport } from './app/sitemap[.]xml'
 import { Route as FrontendIndexRouteImport } from './app/_frontend/index'
 import { Route as FrontendAuthedRouteImport } from './app/_frontend/_authed'
 import { Route as FrontendGuestRouteImport } from './app/_frontend/_guest'
@@ -49,6 +51,16 @@ const PayloadRoute = PayloadRouteImport.update({
 const MaintenanceRoute = MaintenanceRouteImport.update({
   id: '/maintenance',
   path: '/maintenance',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
+  id: '/robots.txt',
+  path: '/robots.txt',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FrontendIndexRoute = FrontendIndexRouteImport.update({
@@ -181,6 +193,8 @@ const FrontendNewsConfirmTokenRoute =
 export interface FileRoutesByFullPath {
   '/': typeof FrontendIndexRoute
   '/maintenance': typeof MaintenanceRoute
+  '/robots.txt': typeof RobotsDottxtRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/archive': typeof FrontendArchiveRoute
   '/cart': typeof FrontendCartRoute
   '/shop': typeof FrontendShopRoute
@@ -207,6 +221,8 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof FrontendIndexRoute
   '/maintenance': typeof MaintenanceRoute
+  '/robots.txt': typeof RobotsDottxtRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/archive': typeof FrontendArchiveRoute
   '/cart': typeof FrontendCartRoute
   '/shop': typeof FrontendShopRoute
@@ -235,6 +251,8 @@ export interface FileRoutesById {
   '/_frontend': typeof FrontendRouteWithChildren
   '/_payload': typeof PayloadRouteWithChildren
   '/maintenance': typeof MaintenanceRoute
+  '/robots.txt': typeof RobotsDottxtRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/_frontend/_authed': typeof FrontendAuthedRouteWithChildren
   '/_frontend/_guest': typeof FrontendGuestRouteWithChildren
   '/_frontend/archive': typeof FrontendArchiveRoute
@@ -266,6 +284,8 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/maintenance'
+    | '/robots.txt'
+    | '/sitemap.xml'
     | '/archive'
     | '/cart'
     | '/shop'
@@ -292,6 +312,8 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/maintenance'
+    | '/robots.txt'
+    | '/sitemap.xml'
     | '/archive'
     | '/cart'
     | '/shop'
@@ -319,6 +341,8 @@ export interface FileRouteTypes {
     | '/_frontend'
     | '/_payload'
     | '/maintenance'
+    | '/robots.txt'
+    | '/sitemap.xml'
     | '/_frontend/_authed'
     | '/_frontend/_guest'
     | '/_frontend/archive'
@@ -350,6 +374,8 @@ export interface RootRouteChildren {
   FrontendRoute: typeof FrontendRouteWithChildren
   PayloadRoute: typeof PayloadRouteWithChildren
   MaintenanceRoute: typeof MaintenanceRoute
+  RobotsDottxtRoute: typeof RobotsDottxtRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiStripeWebhookRoute: typeof ApiStripeWebhookRoute
 }
@@ -375,6 +401,20 @@ declare module '@tanstack/react-router' {
       path: '/maintenance'
       fullPath: '/maintenance'
       preLoaderRoute: typeof MaintenanceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/robots.txt': {
+      id: '/robots.txt'
+      path: '/robots.txt'
+      fullPath: '/robots.txt'
+      preLoaderRoute: typeof RobotsDottxtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_frontend/': {
@@ -644,6 +684,8 @@ const rootRouteChildren: RootRouteChildren = {
   FrontendRoute: FrontendRouteWithChildren,
   PayloadRoute: PayloadRouteWithChildren,
   MaintenanceRoute: MaintenanceRoute,
+  RobotsDottxtRoute: RobotsDottxtRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiStripeWebhookRoute: ApiStripeWebhookRoute,
 }

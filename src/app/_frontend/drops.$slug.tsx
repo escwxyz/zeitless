@@ -18,6 +18,7 @@ import {
   dropSearch,
   getDrop,
 } from "@/modules/ecommerce/catalogue/catalogue.function";
+import { pieceListingStructuredData } from "@/modules/ecommerce/catalogue/listing-structured-data";
 import { PieceCard } from "@/modules/ecommerce/catalogue/piece-card.component";
 import { listingPath, pageSeo } from "@/modules/system/site/seo";
 
@@ -175,12 +176,20 @@ export const Route = createFileRoute("/_frontend/drops/$slug")({
       return pageSeo(matches, { title: "Drop", noIndex: true });
     }
 
-    const { drop } = loaderData;
+    const { drop, meta, pieces } = loaderData;
+    const description = drop.description ?? undefined;
+    const path = listingPath(`/drops/${params.slug}`, match.loaderDeps);
 
     return pageSeo(matches, {
+      meta,
       title: drop.name,
-      description: drop.description ?? undefined,
-      path: listingPath(`/drops/${params.slug}`, match.loaderDeps),
+      description,
+      path,
+      structuredData: (site) =>
+        pieceListingStructuredData(
+          { name: drop.name, description, path, pieces },
+          site
+        ),
     });
   },
 });

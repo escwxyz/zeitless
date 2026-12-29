@@ -3,9 +3,15 @@ import { createFileRoute, getRouteApi, Link } from "@tanstack/react-router";
 import { Pagination } from "@/components/shop/pagination";
 import { flattenCategories } from "@/modules/ecommerce/catalogue/category-tree";
 import { ArticleCard } from "@/modules/marketing/articles/article-card.component";
+import { journalStructuredData } from "@/modules/marketing/articles/article-structured-data";
 import { getJournal } from "@/modules/marketing/articles/articles.function";
 import { journalSearch } from "@/modules/marketing/articles/articles.schema";
-import { listingPath, pageSeo, siteNameFrom } from "@/modules/system/site/seo";
+import {
+  isFiltered,
+  listingPath,
+  pageSeo,
+  siteNameFrom,
+} from "@/modules/system/site/seo";
 
 const route = getRouteApi("/_frontend/journal/");
 
@@ -80,10 +86,22 @@ export const Route = createFileRoute("/_frontend/journal/")({
   loader: async ({ deps }) => await getJournal({ data: deps }),
   staleTime: 5 * 60_000,
   component: JournalPage,
-  head: ({ match, matches }) =>
-    pageSeo(matches, {
+  head: ({ loaderData, match, matches }) => {
+    const path = listingPath("/journal", match.loaderDeps);
+
+    return pageSeo(matches, {
       title: "Journal",
       description: `How ${siteNameFrom(matches)} sources, measures and cares for secondhand Pieces, and the stories behind them.`,
-      path: listingPath("/journal", match.loaderDeps),
-    }),
+      path,
+      // A category counts as the whole Journal, which lists other Articles
+      structuredData:
+        loaderData === undefined || isFiltered(match.loaderDeps)
+          ? undefined
+          : (site) =>
+              journalStructuredData(
+                { articles: loaderData.articles, path },
+                site
+              ),
+    });
+  },
 });

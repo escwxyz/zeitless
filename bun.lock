@@ -13,6 +13,7 @@
         "@payloadcms/email-resend": "4.0.0-beta.15",
         "@payloadcms/plugin-nested-docs": "4.0.0-beta.15",
         "@payloadcms/plugin-search": "4.0.0-beta.15",
+        "@payloadcms/plugin-seo": "4.0.0-beta.15",
         "@payloadcms/richtext-lexical": "4.0.0-beta.15",
         "@payloadcms/storage-r2": "4.0.0-beta.15",
         "@payloadcms/tanstack-start": "4.0.0-beta.15",
@@ -647,6 +648,8 @@
     "@payloadcms/plugin-nested-docs": ["@payloadcms/plugin-nested-docs@4.0.0-beta.15", "", { "peerDependencies": { "payload": "4.0.0-beta.15" } }, "sha512-6C8CSBQQ/JMdkblGkDA9fdPg/6CISOKuANKz8Q/T3/sX+UM+TnlBaAe0/JM+y+P5yfr5UfACXduKo+cHV2IpKA=="],
 
     "@payloadcms/plugin-search": ["@payloadcms/plugin-search@4.0.0-beta.15", "", { "dependencies": { "@payloadcms/next": "4.0.0-beta.15", "@payloadcms/ui": "4.0.0-beta.15" }, "peerDependencies": { "payload": "4.0.0-beta.15", "react": "^19.3.1", "react-dom": "^19.3.1" } }, "sha512-7vENZtDorANGWGpKzkGX/rQIa+wuICC1cVN7ttixEwjqaB/FAwqzl1XXg8138aCRq+Svm6C69nEwjDRR86w06A=="],
+
+    "@payloadcms/plugin-seo": ["@payloadcms/plugin-seo@4.0.0-beta.15", "", { "dependencies": { "@payloadcms/translations": "4.0.0-beta.15", "@payloadcms/ui": "4.0.0-beta.15" }, "peerDependencies": { "payload": "4.0.0-beta.15", "react": "^19.3.1", "react-dom": "^19.3.1" } }, "sha512-PpY/tjCj+td9AmHB702xIODqqC/wJXBq4i8OcrvNVT2DVtkskI6eLZhwMrPIGQ2Z7shTkjmnqyvsSeUkib6JSw=="],
 
     "@payloadcms/richtext-lexical": ["@payloadcms/richtext-lexical@4.0.0-beta.15", "", { "dependencies": { "@lexical/clipboard": "0.53.0", "@lexical/headless": "0.53.0", "@lexical/html": "0.53.0", "@lexical/link": "0.53.0", "@lexical/list": "0.53.0", "@lexical/mark": "0.53.0", "@lexical/markdown": "0.53.0", "@lexical/react": "0.53.0", "@lexical/rich-text": "0.53.0", "@lexical/selection": "0.53.0", "@lexical/table": "0.53.0", "@lexical/utils": "0.53.0", "@payloadcms/translations": "4.0.0-beta.15", "@payloadcms/ui": "4.0.0-beta.15", "acorn": "8.16.0", "csstype": "3.2.3", "dequal": "2.0.3", "escape-html": "1.0.3", "jsox": "1.2.125", "lexical": "0.53.0", "mdast-util-from-markdown": "2.0.3", "mdast-util-mdx-jsx": "3.2.0", "micromark-extension-mdx-jsx": "3.0.2", "qs-esm": "8.0.1", "react-error-boundary": "6.1.1", "ts-essentials": "10.0.3", "uuid": "14.0.0" }, "peerDependencies": { "@faceless-ui/modal": "3.0.2", "@faceless-ui/scroll-info": "2.0.0", "payload": "4.0.0-beta.15", "react": "^19.3.1", "react-dom": "^19.3.1" } }, "sha512-2RrdHPn03kSujF81i13G10f+vWJFQOKiOxvJX9/aEfLUc8Pu63xP3nR7iUzaqYPZZPluTWTZcElKqbsWy7XxPA=="],
 

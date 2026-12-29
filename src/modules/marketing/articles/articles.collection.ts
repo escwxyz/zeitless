@@ -59,42 +59,61 @@ export const Articles: CollectionConfig = {
   // The one collection with versions: Staff prepare changes to a published Article as a draft
   versions: { drafts: true, maxPerDoc: 20 },
   fields: [
-    { name: "title", type: "text", required: true },
     {
-      name: "excerpt",
-      type: "textarea",
-      required: true,
-      maxLength: 200,
-      admin: {
-        description:
-          "One or two sentences for the Journal, search engines and shared links.",
-      },
-    },
-    { name: "cover", type: "upload", relationTo: "images", required: true },
-    {
-      name: "content",
-      type: "richText",
-      required: true,
-      editor: lexicalEditor({
-        features: [
-          FixedToolbarFeature(),
-          InlineToolbarFeature(),
-          ParagraphFeature(),
-          // The title is the page's only h1
-          HeadingFeature({ enabledHeadingSizes: ["h2", "h3"] }),
-          BoldFeature(),
-          ItalicFeature(),
-          UnorderedListFeature(),
-          OrderedListFeature(),
-          BlockquoteFeature(),
-          HorizontalRuleFeature(),
-          LinkFeature({ enabledCollections: ["articles", "drops", "pieces"] }),
-          BlocksFeature({
-            blocks: [PiecesBlock, PhotoBlock, CalloutBlock],
-            inlineBlocks: [PieceMentionBlock],
-          }),
-        ],
-      }),
+      type: "tabs",
+      // The SEO plugin adds its tab after this one. Payload only shows fields in the sidebar from
+      // outside the tabs.
+      tabs: [
+        {
+          label: "Article",
+          fields: [
+            { name: "title", type: "text", required: true },
+            {
+              name: "excerpt",
+              type: "textarea",
+              required: true,
+              maxLength: 200,
+              admin: {
+                description:
+                  "One or two sentences for the Journal, search engines and shared links.",
+              },
+            },
+            {
+              name: "cover",
+              type: "upload",
+              relationTo: "images",
+              required: true,
+            },
+            {
+              name: "content",
+              type: "richText",
+              required: true,
+              editor: lexicalEditor({
+                features: [
+                  FixedToolbarFeature(),
+                  InlineToolbarFeature(),
+                  ParagraphFeature(),
+                  // The title is the page's only h1
+                  HeadingFeature({ enabledHeadingSizes: ["h2", "h3"] }),
+                  BoldFeature(),
+                  ItalicFeature(),
+                  UnorderedListFeature(),
+                  OrderedListFeature(),
+                  BlockquoteFeature(),
+                  HorizontalRuleFeature(),
+                  LinkFeature({
+                    enabledCollections: ["articles", "drops", "pieces"],
+                  }),
+                  BlocksFeature({
+                    blocks: [PiecesBlock, PhotoBlock, CalloutBlock],
+                    inlineBlocks: [PieceMentionBlock],
+                  }),
+                ],
+              }),
+            },
+          ],
+        },
+      ],
     },
     {
       name: "slug",
