@@ -8,7 +8,7 @@ import {
   AccordionTrigger,
 } from "@ui-sdk/react/accordion";
 import { useSetAtom } from "jotai";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import type { ReactNode, RefObject } from "react";
 
 import { cartOpenAtom } from "@/atoms/ui";
@@ -168,7 +168,28 @@ export function PieceSpec({
   return (
     <article className="flex flex-col gap-5 lg:py-2 lg:pr-1">
       <header className="flex flex-col gap-2">
-        <p className="eyebrow text-ink-muted">{piece.brands.join(" × ")}</p>
+        <p className="eyebrow text-ink-muted">
+          {piece.brands.map((name, index) => {
+            const brand = facets.brands.find(({ label }) => label === name);
+
+            return (
+              <Fragment key={name}>
+                {index > 0 ? " × " : null}
+                {brand ? (
+                  <Link
+                    className="hover:text-ink underline underline-offset-4"
+                    params={{ slug: brand.value }}
+                    to="/brands/$slug"
+                  >
+                    {name}
+                  </Link>
+                ) : (
+                  name
+                )}
+              </Fragment>
+            );
+          })}
+        </p>
         <h1 className="font-editorial text-headline text-ink">{piece.title}</h1>
         <p className="meta-mono text-ink-muted">
           Size {piece.sizeLabel}
