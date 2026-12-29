@@ -33,17 +33,56 @@ import { imageFileUrl } from "@/modules/system/media/image-file-url";
 import { Images } from "@/modules/system/media/images.collection";
 import { Videos } from "@/modules/system/media/videos.collection";
 import { LegalPages } from "@/modules/system/site/legal-pages.global";
+import { DEFAULT_SITE } from "@/modules/system/site/site-defaults";
 import { SiteSettings } from "@/modules/system/site/site-settings.global";
 import { plugins } from "@/plugins";
 import { configEmailAdapter } from "@/plugins/email";
 
 const { dirname } = import.meta;
 
+const ADMIN_DESCRIPTION = `Where Staff run ${DEFAULT_SITE.name}.`;
+
 export default buildConfig({
   admin: {
     user: Users.slug,
     importMap: {
       baseDir: dirname,
+    },
+    components: {
+      beforeNav: ["/modules/system/site/brand.admin#AdminNavBrand"],
+      graphics: { Logo: "/modules/system/site/brand.admin#AdminLogo" },
+    },
+    meta: {
+      titleSuffix: `· ${DEFAULT_SITE.name}`,
+      description: ADMIN_DESCRIPTION,
+      // From `public/`
+      icons: [
+        {
+          rel: "icon",
+          type: "image/png",
+          sizes: "96x96",
+          url: "/favicon-96x96.png",
+        },
+        {
+          rel: "apple-touch-icon",
+          sizes: "180x180",
+          url: "/apple-touch-icon.png",
+        },
+      ],
+      openGraph: {
+        siteName: DEFAULT_SITE.name,
+        title: `${DEFAULT_SITE.name} Admin`,
+        description: ADMIN_DESCRIPTION,
+        images: [
+          {
+            // In full, as Payload would otherwise resolve it against localhost
+            url: new URL("/admin-og.png", env.BETTER_AUTH_URL).href,
+            width: 1200,
+            height: 630,
+            alt: DEFAULT_SITE.name,
+          },
+        ],
+      },
     },
   },
   collections: [
