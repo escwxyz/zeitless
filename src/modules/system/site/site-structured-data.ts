@@ -23,7 +23,8 @@ export function siteStructuredData({
     "@type": "Organization",
     name,
     url,
-    logo: absoluteUrl("/favicon-96x96.png"),
+    // Search engines want at least 112×112
+    logo: absoluteUrl("/web-app-manifest-512x512.png"),
   };
 
   return [website, organization];

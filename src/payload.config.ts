@@ -33,6 +33,7 @@ import { imageFileUrl } from "@/modules/system/media/image-file-url";
 import { Images } from "@/modules/system/media/images.collection";
 import { Videos } from "@/modules/system/media/videos.collection";
 import { LegalPages } from "@/modules/system/site/legal-pages.global";
+import { DEFAULT_OG_IMAGE } from "@/modules/system/site/seo";
 import { DEFAULT_SITE } from "@/modules/system/site/site-defaults";
 import { SiteSettings } from "@/modules/system/site/site-settings.global";
 import { plugins } from "@/plugins";
@@ -76,7 +77,7 @@ export default buildConfig({
         images: [
           {
             // In full, as Payload would otherwise resolve it against localhost
-            url: new URL("/admin-og.png", env.BETTER_AUTH_URL).href,
+            url: new URL(DEFAULT_OG_IMAGE, env.BETTER_AUTH_URL).href,
             width: 1200,
             height: 630,
             alt: DEFAULT_SITE.name,

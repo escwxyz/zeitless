@@ -21,8 +21,14 @@ import { LogbookPreview } from "@/components/shop/logbook-preview";
 import { Pagination } from "@/components/shop/pagination";
 import { getCatalogue } from "@/modules/ecommerce/catalogue/catalogue.function";
 import { catalogueFilters } from "@/modules/ecommerce/catalogue/catalogue.schema";
+import { pieceListingStructuredData } from "@/modules/ecommerce/catalogue/listing-structured-data";
 import type { PieceView } from "@/modules/ecommerce/catalogue/piece-view";
-import { listingPath, pageSeo, siteNameFrom } from "@/modules/system/site/seo";
+import {
+  isFiltered,
+  listingPath,
+  pageSeo,
+  siteNameFrom,
+} from "@/modules/system/site/seo";
 
 const route = getRouteApi("/_frontend/archive");
 const layout = getRouteApi("/_frontend");
@@ -138,10 +144,22 @@ export const Route = createFileRoute("/_frontend/archive")({
   // Sold and Retired Pieces rarely change
   staleTime: 5 * 60_000,
   component: ArchivePage,
-  head: ({ match, matches }) =>
-    pageSeo(matches, {
+  head: ({ loaderData, match, matches }) => {
+    const path = listingPath("/archive", match.loaderDeps);
+
+    return pageSeo(matches, {
       title: "Archive",
       description: `Every Sold and Retired Piece in the ${siteNameFrom(matches)} archive, preserved with measurements.`,
-      path: listingPath("/archive", match.loaderDeps),
-    }),
+      path,
+      // A filtered page counts as the unfiltered one, which lists other Pieces
+      structuredData:
+        loaderData === undefined || isFiltered(match.loaderDeps)
+          ? undefined
+          : (site) =>
+              pieceListingStructuredData(
+                { name: "Archive", path, pieces: loaderData.pieces },
+                site
+              ),
+    });
+  },
 });

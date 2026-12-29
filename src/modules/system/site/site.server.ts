@@ -22,7 +22,7 @@ const isWritten = (updatedAt: string | null | undefined): updatedAt is string =>
   updatedAt !== null && updatedAt !== undefined;
 
 /** The Legal Pages that have been written. */
-async function writtenLegalPages(payload: BasePayload) {
+export async function writtenLegalPages(payload: BasePayload) {
   const pages = await Promise.all(
     LEGAL_PAGES.map(async ({ slug }) => {
       const { title, updatedAt } = await payload.findGlobal({

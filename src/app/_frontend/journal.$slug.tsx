@@ -106,16 +106,17 @@ export const Route = createFileRoute("/_frontend/journal/$slug")({
       return pageSeo(matches, { title: "Journal", noIndex: true });
     }
 
-    const { article, preview } = loaderData;
+    const { article, meta, preview, updatedAt } = loaderData;
 
     return pageSeo(matches, {
+      meta,
       title: article.title,
       description: article.excerpt,
       path: `/journal/${article.slug}`,
       image: article.cover ?? undefined,
       article: { publishedAt: article.publishedAt },
       noIndex: preview,
-      structuredData: (site) => articleStructuredData(article, site),
+      structuredData: (site) => articleStructuredData(article, updatedAt, site),
     });
   },
 });

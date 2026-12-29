@@ -25,8 +25,37 @@ export const Drops: CollectionConfig = {
   endpoints: dropAnnouncementEndpoints,
   versions: false,
   fields: [
-    { name: "name", type: "text", required: true },
-    { name: "slug", type: "slug", useAsSlug: "name" },
+    {
+      type: "tabs",
+      // The SEO plugin adds its tab after this one. Payload only shows fields in the sidebar from
+      // outside the tabs.
+      tabs: [
+        {
+          label: "Drop",
+          fields: [
+            { name: "name", type: "text", required: true },
+            { name: "slug", type: "slug", useAsSlug: "name" },
+            { name: "description", type: "textarea" },
+            {
+              name: "announcement",
+              type: "ui",
+              admin: {
+                components: {
+                  Field:
+                    "/modules/marketing/drop-announcements/drop-announcement.admin#DropAnnouncementField",
+                },
+              },
+            },
+            {
+              name: "pieces",
+              type: "join",
+              collection: "pieces",
+              on: "drop",
+            },
+          ],
+        },
+      ],
+    },
     {
       name: "releaseAt",
       type: "date",
@@ -59,23 +88,6 @@ export const Drops: CollectionConfig = {
         description:
           "The most Pieces from this Drop one Customer may buy. Leave empty for no limit.",
       },
-    },
-    { name: "description", type: "textarea" },
-    {
-      name: "announcement",
-      type: "ui",
-      admin: {
-        components: {
-          Field:
-            "/modules/marketing/drop-announcements/drop-announcement.admin#DropAnnouncementField",
-        },
-      },
-    },
-    {
-      name: "pieces",
-      type: "join",
-      collection: "pieces",
-      on: "drop",
     },
   ],
   hooks: {

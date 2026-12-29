@@ -2,9 +2,10 @@ export const MAINTENANCE_PATH = "/maintenance";
 
 /**
  * What stays reachable while the shop is closed: the admin panel, so Staff can prepare it, the
- * server functions the panel runs on, and the APIs for sign-in and Stripe's webhook.
+ * server functions the panel runs on, the APIs for sign-in and Stripe's webhook, and the rules for
+ * crawlers, which would take the maintenance page for having none.
  */
-const OPEN_PATHS = ["/admin", "/api", "/_serverFn"];
+const OPEN_PATHS = ["/admin", "/api", "/_serverFn", "/robots.txt"];
 
 const isOpen = (pathname: string) =>
   OPEN_PATHS.some(

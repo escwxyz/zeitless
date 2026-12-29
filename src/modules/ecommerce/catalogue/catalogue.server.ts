@@ -6,6 +6,7 @@ import { asVisitor } from "@/lib/visitor.access";
 import type { Currency } from "@/modules/ecommerce/pricing/currencies";
 import { shippingRates } from "@/modules/ecommerce/shipping/shipping-zones.server";
 import { createJournal } from "@/modules/marketing/articles/articles.server";
+import { readPageMeta } from "@/modules/system/site/page-meta.server";
 
 import { brandSlugs } from "./catalogue.schema";
 import type { CatalogueFilters } from "./catalogue.schema";
@@ -215,7 +216,12 @@ export function createCatalogue(payload: BasePayload, pricing: Pricing) {
     const { docs } = await payload.find({
       collection: "drops",
       where: { slug: { equals: slug } },
-      select: { ...DROP_SUMMARY_FIELDS, description: true, dropLimit: true },
+      select: {
+        ...DROP_SUMMARY_FIELDS,
+        description: true,
+        dropLimit: true,
+        meta: true,
+      },
       depth: 0,
       limit: 1,
       ...asVisitor,
@@ -227,11 +233,10 @@ export function createCatalogue(payload: BasePayload, pricing: Pricing) {
       pageNotFound();
     }
 
-    const results = await pageOfPieces(
-      { drop: { equals: drop.id } },
-      "title",
-      page
-    );
+    const [results, meta] = await Promise.all([
+      pageOfPieces({ drop: { equals: drop.id } }, "title", page),
+      readPageMeta(payload, drop.meta),
+    ]);
 
     return {
       drop: {
@@ -242,6 +247,7 @@ export function createCatalogue(payload: BasePayload, pricing: Pricing) {
         released: drop.releasedAt !== null && drop.releasedAt !== undefined,
         dropLimit: drop.dropLimit ?? null,
       },
+      meta,
       ...results,
       ...pricing,
     };
@@ -311,7 +317,7 @@ export function createCatalogue(payload: BasePayload, pricing: Pricing) {
     const { docs } = await payload.find({
       collection: "pieces",
       where: { slug: { equals: slug } },
-      select: PIECE_FIELDS,
+      select: { ...PIECE_FIELDS, meta: true },
       depth: 0,
       limit: 1,
       ...asVisitor,
@@ -323,14 +329,22 @@ export function createCatalogue(payload: BasePayload, pricing: Pricing) {
       pageNotFound();
     }
 
-    const [[found], category, more, rates] = await Promise.all([
+    const [[found], category, more, rates, meta] = await Promise.all([
       pieceViews(payload, [doc], pricing),
       categoryOf(doc),
       moreLike(doc),
       shippingRates(payload, pricing, asVisitor),
+      readPageMeta(payload, doc.meta),
     ]);
 
-    return { piece: found, category, more, shippingRates: rates, ...pricing };
+    return {
+      piece: found,
+      category,
+      more,
+      shippingRates: rates,
+      meta,
+      ...pricing,
+    };
   }
 
   async function piecesById(ids: string[]) {

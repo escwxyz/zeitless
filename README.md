@@ -54,7 +54,7 @@ To add a secret, add it to `deploy.yml`, `.dev.vars.example` and `src/env.d.ts`.
 
 ### Maintenance mode
 
-While `MAINTENANCE_MODE` in `wrangler.jsonc` is `"true"`, the deployed shop redirects every storefront page to `/maintenance`. `/admin` and `/api` stay open, so Staff can keep preparing the shop. To open it, set the value to `"false"` and merge into `main`. `vp dev` ignores the setting: open `/maintenance` there to see the page.
+While `MAINTENANCE_MODE` in `wrangler.jsonc` is `"true"`, the deployed shop redirects every storefront page to `/maintenance`. `/admin`, `/api` and `/robots.txt` stay open, so Staff can keep preparing the shop. To open it, set the value to `"false"` and merge into `main`. `vp dev` ignores the setting: open `/maintenance` there to see the page.
 
 ### Migrations
 

@@ -261,6 +261,8 @@ describe("Customer catalogue", () => {
         description: "Alpha",
         slug: "alpha",
         image: null,
+        website: null,
+        meta: { title: undefined, description: undefined, image: undefined },
       });
     });
 
