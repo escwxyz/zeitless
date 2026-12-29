@@ -1,0 +1,48 @@
+.brand {
+  display: flex;
+  align-items: center;
+  color: var(--color-text);
+  font-family: "Hanken Grotesk Variable", var(--font-body);
+  font-weight: 600;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.mark {
+  flex-shrink: 0;
+  width: auto;
+}
+
+.logo {
+  flex-direction: column;
+  gap: 1.25rem;
+  font-size: 1.5rem;
+  letter-spacing: 0.22em;
+}
+
+.logo .mark {
+  height: 5rem;
+}
+
+/* Letter spacing also trails the last letter, which would leave the name off center */
+.logo .name {
+  margin-inline-end: -0.22em;
+}
+
+.nav {
+  flex-shrink: 0;
+  gap: 0.625rem;
+  padding: 1rem 1rem 0.5rem;
+  font-size: 0.875rem;
+  letter-spacing: 0.22em;
+  text-decoration: none;
+}
+
+.nav:focus-visible {
+  outline: var(--accessibility-outline);
+  outline-offset: -4px;
+}
+
+.nav .mark {
+  height: 1.5rem;
+}
