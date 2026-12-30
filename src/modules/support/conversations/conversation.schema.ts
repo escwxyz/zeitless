@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { CURRENCIES } from "@/modules/ecommerce/pricing/currencies";
+import { isCountryCode } from "@/modules/ecommerce/shipping/countries";
 import { withoutPrivateParts } from "@/modules/system/analytics/private-urls";
 
 /** The longest message a visitor can send, which bounds what one costs to answer. */
@@ -19,12 +21,17 @@ export type ConversationStatus = (typeof CONVERSATION_STATUSES)[number];
 
 const status = z.enum(CONVERSATION_STATUSES);
 
-/** The page a visitor is on, as Staff may see it. An Order's private link stays private. */
-export const visitorPage = z
-  .string()
-  .max(500)
-  .startsWith("/")
-  .transform(withoutPrivateParts);
+/** Where a visitor writes from. Their browser says so, so nothing may depend on it being true. */
+export const visitorPlace = z.object({
+  /** The page, as Staff may see it. An Order's private link stays private. */
+  page: z.string().max(500).startsWith("/").transform(withoutPrivateParts),
+  /** The currency they see Prices in. */
+  currency: z.enum(CURRENCIES),
+  /** Where they want Orders shipped, if known. */
+  country: z.string().refine(isCountryCode).nullable(),
+});
+
+export type VisitorPlace = z.infer<typeof visitorPlace>;
 
 export const visitorMessage = z.object({
   id: z.string().min(1).max(100),
@@ -40,7 +47,7 @@ export const visitorFrame = z.discriminatedUnion("type", [
     /** The run `useChat` started for this message and waits to see finished. */
     runId: z.string().min(1).max(100),
     message: visitorMessage,
-    page: visitorPage,
+    place: visitorPlace,
   }),
   /** Makes a Staff Request, or takes it back. */
   z.object({ type: z.literal("request-staff") }),
@@ -71,6 +78,10 @@ export const storedMessage = z.object({
   at: z.number(),
   /** Whether a Takeover cut this answer short. */
   interrupted: z.number().transform((value) => value !== 0),
+  /** What the Assistant looked up for this answer. Only Staff see it. */
+  lookups: z
+    .string()
+    .transform((json) => z.array(z.string()).parse(JSON.parse(json))),
 });
 
 export type StoredMessage = z.infer<typeof storedMessage>;
@@ -81,6 +92,7 @@ export const messageMetadata = z
     author,
     at: z.number(),
     interrupted: z.boolean(),
+    lookups: z.array(z.string()),
   })
   .partial();
 
@@ -99,6 +111,16 @@ export const visitorView = z.object({
   /** Where that email goes. */
   email: z.string().nullable(),
   signedIn: z.boolean(),
+  /** Whether the Assistant answers, or only Staff do. */
+  hasAssistant: z.boolean(),
+  /** Whether the Assistant is working on an answer. */
+  isAnswering: z.boolean(),
+  /** Whether the Assistant goes on only once they left an email address. */
+  asksForEmail: z.boolean(),
+  /** How many more answers they get from the Assistant today, if they had any. */
+  answersLeft: z.number().nullable(),
+  /** Whose limit keeps the Assistant from answering for today: theirs, or the whole shop's. */
+  limit: z.enum(["visitor", "shop"]).nullable(),
   /** How many messages came since they last looked. */
   unseen: z.number(),
 });

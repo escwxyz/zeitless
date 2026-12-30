@@ -1,12 +1,16 @@
+import { Link } from "@tanstack/react-router";
 import {
   ScrollArea,
   ScrollAreaContent,
   ScrollAreaScrollToEnd,
   ScrollAreaViewport,
 } from "@ui-sdk/react/scroll-area";
+import { useSetAtom } from "jotai";
 
+import { chatOpenAtom } from "@/atoms/ui";
 import { cn } from "@/lib/utils";
 
+import { messageParts } from "./message-links";
 import type { ShownMessage } from "./use-conversation";
 
 const time = new Intl.DateTimeFormat("en-GB", { timeStyle: "short" });
@@ -14,6 +18,29 @@ const time = new Intl.DateTimeFormat("en-GB", { timeStyle: "short" });
 /** Who wrote a message, for those that aren't the visitor's own. */
 const writer = ({ metadata: { author }, name }: ShownMessage) =>
   author === "staff" ? (name ?? "Staff") : "Assistant";
+
+/** What the shop writes, with links to its pages. */
+function Words({ text }: { text: string }) {
+  const close = useSetAtom(chatOpenAtom);
+
+  return messageParts(text).map(({ path, text: words }, index) =>
+    path === null ? (
+      words
+    ) : (
+      <Link
+        className="hover:text-ink-secondary underline underline-offset-4"
+        // The words before a link never change
+        key={`${index}-${path}`}
+        onClick={() => {
+          close(false);
+        }}
+        to={path}
+      >
+        {words}
+      </Link>
+    )
+  );
+}
 
 function Message({ message }: { message: ShownMessage }) {
   const { author, at, interrupted } = message.metadata;
@@ -50,7 +77,7 @@ function Message({ message }: { message: ShownMessage }) {
             : "border-hairline-strong border-l pl-3.5"
         )}
       >
-        {message.text}
+        {isOwn ? message.text : <Words text={message.text} />}
       </p>
       {interrupted === true ? (
         <p className="text-ink-muted text-xs">Interrupted</p>

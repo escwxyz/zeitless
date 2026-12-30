@@ -49,7 +49,8 @@
   // The Assistant's index of meanings (ADR 0010), for `@cf/qwen/qwen3-embedding-0.6b`. It has no
   // local version either, so `vp dev` and tests search by names alone.
   "vectorize": [{ "binding": "KNOWLEDGE", "index_name": "zeitless-knowledge" }],
-  // Hold coordination per Piece and Customer, settlement per Checkout, Conversations and their inbox.
+  // Hold coordination per Piece and Customer, settlement per Checkout, Conversations and
+  // their inbox, and the budget of the Assistant.
   "durable_objects": {
     "bindings": [
       { "name": "PIECE_HOLDS", "class_name": "PieceHold" },
@@ -58,13 +59,17 @@
       { "name": "PAYMENT_SETTLEMENTS", "class_name": "PaymentSettlement" },
       { "name": "CONVERSATIONS", "class_name": "Conversation" },
       { "name": "INBOX", "class_name": "Inbox" },
+      { "name": "ASSISTANT_BUDGET", "class_name": "AssistantBudget" },
     ],
   },
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["PieceHold", "CustomerCheckouts"] },
     { "tag": "v2", "new_sqlite_classes": ["PaymentSettlement"] },
     { "tag": "v3", "new_sqlite_classes": ["CheckoutRelease"] },
-    { "tag": "v4", "new_sqlite_classes": ["Conversation", "Inbox"] },
+    {
+      "tag": "v4",
+      "new_sqlite_classes": ["Conversation", "Inbox", "AssistantBudget"],
+    },
   ],
   // Emails are sent from a Queue, so a slow provider never blocks Checkout or a webhook. One consumer
   // at a time, which spaces out its emails, stays under Resend's limit of 10 requests a second.

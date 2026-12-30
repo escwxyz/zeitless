@@ -2895,6 +2895,18 @@ export interface ChatSetting {
    * Gets an email when a visitor asks for a person and nobody has the inbox open.
    */
   alertEmail?: string | null;
+  /**
+   * What the chat says before the first message. Empty, it asks “How can we help?”
+   */
+  greeting?: string | null;
+  /**
+   * While this is off, every message goes to Staff. It takes effect with the next message.
+   */
+  assistant: boolean;
+  /**
+   * What it should pay attention to, such as a sale or a holiday. Facts visitors ask for belong in the FAQs. Don't write anything a visitor may not learn.
+   */
+  guidance?: string | null;
   createdBy?: {
     relationTo: 'users';
     value: string | User;
@@ -3013,6 +3025,9 @@ export interface SiteSettingsSelect<T extends boolean = true> {
 export interface ChatSettingsSelect<T extends boolean = true> {
   enabled?: T;
   alertEmail?: T;
+  greeting?: T;
+  assistant?: T;
+  guidance?: T;
   createdBy?: T;
   updatedBy?: T;
   updatedAt?: T;

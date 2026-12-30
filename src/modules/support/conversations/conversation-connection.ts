@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import { liveSocket } from "@/modules/support/live-socket";
 
+import { visitorPlace } from "./conversation.schema";
 import type {
   VisitorAction,
   VisitorFrame,
@@ -43,14 +44,13 @@ export interface ConversationConnectionOptions<View> {
   onConnected?: (isConnected: boolean) => void;
   /** The Conversation was deleted, or this browser signed out of it. */
   onGone?: () => void;
-  /** The page the visitor is on when they send a message. */
-  page?: () => string;
 }
 
 /**
  * Connects `useChat` to a Conversation over one WebSocket. TanStack AI's own `webSocket()` only
  * hears answers to what it sent. This also hears what Staff write, whenever they do, so use it
- * with `live: true`. A message sent without a connection goes out with the next one.
+ * with `live: true`. A message sent without a connection goes out with the next one. Send each with
+ * the visitor's place as its `body`.
  */
 export function conversationConnection<View>({
   open,
@@ -58,7 +58,6 @@ export function conversationConnection<View>({
   onView,
   onConnected,
   onGone,
-  page = () => "/",
 }: ConversationConnectionOptions<View>) {
   const viewFrame = z.object({ type: z.literal("view"), view });
 
@@ -139,12 +138,12 @@ export function conversationConnection<View>({
       };
     },
 
-    async send(messages, _data, _signal, { runId }) {
+    async send(messages, place, _signal, { runId }) {
       const frame = JSON.stringify({
         type: "message",
         runId,
         message: newestMessage(messages),
-        page: page(),
+        place: visitorPlace.parse(place),
       } satisfies VisitorFrame);
 
       pending.set(runId, frame);

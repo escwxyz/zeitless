@@ -3,7 +3,7 @@ import { z } from "zod";
 
 import { HUMAN_CHECK_FAILED } from "@/modules/system/human-check/human-check";
 
-import { visitorMessage, visitorPage } from "./conversation.schema";
+import { visitorMessage, visitorPlace } from "./conversation.schema";
 
 const loadChat = async () =>
   await Promise.all([
@@ -32,11 +32,19 @@ export const resumeChat = createServerFn({ method: "POST" }).handler(
 /** Starts a Conversation with its first message. Resolves to an error to show, or `null`. */
 export const startChat = createServerFn({ method: "POST" })
   .validator(
-    z.object({ token: z.string(), message: visitorMessage, page: visitorPage })
+    z.object({
+      token: z.string(),
+      message: visitorMessage,
+      place: visitorPlace,
+    })
   )
-  .handler(async ({ data: { message, page, token } }) => {
+  .handler(async ({ data: { message, place, token } }) => {
     const [
-      [{ currentVisitor, holdChat }, { startConversation }, payload],
+      [
+        { currentNetwork, currentVisitor, holdChat },
+        { startConversation },
+        payload,
+      ],
       { isHumanRequest },
       { readChatSettings },
     ] = await Promise.all([
@@ -56,7 +64,14 @@ export const startChat = createServerFn({ method: "POST" })
     }
 
     const { account } = await currentVisitor();
-    holdChat(await startConversation({ account, message, page }));
+    holdChat(
+      await startConversation({
+        account,
+        message,
+        network: currentNetwork(),
+        place,
+      })
+    );
 
     return null;
   });

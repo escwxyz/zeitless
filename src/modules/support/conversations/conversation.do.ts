@@ -7,8 +7,14 @@ import { DAY_MS, MINUTE_MS } from "@/lib/clock";
 import { coalesce } from "@/lib/coalesce";
 import { normalizeEmail } from "@/lib/email";
 import { shopPayload } from "@/lib/payload.server";
+import type { Spent } from "@/modules/support/assistant/assistant-limits";
 import type { Assistant } from "@/modules/support/assistant/assistant.port";
-import { getAssistant } from "@/modules/support/assistant/runtime.server";
+import { theBudget } from "@/modules/support/assistant/budget.server";
+import { dayOf } from "@/modules/support/assistant/day";
+import {
+  getAssistant,
+  isAssistantOn,
+} from "@/modules/support/assistant/runtime.server";
 import { theInbox } from "@/modules/support/inbox/inbox.server";
 import { CHECK_AGAIN, CLOSED } from "@/modules/support/live-socket.schema";
 import { liveSockets } from "@/modules/support/live-sockets.server";
@@ -34,6 +40,7 @@ import type {
   VisitorAction,
   VisitorFrame,
   VisitorMessage,
+  VisitorPlace,
   VisitorView,
 } from "./conversation.schema";
 import {
@@ -58,8 +65,22 @@ interface Answer {
   runId: string;
   messageId: string;
   text: string;
+  /** The position of the last message it answers. */
+  readTo: number;
+  lookups: string[];
   stop: AbortController;
 }
+
+/** How an answer ended. */
+type Outcome =
+  | "answered"
+  /** Staff took over, or the visitor asked for them. */
+  | "interrupted"
+  | "failed"
+  /** The Assistant is switched off, so Staff have to answer. */
+  | "off"
+  /** It may not answer yet, and the visitor sees why. */
+  | "held";
 
 /** A visitor's frame, or `null` if it is anything else. */
 function readFrame(data: ArrayBuffer | string): VisitorFrame | null {
@@ -90,19 +111,20 @@ async function attempt(
   }
 }
 
-const chatMessage = ({
-  id,
-  author,
-  name,
-  text,
-  at,
-  interrupted,
-}: StoredMessage) => ({
+const chatMessage = (
+  { id, author, name, text, at, interrupted, lookups }: StoredMessage,
+  isForStaff: boolean
+) => ({
   id,
   role: author === "visitor" ? ("user" as const) : ("assistant" as const),
   content: text,
   ...(name !== null && { name }),
-  metadata: { author, at, interrupted },
+  metadata: {
+    author,
+    at,
+    interrupted,
+    ...(isForStaff && { lookups }),
+  },
 });
 
 const now = () => supportDeps().clock.now().getTime();
@@ -138,16 +160,20 @@ export class Conversation extends DurableObject<Env> {
     token,
     account,
     message,
-    page,
+    network,
+    place,
   }: {
     id: string;
     token: string;
     account: AccountHolder | null;
     message: VisitorMessage;
-    page: string;
+    /** Their internet connection, if known. It isn't stored. */
+    network: string | null;
+    place: VisitorPlace;
   }): Promise<void> {
-    const state = newConversation(id, token, account, now());
-    await createSummary(await shopPayload(), state);
+    const state = newConversation(id, token, account, place, now());
+    const payload = await shopPayload();
+    await createSummary(payload, state);
 
     this.ctx.storage.sql.exec(`
       CREATE TABLE IF NOT EXISTS messages (
@@ -157,20 +183,19 @@ export class Conversation extends DurableObject<Env> {
         name TEXT,
         text TEXT NOT NULL,
         at INTEGER NOT NULL,
-        interrupted INTEGER NOT NULL DEFAULT 0
+        interrupted INTEGER NOT NULL DEFAULT 0,
+        lookups TEXT NOT NULL DEFAULT '[]'
       )
     `);
     this.state = state;
-    this.addVisitorMessage(message, page);
+    this.addVisitorMessage(message, place);
     await this.changed();
 
-    const assistant = this.assistantToAnswer();
-
-    if (assistant === null) {
-      await this.waitForStaff();
-    } else {
+    if (await this.hasAssistant()) {
       // The visitor's chat connects while the answer is being written
-      this.ctx.waitUntil(this.answer(assistant));
+      this.ctx.waitUntil(this.answer({ network }));
+    } else {
+      await this.waitForStaff();
     }
   }
 
@@ -187,10 +212,10 @@ export class Conversation extends DurableObject<Env> {
     const { pathname, searchParams } = new URL(request.url);
     const role = pathname === "/staff" ? "staff" : "visitor";
 
-    const { response, socket } = this.sockets.accept(
-      role,
-      searchParams.get("session")
-    );
+    const { response, socket } = this.sockets.accept(role, {
+      network: searchParams.get("network"),
+      sessionId: searchParams.get("session"),
+    });
 
     this.showMessages([socket]);
     this.showViews();
@@ -307,6 +332,7 @@ export class Conversation extends DurableObject<Env> {
       await this.changed({
         ...NOT_WAITING,
         lastMessageAt: time,
+        read: this.lastPosition(),
         emailAt: time + EMAIL_AFTER_MS,
       });
     }
@@ -325,22 +351,25 @@ export class Conversation extends DurableObject<Env> {
       return "You don't have this Conversation.";
     }
 
+    const { name } = state.staff;
+    const isOn = await this.hasAssistant();
+
+    // Somebody else may have taken over meanwhile
+    if (this.state?.staff?.id !== staffId) {
+      return null;
+    }
+
     this.add({
       author: "notice",
-      text:
-        getAssistant() === null
-          ? `${state.staff.name} left`
-          : "The Assistant is back",
+      text: isOn ? "The Assistant is back" : `${name} left`,
     });
     await this.changed({ ...NOT_WAITING, status: "assistant", staff: null });
 
-    if (this.isUnanswered()) {
-      const assistant = this.assistantToAnswer();
-
-      if (assistant === null) {
-        await this.waitForStaff();
+    if (this.isAssistantsTurn()) {
+      if (isOn) {
+        this.ctx.waitUntil(this.answer());
       } else {
-        this.ctx.waitUntil(this.answer(assistant));
+        await this.waitForStaff();
       }
     }
 
@@ -399,6 +428,9 @@ export class Conversation extends DurableObject<Env> {
       await this.changed({ account });
       // From now on it only opens for the Account
       this.sockets.close(CHECK_AGAIN, (sessionId) => sessionId === null);
+
+      // Signing in is as good as leaving an email address
+      this.ctx.waitUntil(this.goOn());
     }
   }
 
@@ -413,7 +445,7 @@ export class Conversation extends DurableObject<Env> {
 
   private async receive(
     socket: WebSocket,
-    { runId, message, page }: Extract<VisitorFrame, { type: "message" }>
+    { runId, message, place }: Extract<VisitorFrame, { type: "message" }>
   ): Promise<void> {
     // Sent again after a lost connection, it is there already
     const isNew = !this.has(message.id);
@@ -430,14 +462,12 @@ export class Conversation extends DurableObject<Env> {
     }
 
     if (isNew) {
-      this.addVisitorMessage(message, page);
+      this.addVisitorMessage(message, place);
     }
 
-    const assistant = this.assistantToAnswer();
-
-    if (assistant !== null && this.answering === null) {
+    if (this.isAssistantsTurn()) {
       // The answer starts at once, so another message can't start a second one
-      await Promise.all([this.answer(assistant, runId), this.changed()]);
+      await Promise.all([this.answer({ runId }), this.changed()]);
 
       return;
     }
@@ -490,6 +520,7 @@ export class Conversation extends DurableObject<Env> {
 
       case "email": {
         await this.changed({ email: normalizeEmail(action.email) });
+        await this.goOn();
         break;
       }
 
@@ -534,11 +565,7 @@ export class Conversation extends DurableObject<Env> {
     this.add({ author: "notice", text: "Request for a person cancelled" });
     await this.changed({ ...NOT_WAITING, status: "assistant" });
 
-    const assistant = this.assistantToAnswer();
-
-    if (assistant !== null) {
-      await this.answer(assistant);
-    }
+    await this.goOn();
   }
 
   private async markSeen(messageId: string): Promise<void> {
@@ -660,95 +687,238 @@ export class Conversation extends DurableObject<Env> {
     }
   }
 
-  /** The Assistant, if it is there and it's its turn. */
-  private assistantToAnswer(): Assistant | null {
-    return this.is("assistant", "closed") && this.isUnanswered()
-      ? getAssistant()
-      : null;
+  private isAssistantsTurn(): boolean {
+    return (
+      this.is("assistant", "closed") &&
+      this.answering === null &&
+      this.isUnanswered()
+    );
   }
 
-  private async answer(
-    assistant: Assistant,
-    runId: string = crypto.randomUUID()
-  ): Promise<void> {
-    const threadId = this.ctx.id.toString();
-    const messageId = crypto.randomUUID();
+  /** Someone who isn't signed in only gets the first answer without leaving an email address. */
+  private needsEmail(): boolean {
+    return (
+      this.state !== null &&
+      replyAddress(this.state) === null &&
+      this.count("author = 'assistant'") > 0
+    );
+  }
 
+  private async hasAssistant(): Promise<boolean> {
+    const isOn = await isAssistantOn(await shopPayload());
+    this.update({ hasAssistant: isOn });
+
+    return isOn;
+  }
+
+  /** Answers what the Assistant couldn't before, unless it is switched off. */
+  private async goOn(): Promise<void> {
+    if ((await this.hasAssistant()) && this.isAssistantsTurn()) {
+      await this.answer();
+    }
+  }
+
+  /** Has the Assistant answer, or do what comes instead when it can't. */
+  private async answer({
+    network = this.sockets.network("visitor"),
+    runId = crypto.randomUUID(),
+  }: { network?: string | null; runId?: string } = {}): Promise<void> {
     const answer: Answer = {
       runId,
-      messageId,
+      messageId: crypto.randomUUID(),
       text: "",
+      readTo: 0,
+      lookups: [],
       stop: new AbortController(),
     };
 
-    const { signal } = answer.stop;
-
     this.answering = answer;
-
-    if (this.is("closed")) {
-      this.update({ status: "assistant" });
-      this.showViews();
-    }
-
-    this.broadcast({ type: EventType.RUN_STARTED, threadId, runId });
+    this.showViews();
     this.broadcast({
-      type: EventType.TEXT_MESSAGE_START,
-      messageId,
-      role: "assistant",
+      type: EventType.RUN_STARTED,
+      threadId: this.ctx.id.toString(),
+      runId,
     });
 
-    try {
-      const parts = assistant.answer({
-        conversationId: threadId,
-        turns: this.messages().flatMap(({ author, text }) =>
-          author === "notice" ? [] : [{ author, text }]
-        ),
-        signal,
+    const outcome = await this.write(answer, network);
+
+    if (outcome === "failed" && answer.text !== "") {
+      // Half an answer is still worth keeping
+      this.endAnswer(answer, true);
+    } else if (outcome === "failed") {
+      this.answering = null;
+      this.broadcast({
+        type: EventType.RUN_ERROR,
+        message:
+          "The Assistant could not answer. Try again, or ask for a person.",
+        runId,
       });
-
-      for await (const part of parts) {
-        if (signal.aborted) {
-          break;
-        }
-
-        if (part.type === "text") {
-          answer.text += part.delta;
-          this.broadcast({
-            type: EventType.TEXT_MESSAGE_CONTENT,
-            messageId,
-            delta: part.delta,
-          });
-        }
-      }
-
-      if (!signal.aborted) {
-        this.endAnswer(answer);
-      }
-    } catch (error) {
-      // A Takeover ended it already
-      if (!signal.aborted) {
-        this.answering = null;
-        console.error(
-          "The Assistant could not answer",
-          error instanceof Error ? error.name : "unknown"
-        );
-        this.broadcast({
-          type: EventType.RUN_ERROR,
-          message: "The Assistant could not answer.",
-          runId,
-        });
-
-        return;
-      }
+    } else if (outcome !== "interrupted") {
+      this.endAnswer(answer);
     }
 
-    await this.changed();
+    await (outcome === "off" ? this.waitForStaff() : this.changed());
 
     // Written while the answer was
-    const next = this.answering === null ? this.assistantToAnswer() : null;
+    if (outcome === "answered" && this.isAssistantsTurn()) {
+      await this.answer({ network });
+    }
+  }
 
-    if (next !== null) {
-      await this.answer(next);
+  private async write(
+    answer: Answer,
+    network: string | null
+  ): Promise<Outcome> {
+    const { signal } = answer.stop;
+
+    try {
+      const assistant = await getAssistant(await shopPayload());
+
+      if (signal.aborted) {
+        return "interrupted";
+      }
+
+      this.update({ hasAssistant: assistant !== null });
+
+      if (assistant === null) {
+        return "off";
+      }
+
+      this.update({ status: "assistant" });
+
+      if (this.needsEmail()) {
+        return "held";
+      }
+
+      return await this.writeWithin(answer, assistant, network);
+    } catch (error) {
+      if (signal.aborted) {
+        return "interrupted";
+      }
+
+      console.error(
+        "The Assistant could not answer",
+        error instanceof Error ? error.name : "unknown"
+      );
+
+      return "failed";
+    }
+  }
+
+  /** Writes the answer if there is enough of today's budget left for it. */
+  private async writeWithin(
+    answer: Answer,
+    assistant: Assistant,
+    network: string | null
+  ): Promise<Outcome> {
+    const { signal } = answer.stop;
+    const { state } = this;
+
+    if (state === null) {
+      return "interrupted";
+    }
+
+    const budget = theBudget();
+    const day = dayOf(supportDeps().clock.now());
+
+    const reservation = await budget.reserve({
+      visitor: state.account?.id ?? state.id,
+      network,
+    });
+
+    if ("refused" in reservation) {
+      this.update({
+        allowance: {
+          day,
+          left: state.allowance?.day === day ? state.allowance.left : 0,
+          limit: reservation.refused,
+        },
+      });
+
+      return signal.aborted ? "interrupted" : "held";
+    }
+
+    const { id, left } = reservation;
+    let spent: Spent = { neurons: 0, searches: 0 };
+
+    try {
+      if (!signal.aborted) {
+        await this.stream(answer, assistant, state, (soFar) => {
+          spent = soFar;
+        });
+      }
+    } finally {
+      await budget.settle(id, spent, answer.text !== "");
+    }
+
+    if (answer.text !== "") {
+      this.update({
+        allowance: { day, left, limit: left === 0 ? "visitor" : null },
+      });
+    }
+
+    if (signal.aborted) {
+      return "interrupted";
+    }
+
+    return answer.text === "" ? "failed" : "answered";
+  }
+
+  /** Passes the Assistant's words on as it writes them, until it is done or cut short. */
+  private async stream(
+    answer: Answer,
+    assistant: Assistant,
+    { account, id, place }: ConversationState,
+    onSpent: (spent: Spent) => void
+  ): Promise<void> {
+    const { messageId, stop } = answer;
+    const messages = this.messages();
+    const read = this.read();
+
+    const isNew = ({ author, position }: StoredMessage) =>
+      author === "visitor" && position > read;
+
+    answer.readTo = this.lastPosition();
+
+    const deltas = assistant.answer({
+      conversationId: id,
+      // What was written during the last answer comes before it, but wasn't answered
+      turns: [
+        ...messages.filter((message) => !isNew(message)),
+        ...messages.filter(isNew),
+      ].flatMap(({ author, text }) =>
+        author === "notice" ? [] : [{ author, text }]
+      ),
+      accountId: account?.id ?? null,
+      place,
+      signal: stop.signal,
+      onSpent,
+      onLookup: (lookup) => {
+        answer.lookups.push(lookup);
+      },
+    });
+
+    for await (const delta of deltas) {
+      if (stop.signal.aborted) {
+        return;
+      }
+
+      if (delta !== "") {
+        if (answer.text === "") {
+          this.broadcast({
+            type: EventType.TEXT_MESSAGE_START,
+            messageId,
+            role: "assistant",
+          });
+        }
+
+        answer.text += delta;
+        this.broadcast({
+          type: EventType.TEXT_MESSAGE_CONTENT,
+          messageId,
+          delta,
+        });
+      }
     }
   }
 
@@ -762,19 +932,24 @@ export class Conversation extends DurableObject<Env> {
   }
 
   private endAnswer(
-    { messageId, runId, text }: Answer,
+    { lookups, messageId, readTo, runId, text }: Answer,
     interrupted = false
   ): void {
     this.answering = null;
-    this.update({ lastMessageAt: now() });
-    this.broadcast({ type: EventType.TEXT_MESSAGE_END, messageId });
 
-    if (text === "") {
-      this.showMessages(this.sockets.open());
-    } else {
-      this.add({ id: messageId, author: "assistant", text, interrupted });
+    if (text !== "") {
+      this.broadcast({ type: EventType.TEXT_MESSAGE_END, messageId });
+      this.update({ lastMessageAt: now(), read: readTo });
+      this.add({
+        id: messageId,
+        author: "assistant",
+        text,
+        interrupted,
+        lookups,
+      });
     }
 
+    this.showViews();
     this.broadcast({
       type: EventType.RUN_FINISHED,
       threadId: this.ctx.id.toString(),
@@ -782,9 +957,12 @@ export class Conversation extends DurableObject<Env> {
     });
   }
 
-  private addVisitorMessage(message: VisitorMessage, page: string): void {
+  private addVisitorMessage(
+    message: VisitorMessage,
+    place: VisitorPlace
+  ): void {
     this.add({ ...message, author: "visitor" });
-    this.update({ page, lastMessageAt: now() });
+    this.update({ place, lastMessageAt: now() });
   }
 
   /** Stores a message and shows it to everyone, unless it is already there. */
@@ -794,15 +972,17 @@ export class Conversation extends DurableObject<Env> {
     name = null,
     text,
     interrupted = false,
+    lookups = [],
   }: Partial<StoredMessage> & Pick<StoredMessage, "author" | "text">): boolean {
     const { rowsWritten } = this.ctx.storage.sql.exec(
-      "INSERT INTO messages (id, author, name, text, at, interrupted) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING",
+      "INSERT INTO messages (id, author, name, text, at, interrupted, lookups) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING",
       id,
       author,
       name,
       text,
       now(),
-      interrupted ? 1 : 0
+      interrupted ? 1 : 0,
+      JSON.stringify(lookups)
     );
 
     const isNew = rowsWritten > 0;
@@ -849,10 +1029,15 @@ export class Conversation extends DurableObject<Env> {
   }
 
   private isUnanswered(): boolean {
-    return (
-      this.messages().findLast(({ author }) => author !== "notice")?.author ===
-      "visitor"
-    );
+    return this.count("author = 'visitor' AND position > ?", this.read()) > 0;
+  }
+
+  private read(): number {
+    return this.state?.read ?? 0;
+  }
+
+  private lastPosition(): number {
+    return this.messages().at(-1)?.position ?? 0;
   }
 
   private update(patch: Partial<ConversationState>): void {
@@ -900,11 +1085,20 @@ export class Conversation extends DurableObject<Env> {
       return;
     }
 
-    // It replaces what a browser shows, so it can be sent at any time
-    this.sockets.send(sockets, {
-      type: EventType.MESSAGES_SNAPSHOT,
-      messages: this.messages().map(chatMessage),
-    } satisfies StreamChunk);
+    const messages = this.messages();
+
+    for (const isForStaff of [true, false]) {
+      // It replaces what a browser shows, so it can be sent at any time
+      this.sockets.send(
+        sockets.filter(
+          (socket) => this.ctx.getTags(socket).includes("staff") === isForStaff
+        ),
+        {
+          type: EventType.MESSAGES_SNAPSHOT,
+          messages: messages.map((message) => chatMessage(message, isForStaff)),
+        } satisfies StreamChunk
+      );
+    }
 
     if (this.answering !== null) {
       const { messageId, runId, text } = this.answering;
@@ -914,13 +1108,13 @@ export class Conversation extends DurableObject<Env> {
         threadId: this.ctx.id.toString(),
         runId,
       } satisfies StreamChunk);
-      this.sockets.send(sockets, {
-        type: EventType.TEXT_MESSAGE_START,
-        messageId,
-        role: "assistant",
-      } satisfies StreamChunk);
 
       if (text !== "") {
+        this.sockets.send(sockets, {
+          type: EventType.TEXT_MESSAGE_START,
+          messageId,
+          role: "assistant",
+        } satisfies StreamChunk);
         this.sockets.send(sockets, {
           type: EventType.TEXT_MESSAGE_CONTENT,
           messageId,
@@ -938,7 +1132,12 @@ export class Conversation extends DurableObject<Env> {
     }
 
     const visitors = this.sockets.open("visitor");
-    const { account, email, late, page, someoneThere, staff, status } = state;
+    const { account, email, late, place, someoneThere, staff, status } = state;
+
+    const allowance =
+      state.allowance?.day === dayOf(supportDeps().clock.now())
+        ? state.allowance
+        : null;
 
     this.sockets.send(visitors, {
       type: "view",
@@ -949,6 +1148,15 @@ export class Conversation extends DurableObject<Env> {
         late,
         email: replyAddress(state),
         signedIn: account !== null,
+        hasAssistant: state.hasAssistant,
+        isAnswering: this.answering !== null,
+        asksForEmail:
+          state.hasAssistant &&
+          this.is("assistant", "closed") &&
+          this.answering === null &&
+          this.needsEmail(),
+        answersLeft: allowance?.left ?? null,
+        limit: allowance?.limit ?? null,
         unseen: this.count(
           "author IN ('assistant', 'staff') AND position > ?",
           state.seen
@@ -962,7 +1170,12 @@ export class Conversation extends DurableObject<Env> {
         staff,
         waitingSince: state.waitingSince,
         late,
-        visitor: { account, email, page, here: visitors.length > 0 },
+        visitor: {
+          account,
+          email,
+          page: place.page,
+          here: visitors.length > 0,
+        },
       } satisfies StaffView,
     });
   }

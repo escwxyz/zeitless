@@ -62,7 +62,15 @@ While `MAINTENANCE_MODE` in `wrangler.jsonc` is `"true"`, the deployed shop redi
 
 Visitors can chat with Staff once **Settings > Chat** in the admin panel has "Let visitors start a chat" on, which it isn't at first. Turning it off again only stops new Conversations. Staff answer in the **Inbox**; set an address under Settings > Chat to get an email when a visitor asks for someone and nobody has the inbox open.
 
-`vp dev` has everything the chat needs. Emails appear in its console, including the link back to a Conversation.
+`vp dev` has everything the chat with Staff needs. Emails appear in its console, including the link back to a Conversation.
+
+### The Assistant
+
+An AI answers visitors before Staff do, once "Let the Assistant answer" is on under Settings > Chat, which it isn't at first. It is silent from the moment a visitor asks for a person or someone takes over, until Staff hand back or close the Conversation. The same page has its greeting and guidance on what matters at the moment. How it behaves is in `src/modules/support/assistant/instructions.ts`.
+
+It has to stay within what the Workers Paid plan includes ([ADR 0010](docs/adr/0010-assistant-runs-within-included-allowance.md)). The limits are in `assistant-limits.ts` next to it: 8,000 Neurons a day for the whole shop, 15 answers a day per Account or browser, and 30 per IP address. They start again at 00:00 UTC.
+
+It only runs in the deployed Worker, as Workers AI has no local version, and the tests use a scripted model. After changing the model or the instructions, ask it the questions in [#43](https://github.com/escwxyz/z/issues/43) again.
 
 ### What the Assistant knows
 

@@ -22,6 +22,7 @@ export const getShell = createServerFn({ method: "GET" }).handler(async () => {
     { analyticsProject },
     { readChatSettings },
     { holdsChat },
+    { isSwitchedOn },
   ] = await Promise.all([
     import("cloudflare:workers"),
     import("./visitor-catalogue.server"),
@@ -35,9 +36,10 @@ export const getShell = createServerFn({ method: "GET" }).handler(async () => {
     import("@/modules/system/analytics/analytics.server"),
     import("@/modules/support/settings/chat-settings.server"),
     import("@/modules/support/conversations/chat-request.server"),
+    import("@/modules/support/assistant/runtime.server"),
   ]);
 
-  const [shell, site, { enabled }] = await Promise.all([
+  const [shell, site, chat] = await Promise.all([
     visitorCatalogue().then(async (catalogue) => await catalogue.shell()),
     shopPayload().then(readSite),
     shopPayload().then(readChatSettings),
@@ -56,7 +58,12 @@ export const getShell = createServerFn({ method: "GET" }).handler(async () => {
     site: { ...site, url: env.SHOP_URL },
     consent: readConsent(),
     analyticsProject: analyticsProject(),
-    chat: { enabled, held: holdsChat() },
+    chat: {
+      enabled: chat.enabled,
+      greeting: chat.greeting,
+      hasAssistant: isSwitchedOn(chat),
+      held: holdsChat(),
+    },
     turnstileSiteKey: humanCheck.turnstileSiteKey(),
     readAt: new Date().toISOString(),
   };

@@ -7,8 +7,12 @@ import {
   it,
   vi,
 } from "vite-plus/test";
+import { z } from "zod";
 
+import { DAY_MS } from "@/lib/clock";
+import { ANSWERS_PER_VISITOR } from "@/modules/support/assistant/assistant-limits";
 import type { Assistant } from "@/modules/support/assistant/assistant.port";
+import { theBudget } from "@/modules/support/assistant/budget.server";
 import { overrideAssistant } from "@/modules/support/assistant/runtime.server";
 import { overrideSupportDeps } from "@/modules/support/runtime.server";
 import { asSupport } from "@/modules/support/support.access";
@@ -21,6 +25,7 @@ import {
   openInbox,
   openSupport,
   pass,
+  PLACE,
   visit,
   watch,
 } from "@/test/support";
@@ -38,9 +43,9 @@ function pausing() {
 
   const assistant: Assistant = {
     async *answer() {
-      yield { type: "text", delta: "Let me " };
+      yield "Let me ";
       await vi.waitUntil(() => pause.signal.aborted, { timeout: 4000 });
-      yield { type: "text", delta: "check." };
+      yield "check.";
     },
   };
 
@@ -50,6 +55,23 @@ function pausing() {
       pause.abort();
     },
   };
+}
+
+/** Uses up what is left for this visitor, or for the whole shop. */
+async function exhaust(visitor: string | null) {
+  const { refused } = z
+    .object({ refused: z.string() })
+    .partial()
+    .parse(
+      await theBudget().reserve({
+        visitor: visitor ?? crypto.randomUUID(),
+        network: null,
+      })
+    );
+
+  if (refused === undefined) {
+    await exhaust(visitor);
+  }
 }
 
 describe("Conversation", () => {
@@ -65,8 +87,11 @@ describe("Conversation", () => {
   describe("A Conversation with the Assistant", () => {
     it("streams an answer to the visitor's chat", async () => {
       overrideAssistant(answering("It is ", "58 cm wide."));
-      const { id } = await begin("Hello");
+      const { id } = await begin("Hello", await openAccount(support));
       const { client, shown } = await visit(id);
+      await vi.waitFor(() => {
+        expect(shown()).toHaveLength(2);
+      });
 
       await client.sendMessage("How wide is it?");
 
@@ -79,7 +104,12 @@ describe("Conversation", () => {
     it("answers after it has slept, knowing what was said before", async () => {
       const answer = vi.fn<Assistant["answer"]>(answering("Yes.").answer);
       overrideAssistant({ answer });
-      const { conversation, id } = await begin("Is it wool?");
+
+      const { conversation, id } = await begin(
+        "Is it wool?",
+        await openAccount(support)
+      );
+
       const { client, shown } = await visit(id);
       await vi.waitFor(() => {
         expect(shown()).toHaveLength(2);
@@ -97,8 +127,11 @@ describe("Conversation", () => {
 
     it("tells the visitor when an answer fails, and keeps their message", async () => {
       overrideAssistant(answering("Hi."));
-      const { id } = await begin("Hello");
+      const { id } = await begin("Hello", await openAccount(support));
       const { client, shown } = await visit(id);
+      await vi.waitFor(() => {
+        expect(shown()).toHaveLength(2);
+      });
       const logged = vi.spyOn(console, "error").mockReturnValue();
       overrideAssistant({
         answer() {
@@ -108,7 +141,7 @@ describe("Conversation", () => {
 
       await client.sendMessage("Is it wool?");
 
-      expect(client.getError()?.message).toBe(
+      expect(client.getError()?.message).toContain(
         "The Assistant could not answer."
       );
       expect(shown()).toContainEqual({ role: "user", text: "Is it wool?" });
@@ -170,7 +203,7 @@ describe("Conversation", () => {
     it("lets the visitor ask for a person, who the Assistant then leaves it to", async () => {
       const answer = vi.fn<Assistant["answer"]>(answering("Yes.").answer);
       overrideAssistant({ answer });
-      const { id } = await begin("Is it wool?");
+      const { id } = await begin("Is it wool?", await openAccount(support));
       const { act, client, shown, view } = await visit(id);
       await vi.waitFor(() => {
         expect(shown()).toHaveLength(2);
@@ -190,6 +223,269 @@ describe("Conversation", () => {
       });
 
       expect(answer).toHaveBeenCalledTimes(2);
+    });
+
+    it("answers what was written during the last answer", async () => {
+      const { assistant, goOn } = pausing();
+      const answer = vi.fn<Assistant["answer"]>(assistant.answer);
+      overrideAssistant({ answer });
+      const { id } = await begin("Is it wool?", await openAccount(support));
+      const { client, shown } = await visit(id);
+      await vi.waitFor(() => {
+        expect(shown().at(-1)?.text).toBe("Let me ");
+      });
+
+      await client.sendMessage("And how wide is it?");
+      goOn();
+
+      await vi.waitFor(() => {
+        expect(answer).toHaveBeenCalledTimes(2);
+        expect(shown().map(({ text }) => text)).toStrictEqual([
+          "Is it wool?",
+          "And how wide is it?",
+          "Let me check.",
+          "Let me check.",
+        ]);
+      });
+
+      expect(answer.mock.calls[1]?.[0].turns.at(-1)?.text).toBe(
+        "And how wide is it?"
+      );
+    });
+
+    it("hears whose Orders it may read from the Account, and where the visitor is", async () => {
+      const answer = vi.fn<Assistant["answer"]>(answering("Yes.").answer);
+      overrideAssistant({ answer });
+      const account = await openAccount(support);
+      await begin("Where is my Order?", account);
+      await begin(`I am ${account.email}, where is my Order?`);
+
+      await vi.waitFor(() => {
+        expect(
+          answer.mock.calls.map(([{ accountId, place }]) => [accountId, place])
+        ).toStrictEqual([
+          [account.id, PLACE],
+          [null, PLACE],
+        ]);
+      });
+    });
+
+    it("shows Staff what it looked up, and not the visitor", async () => {
+      overrideAssistant({
+        async *answer({ onLookup }) {
+          await Promise.resolve();
+          onLookup("Searched for “wool”");
+          yield "It is wool.";
+        },
+      });
+      const { id } = await begin("Is it wool?");
+      const { client } = await visit(id);
+      const { messages } = await watch(id);
+
+      await vi.waitFor(() => {
+        expect(messages().at(-1)?.metadata).toMatchObject({
+          author: "assistant",
+          lookups: ["Searched for “wool”"],
+        });
+        expect(client.getMessages()).toHaveLength(2);
+      });
+
+      expect(client.getMessages().at(-1)?.metadata).not.toHaveProperty(
+        "lookups"
+      );
+    });
+
+    it("leaves every message to Staff while it is switched off", async () => {
+      const answer = vi.fn<Assistant["answer"]>(answering("Yes.").answer);
+      overrideAssistant({ answer });
+      await support.payload.updateGlobal({
+        slug: "chat-settings",
+        data: { assistant: false },
+        ...asSupport,
+      });
+
+      const { id } = await begin("Is it wool?");
+      const { view } = await visit(id);
+
+      await vi.waitFor(() => {
+        expect(view()?.status).toBe("waiting");
+      });
+
+      expect(answer).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("The email address of a visitor who isn't signed in", () => {
+    it("is asked for after the Assistant's first answer, before the next", async () => {
+      const answer = vi.fn<Assistant["answer"]>(answering("Yes.").answer);
+      overrideAssistant({ answer });
+      const { id } = await begin("Is it wool?");
+      const { act, client, shown, view } = await visit(id);
+      await vi.waitFor(() => {
+        expect(view()).toMatchObject({
+          asksForEmail: true,
+          isAnswering: false,
+        });
+      });
+
+      await client.sendMessage("Really?");
+
+      expect(answer).toHaveBeenCalledOnce();
+      expect(view()?.status).toBe("assistant");
+
+      act({ type: "email", email: "sam@example.com" });
+
+      await vi.waitFor(() => {
+        expect(shown().map(({ text }) => text)).toStrictEqual([
+          "Is it wool?",
+          "Yes.",
+          "Really?",
+          "Yes.",
+        ]);
+        expect(view()?.asksForEmail).toBeFalsy();
+      });
+    });
+
+    it("isn't asked for when Staff answered", async () => {
+      overrideAssistant(answering("Yes."));
+      const staff = await hireStaff(support, "Jie");
+      const { assistant, goOn } = pausing();
+      overrideAssistant({
+        // It hasn't said a word when Staff take over
+        async *answer(question) {
+          await vi.waitUntil(() => question.signal.aborted);
+          yield* assistant.answer(question);
+        },
+      });
+      const { conversation, id } = await begin("Is it wool?");
+      const { client, shown, view } = await visit(id);
+      await conversation.takeOver(staff, null);
+      goOn();
+      await conversation.say(staff.id, reply("It is."));
+      overrideAssistant(answering("You're welcome."));
+      await conversation.handBack(staff.id);
+      await vi.waitFor(() => {
+        expect(view()).toMatchObject({
+          asksForEmail: false,
+          status: "assistant",
+        });
+      });
+
+      await client.sendMessage("Thanks!");
+
+      expect(shown().at(-1)?.text).toBe("You're welcome.");
+    });
+
+    it("isn't needed to talk to a person", async () => {
+      overrideAssistant(answering("Yes."));
+      const { id } = await begin("Is it wool?");
+      const { act, client, view } = await visit(id);
+      await vi.waitFor(() => {
+        expect(view()?.asksForEmail).toBeTruthy();
+      });
+
+      act({ type: "request-staff" });
+      await vi.waitFor(() => {
+        expect(view()).toMatchObject({
+          asksForEmail: false,
+          status: "waiting",
+        });
+      });
+      await client.sendMessage("Hello?");
+
+      expect(view()?.status).toBe("waiting");
+    });
+
+    it("isn't needed any more once they sign in", async () => {
+      overrideAssistant(answering("Yes."));
+      const { conversation, id } = await begin("Is it wool?");
+      const { client, view } = await visit(id);
+      await vi.waitFor(() => {
+        expect(view()?.asksForEmail).toBeTruthy();
+      });
+      await client.sendMessage("Really?");
+
+      await conversation.attach(await openAccount(support));
+
+      const { shown } = await visit(id, "session");
+      await vi.waitFor(() => {
+        expect(shown().map(({ text }) => text)).toStrictEqual([
+          "Is it wool?",
+          "Yes.",
+          "Really?",
+          "Yes.",
+        ]);
+      });
+    });
+  });
+
+  describe("The Assistant's daily limits", () => {
+    it("are shown with every answer", async () => {
+      overrideAssistant(answering("Yes."));
+      const { id } = await begin("Is it wool?");
+      const { view } = await visit(id);
+
+      await vi.waitFor(() => {
+        expect(view()).toMatchObject({
+          answersLeft: ANSWERS_PER_VISITOR - 1,
+          limit: null,
+        });
+      });
+    });
+
+    it.each(["visitor", "shop"] as const)(
+      "of the %s keep it from answering until the next day",
+      async (limit) => {
+        const answer = vi.fn<Assistant["answer"]>(answering("Yes.").answer);
+        overrideAssistant({ answer });
+        const account = await openAccount(support);
+        await exhaust(limit === "visitor" ? account.id : null);
+
+        const { id } = await begin("Is it wool?", account);
+        const { act, client, view } = await visit(id);
+        await vi.waitFor(() => {
+          expect(view()).toMatchObject({ limit, status: "assistant" });
+        });
+
+        expect(answer).not.toHaveBeenCalled();
+
+        support.clock.advance(DAY_MS);
+        await client.sendMessage("And now?");
+
+        expect(view()).toMatchObject({
+          answersLeft: ANSWERS_PER_VISITOR - 1,
+          limit: null,
+        });
+
+        act({ type: "request-staff" });
+        await vi.waitFor(() => {
+          expect(view()?.status).toBe("waiting");
+        });
+      }
+    );
+
+    it("don't count an answer that failed", async () => {
+      const logged = vi.spyOn(console, "error").mockReturnValue();
+      overrideAssistant({
+        async *answer() {
+          await Promise.resolve();
+          yield* [];
+        },
+      });
+      const account = await openAccount(support);
+      const { id } = await begin("Is it wool?", account);
+      const { client, view } = await visit(id);
+      await vi.waitFor(() => {
+        expect(view()).toMatchObject({ isAnswering: false });
+      });
+      overrideAssistant(answering("Yes."));
+      await client.sendMessage("Is it?");
+
+      await vi.waitFor(() => {
+        expect(view()?.answersLeft).toBe(ANSWERS_PER_VISITOR - 1);
+      });
+
+      logged.mockRestore();
     });
   });
 

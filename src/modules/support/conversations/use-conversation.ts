@@ -50,7 +50,6 @@ function followConversation<View>(path: string, view: z.ZodType<View>) {
       onGone: () => {
         share({ isGone: true });
       },
-      page: () => window.location.pathname,
     }),
     subscribe: (listener: () => void) => {
       listeners.add(listener);

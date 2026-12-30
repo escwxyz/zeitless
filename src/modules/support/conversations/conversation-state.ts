@@ -1,6 +1,10 @@
 import { DAY_MS, MINUTE_MS } from "@/lib/clock";
 
-import type { ConversationStatus, StaffMember } from "./conversation.schema";
+import type {
+  ConversationStatus,
+  StaffMember,
+  VisitorPlace,
+} from "./conversation.schema";
 
 /** How long a visitor waits for a person before Staff are reminded. */
 export const LATE_AFTER_MS = 5 * MINUTE_MS;
@@ -27,7 +31,16 @@ export interface ConversationState {
   account: AccountHolder | null;
   /** Typed by the visitor, so it proves nothing about who they are. */
   email: string | null;
-  page: string | null;
+  /** Where they last wrote from. */
+  place: VisitorPlace;
+  /** Whether the Assistant was switched on when last checked. */
+  hasAssistant: boolean;
+  /** What the Assistant's budget last said about this visitor, which only holds for that day. */
+  allowance: {
+    day: string;
+    left: number;
+    limit: "visitor" | "shop" | null;
+  } | null;
   /** Since when the visitor has been waiting for a person to answer. */
   waitingSince: number | null;
   someoneThere: boolean;
@@ -35,6 +48,8 @@ export interface ConversationState {
   /** Whether Staff were emailed about the current wait. */
   alerted: boolean;
   lastMessageAt: number;
+  /** The position of the last message that the Assistant or Staff replied to. */
+  read: number;
   /** The positions of the last message the visitor has seen, and of the last one emailed. */
   seen: number;
   emailed: number;
@@ -47,6 +62,7 @@ export const newConversation = (
   id: string,
   token: string,
   account: AccountHolder | null,
+  place: VisitorPlace,
   now: number
 ): ConversationState => ({
   id,
@@ -55,12 +71,15 @@ export const newConversation = (
   staff: null,
   account,
   email: null,
-  page: null,
+  place,
+  hasAssistant: false,
+  allowance: null,
   waitingSince: null,
   someoneThere: false,
   late: false,
   alerted: false,
   lastMessageAt: now,
+  read: 0,
   seen: 0,
   emailed: 0,
   emailAt: null,

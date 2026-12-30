@@ -1,17 +1,22 @@
+import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { z } from "zod";
+
+import { ASK_FOR_STAFF } from "@/modules/support/assistant/instructions";
 
 import type { VisitorAction, VisitorView } from "./conversation.schema";
 
 const linkClass =
   "text-ink hover:text-ink-secondary min-h-11 cursor-pointer text-left underline underline-offset-4 transition-colors sm:min-h-0";
 
-/** Asks where to send an answer that comes after the visitor has left. */
+/** Asks where to reach the visitor. */
 function EmailForm({
   act,
+  label,
   onDone,
 }: {
   act: (action: VisitorAction) => boolean;
+  label: string;
   onDone: () => void;
 }) {
   const [error, setError] = useState<string | null>(null);
@@ -37,7 +42,7 @@ function EmailForm({
       }}
     >
       <label className="text-ink-secondary" htmlFor="chat-email">
-        Email address for the answer
+        {label}
       </label>
       <div className="border-hairline-strong focus-within:border-ink flex items-center border-b transition-colors">
         <input
@@ -66,20 +71,50 @@ function EmailForm({
   );
 }
 
-function statusText({
-  email,
-  late,
-  someoneThere,
-  staffName,
-  status,
-}: VisitorView): string | null {
+const answers = (count: number) =>
+  count === 1 ? "1 more answer" : `${count} more answers`;
+
+/** What the visitor should know about the Assistant while it has the Conversation. */
+function assistantText({
+  answersLeft,
+  asksForEmail,
+  hasAssistant,
+  isAnswering,
+  limit,
+}: VisitorView): string {
+  if (isAnswering) {
+    return "The Assistant is writing…";
+  }
+
+  if (asksForEmail) {
+    return "To go on with the Assistant, leave your email address. We only use it for this chat.";
+  }
+
+  if (limit === "visitor") {
+    return "That was the last answer the Assistant can give you today. You can still talk to a person.";
+  }
+
+  if (limit === "shop") {
+    return "The Assistant can't answer any more today. You can still talk to a person.";
+  }
+
+  if (!hasAssistant) {
+    return "Write again if there is anything else.";
+  }
+
+  return `The Assistant, an AI, answers you${answersLeft === null ? "" : `. It can give you ${answers(answersLeft)} today`}.`;
+}
+
+function statusText(view: VisitorView): string {
+  const { asksForEmail, email, late, someoneThere, staffName, status } = view;
+
   const byEmail =
     email === null
       ? "Leave your email address and we'll reply there if you go."
       : `You can leave. We'll reply to ${email}.`;
 
-  if (status === "assistant") {
-    return null;
+  if (status === "assistant" || asksForEmail) {
+    return assistantText(view);
   }
 
   if (late) {
@@ -102,7 +137,7 @@ function statusText({
     }
 
     default: {
-      return null;
+      return "";
     }
   }
 }
@@ -116,27 +151,30 @@ export function ChatStatus({
   view: VisitorView;
 }) {
   const [isEditing, setIsEditing] = useState(false);
-  const { email, late, signedIn, someoneThere, status } = view;
+  const { asksForEmail, email, late, signedIn, someoneThere, status } = view;
 
   const text = statusText(view);
   const mayTakeLong = late || (status === "waiting" && !someoneThere);
-  const asksForEmail = mayTakeLong && !signedIn;
+  const offersEmail = mayTakeLong && !signedIn;
 
   return (
     <div className="flex flex-col gap-3 text-sm">
       <p aria-live="polite" className="text-ink-secondary text-pretty">
         {text}
       </p>
-      {asksForEmail && (email === null || isEditing) ? (
+      {asksForEmail || (offersEmail && (email === null || isEditing)) ? (
         <EmailForm
           act={act}
+          label={
+            asksForEmail ? "Email address" : "Email address for the answer"
+          }
           onDone={() => {
             setIsEditing(false);
           }}
         />
       ) : null}
       <div className="flex flex-wrap gap-x-5 empty:hidden">
-        {asksForEmail && email !== null && !isEditing ? (
+        {offersEmail && email !== null && !isEditing ? (
           <button
             className={linkClass}
             onClick={() => {
@@ -158,7 +196,12 @@ export function ChatStatus({
             Cancel request
           </button>
         ) : null}
-        {status === "assistant" ? (
+        {asksForEmail ? (
+          <Link className={linkClass} to="/sign-in">
+            Sign in instead
+          </Link>
+        ) : null}
+        {status === "assistant" || asksForEmail ? (
           <button
             className={linkClass}
             onClick={() => {
@@ -166,7 +209,7 @@ export function ChatStatus({
             }}
             type="button"
           >
-            Talk to a person
+            {ASK_FOR_STAFF}
           </button>
         ) : null}
       </div>

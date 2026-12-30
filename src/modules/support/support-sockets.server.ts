@@ -9,6 +9,7 @@ import {
   visitorConversation,
 } from "./conversations/conversation-access.server";
 import { conversationOf } from "./conversations/conversation.server";
+import { networkOf } from "./conversations/network";
 import { theInbox } from "./inbox/inbox.server";
 import { CLOSED } from "./live-socket.schema";
 import { SOCKETS } from "./support-sockets";
@@ -43,9 +44,12 @@ async function openVisitorChat({ headers }: Request): Promise<Response> {
     return refuse();
   }
 
-  const query = new URLSearchParams(
-    session === null ? {} : { session: session.session.id }
-  );
+  const network = networkOf(headers.get("cf-connecting-ip"));
+
+  const query = new URLSearchParams({
+    ...(session !== null && { session: session.session.id }),
+    ...(network !== null && { network }),
+  });
 
   return await conversationOf(id).fetch(forward(`/visitor?${query}`));
 }

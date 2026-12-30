@@ -22,6 +22,7 @@ import type {
   StaffMember,
   StaffView,
 } from "@/modules/support/conversations/conversation.schema";
+import { messageParts } from "@/modules/support/conversations/message-links";
 import { useConversation } from "@/modules/support/conversations/use-conversation";
 import type { ShownMessage } from "@/modules/support/conversations/use-conversation";
 import { SOCKETS } from "@/modules/support/support-sockets";
@@ -78,6 +79,24 @@ const WRITERS = {
   notice: "",
 };
 
+/** What the Assistant wrote, with its links as the visitor sees them. */
+const AssistantWords = ({ text }: { text: string }) =>
+  messageParts(text).map(({ path, text: words }, index) =>
+    path === null ? (
+      words
+    ) : (
+      <a
+        href={path}
+        // Written once and never changed
+        key={`${index}-${path}`}
+        rel="noreferrer"
+        target="_blank"
+      >
+        {words}
+      </a>
+    )
+  );
+
 function Message({
   message,
   onSaveAsFaq,
@@ -85,7 +104,12 @@ function Message({
   message: ShownMessage;
   onSaveAsFaq: (message: ShownMessage) => void;
 }) {
-  const { author = "assistant", at, interrupted } = message.metadata;
+  const {
+    author = "assistant",
+    at,
+    interrupted,
+    lookups = [],
+  } = message.metadata;
 
   return (
     <li className={styles.message} data-author={author}>
@@ -98,7 +122,16 @@ function Message({
           {interrupted === true ? " · interrupted" : null}
         </p>
       )}
-      <p className={styles.text}>{message.text}</p>
+      <p className={styles.text}>
+        {author === "assistant" ? (
+          <AssistantWords text={message.text} />
+        ) : (
+          message.text
+        )}
+      </p>
+      {lookups.length === 0 ? null : (
+        <p className={styles.hint}>{lookups.join(" · ")}</p>
+      )}
       {author === "staff" ? (
         <Button
           buttonStyle="link"

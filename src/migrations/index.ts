@@ -19,6 +19,7 @@ import * as migration_20261227_200000_shop_category_urls from './20261227_200000
 import * as migration_20261229_220700_seo_meta from './20261229_220700_seo_meta';
 import * as migration_20261230_221048_conversations from './20261230_221048_conversations';
 import * as migration_20261230_225222_knowledge from './20261230_225222_knowledge';
+import * as migration_20261230_232141_assistant from './20261230_232141_assistant';
 
 export const migrations = [
   {
@@ -124,6 +125,11 @@ export const migrations = [
   {
     up: migration_20261230_225222_knowledge.up,
     down: migration_20261230_225222_knowledge.down,
-    name: '20261230_225222_knowledge'
+    name: '20261230_225222_knowledge',
+  },
+  {
+    up: migration_20261230_232141_assistant.up,
+    down: migration_20261230_232141_assistant.down,
+    name: '20261230_232141_assistant'
   },
 ];

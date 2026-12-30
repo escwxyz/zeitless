@@ -1,15 +1,18 @@
 import { ChatClient } from "@tanstack/ai-client";
-import { runDurableObjectAlarm } from "cloudflare:test";
+import { EventType } from "@tanstack/ai/client";
+import { runDurableObjectAlarm, runInDurableObject } from "cloudflare:test";
 import { getPayload } from "payload";
 import { z } from "zod";
 
 import { MINUTE_MS } from "@/lib/clock";
 import { newToken } from "@/lib/tokens";
 import type { Assistant } from "@/modules/support/assistant/assistant.port";
+import { theBudget } from "@/modules/support/assistant/budget.server";
 import { overrideAssistant } from "@/modules/support/assistant/runtime.server";
 import { conversationConnection } from "@/modules/support/conversations/conversation-connection";
 import type { AccountHolder } from "@/modules/support/conversations/conversation-state";
 import {
+  messageMetadata,
   staffView,
   visitorView,
 } from "@/modules/support/conversations/conversation.schema";
@@ -29,9 +32,21 @@ import config from "@/payload.config";
 
 import { fakeClock } from "./shop";
 
+/** Where visitors in tests write from. */
+export const PLACE = {
+  page: "/shop",
+  currency: "EUR",
+  country: null,
+} as const;
+
 export const ALERTS_TO = "inbox@shop.test";
 
 const staffFrame = z.object({ type: z.literal("view"), view: staffView });
+
+const snapshot = z.object({
+  type: z.literal(EventType.MESSAGES_SNAPSHOT),
+  messages: z.array(z.object({ metadata: messageMetadata })),
+});
 
 const UPGRADE = { headers: { Upgrade: "websocket" } };
 
@@ -59,6 +74,11 @@ export async function openSupport() {
   const emails: EmailMessage[] = [];
 
   overrideAssistant(null);
+  await runInDurableObject(theBudget(), (_budget, { storage }) => {
+    storage.kv.delete("today");
+    storage.sql.exec("DELETE FROM reservations");
+    storage.sql.exec("DELETE FROM askers");
+  });
   overrideSupportDeps({
     clock,
     notifications: {
@@ -71,7 +91,7 @@ export async function openSupport() {
 
   await payload.updateGlobal({
     slug: "chat-settings",
-    data: { enabled: true, alertEmail: ALERTS_TO },
+    data: { enabled: true, assistant: true, alertEmail: ALERTS_TO },
     ...asSupport,
   });
 
@@ -116,7 +136,8 @@ export async function openAccount(
 /** A visitor's first message. */
 export async function begin(
   text: string,
-  account: AccountHolder | null = null
+  account: AccountHolder | null = null,
+  network: string | null = null
 ) {
   const id = crypto.randomUUID();
   const token = newToken();
@@ -127,7 +148,8 @@ export async function begin(
     token,
     account,
     message: { id: crypto.randomUUID(), text },
-    page: "/shop",
+    network,
+    place: PLACE,
   });
 
   return { conversation, id, token };
@@ -168,7 +190,11 @@ export async function visit(id: string, sessionId?: string) {
     },
   });
 
-  const client = new ChatClient({ threadId: id, connection });
+  const client = new ChatClient({
+    threadId: id,
+    connection,
+    forwardedProps: PLACE,
+  });
 
   client.subscribe();
 
@@ -200,17 +226,27 @@ export async function visit(id: string, sessionId?: string) {
 export async function watch(id: string) {
   const socket = await dial(conversationOf(id), "/staff");
   const views: StaffView[] = [];
+  const snapshots: z.infer<typeof snapshot>[] = [];
 
   socket.addEventListener("message", ({ data }) => {
-    const frame = staffFrame.safeParse(JSON.parse(String(data)));
+    const received: unknown = JSON.parse(String(data));
+    const frame = staffFrame.safeParse(received);
+    const shown = snapshot.safeParse(received);
 
     if (frame.success) {
       views.push(frame.data.view);
     }
+
+    if (shown.success) {
+      snapshots.push(shown.data);
+    }
   });
   socket.accept();
 
-  return { view: () => views.at(-1) };
+  return {
+    messages: () => snapshots.at(-1)?.messages ?? [],
+    view: () => views.at(-1),
+  };
 }
 
 /** A member of Staff with the inbox open. */
@@ -243,7 +279,7 @@ export async function pass({ clock }: Support, id: string, minutes: number) {
 export const answering = (...deltas: string[]): Assistant => ({
   async *answer() {
     for (const delta of deltas) {
-      yield { type: "text", delta };
+      yield delta;
     }
   },
 });

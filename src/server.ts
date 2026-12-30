@@ -10,6 +10,7 @@ import type { WorkerHandler } from "@/worker";
 
 // Wrangler binds each Durable Object by its class name, so this module must export it.
 export {
+  AssistantBudget,
   CheckoutRelease,
   Conversation,
   CustomerCheckouts,

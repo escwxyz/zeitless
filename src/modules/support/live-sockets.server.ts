@@ -28,6 +28,8 @@ const holder = z.object({
   openedAt: z.number(),
   /** The Customer's session, if they were signed in. */
   sessionId: z.string().nullable(),
+  /** Their internet connection, which is known for as long as they are here and stored nowhere. */
+  network: z.string().nullable(),
 });
 
 const holderOf = (socket: WebSocket) =>
@@ -65,12 +67,19 @@ export function liveSockets<Role extends string>(ctx: DurableObjectState) {
     open,
 
     /** Accepts a WebSocket. Whoever forwarded the request has checked who is asking. */
-    accept(role: Role, sessionId: string | null = null) {
+    accept(
+      role: Role,
+      {
+        network = null,
+        sessionId = null,
+      }: { network?: string | null; sessionId?: string | null } = {}
+    ) {
       const { 0: client, 1: socket } = new WebSocketPair();
       ctx.acceptWebSocket(socket, [role]);
       socket.serializeAttachment({
         openedAt: Date.now(),
         sessionId,
+        network,
       } satisfies z.infer<typeof holder>);
 
       return {
@@ -91,6 +100,13 @@ export function liveSockets<Role extends string>(ctx: DurableObjectState) {
 
         return Date.now() - heardAt < SILENT_AFTER_MS;
       }),
+
+    /** The internet connection of whoever is here in this role, if anyone is. */
+    network(role: Role) {
+      const [socket] = open(role);
+
+      return socket === undefined ? null : holderOf(socket).network;
+    },
 
     /** Answers a browser that closed its WebSocket, which waits for this to connect again. */
     hangUp(socket: WebSocket) {

@@ -7,6 +7,7 @@ import { visitorView } from "./conversation.schema";
 import { MessageForm } from "./message-form.component";
 import { MessageList } from "./message-list.component";
 import { useConversation } from "./use-conversation";
+import { useVisitorPlace } from "./use-visitor-place";
 
 /** The Conversation this browser holds. It stays connected while the panel is closed. */
 export function LiveChat({
@@ -25,6 +26,7 @@ export function LiveChat({
       view: visitorView,
     });
 
+  const place = useVisitorPlace();
   const newest = messages.at(-1)?.id;
   const unseen = view?.unseen ?? 0;
   const hasUnseen = unseen > 0;
@@ -69,14 +71,16 @@ export function LiveChat({
             The connection was lost. We send what you write once it is back.
           </output>
         ) : null}
-        <MessageForm
-          onSend={async (text) => {
-            // Its end is the end of the answer, which the field doesn't wait for
-            void sendMessage(text);
+        {view?.asksForEmail === true ? null : (
+          <MessageForm
+            onSend={async (text) => {
+              // Its end is the end of the answer, which the field doesn't wait for
+              void sendMessage(text, { body: place() });
 
-            return await Promise.resolve(true);
-          }}
-        />
+              return await Promise.resolve(true);
+            }}
+          />
+        )}
       </div>
     </>
   );

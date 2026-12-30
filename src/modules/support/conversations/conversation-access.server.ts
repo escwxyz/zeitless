@@ -3,7 +3,7 @@ import type { BasePayload } from "payload";
 import { newToken } from "@/lib/tokens";
 
 import type { AccountHolder } from "./conversation-state";
-import type { VisitorMessage } from "./conversation.schema";
+import type { VisitorMessage, VisitorPlace } from "./conversation.schema";
 import { conversationOf } from "./conversation.server";
 import { findByAccount, findByToken } from "./conversations.server";
 
@@ -50,15 +50,24 @@ export async function visitorConversation(
 export async function startConversation({
   account,
   message,
-  page,
+  network,
+  place,
 }: {
   account: AccountHolder | null;
   message: VisitorMessage;
-  page: string;
+  network: string | null;
+  place: VisitorPlace;
 }): Promise<string> {
   const id = crypto.randomUUID();
   const token = newToken();
-  await conversationOf(id).start({ id, token, account, message, page });
+  await conversationOf(id).start({
+    id,
+    token,
+    account,
+    message,
+    network,
+    place,
+  });
 
   return token;
 }
