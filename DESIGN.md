@@ -65,7 +65,7 @@ All existing routes and search parameters remain fully compatible with backend l
 - **Center:** `ZEITLESS` editorial wordmark, centered at every width.
 - **Right:** Icon-only buttons, each with an accessible name: Search (`/` or `⌘K`), Destination and currency (`DestinationDialog`), Account, and Cart (`@ui-sdk/react/drawer`). The Cart icon is a bag with the number of Pieces printed on it, and a plain bag when the Cart is empty.
 - **Below `xl`:** A menu button on the left opens the Menu drawer (`@ui-sdk/react/drawer`) from the left edge. Below `md`, Destination and currency and Account are only in that drawer, leaving Search and Cart on the right.
-- **Destination and currency (`DestinationDialog`):** An `@ui-sdk/react/dialog` with a searchable country `Combobox` and a currency `Select`. The country starts as the one Cloudflare places the visitor in, and picking another suggests its currency. The Cart starts with this country.
+- **Destination and currency (`DestinationDialog`):** An `@ui-sdk/react/dialog` with a searchable country `Combobox` and a currency `Select`. The country starts as the one Cloudflare places the visitor in, and the currency follows it until the visitor chooses one, here or on a Piece page. Saving stores only what they changed. The Cart starts with this country.
 - **Search (`SearchOverlay`):** A full-page `@ui-sdk/react/dialog` with the field on top, Brand, Category and Journal links on the left, and matching Pieces for sale on the right. Before anything is typed, it suggests the newest Pieces and their Brands. It reads the search plugin's `search` collection.
 
 ### Homepage (`/`)
@@ -116,7 +116,7 @@ For the featured Piece, use a portrait as photo one, a detail as photo two and a
 ### Cart, Checkout, Dispatch & Account
 
 - **Cart Slide-Over (`CartPanel`):** `@ui-sdk/react/drawer` from right edge, real-time availability check, honest "Nothing is reserved until you check out" notice, Shipping Rate and total for the visitor's destination, and Checkout CTA.
-- **Checkout Prep (`/cart`), Sign In / Sign Up:** Accessible forms using `@ui-sdk/react/field`, `:user-invalid` styling with ARIA sync, transparent Shipping Zone quotes, and German Margin Scheme / non-EU duties copy.
+- **Checkout Prep (`/cart`), Sign In / Sign Up:** Accessible forms using `@ui-sdk/react/field`, `:user-invalid` styling with ARIA sync, transparent Shipping Zone quotes, the same globe button as the header to open `DestinationDialog`, and German Margin Scheme / non-EU duties copy.
 - **Order Dispatch (`/orders/$token`) & Account (`/account`):** Clean horizontal step-route timeline, Cancellation Window timer, Shipment cards with copyable tracking numbers, printed cotton-rag Receipt card, and `@ui-sdk/react/accordion` Order list.
 
 ---

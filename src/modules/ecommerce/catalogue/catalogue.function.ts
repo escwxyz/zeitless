@@ -17,6 +17,7 @@ export const getShell = createServerFn({ method: "GET" }).handler(async () => {
     humanCheck,
     { readConsent },
     { visitorCountry },
+    { chosenCurrency },
     { countryName },
     { analyticsProject },
   ] = await Promise.all([
@@ -27,6 +28,7 @@ export const getShell = createServerFn({ method: "GET" }).handler(async () => {
     import("@/modules/system/human-check/human-check.server"),
     import("@/modules/system/consent/consent.server"),
     import("@/modules/ecommerce/shipping/visitor-country.server"),
+    import("@/modules/ecommerce/pricing/visitor-currency.server"),
     import("@/modules/ecommerce/shipping/countries"),
     import("@/modules/system/analytics/analytics.server"),
   ]);
@@ -40,6 +42,8 @@ export const getShell = createServerFn({ method: "GET" }).handler(async () => {
 
   return {
     ...shell,
+    // Otherwise it follows their country
+    currencyChosen: chosenCurrency() === shell.currency,
     // Named here, as a browser may name a country differently from the server
     destination:
       country === null ? null : { country, name: countryName(country) },

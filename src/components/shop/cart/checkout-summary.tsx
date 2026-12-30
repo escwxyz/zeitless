@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 
+import { DestinationButton } from "@/components/shop/destination-button";
 import type { PieceView } from "@/modules/ecommerce/catalogue/piece-view";
 import { startCheckout } from "@/modules/ecommerce/checkout/checkout.function";
 import type { CheckoutResult } from "@/modules/ecommerce/checkout/checkout.function";
 import { deliverySchema } from "@/modules/ecommerce/checkout/checkout.schema";
 import type { DeliveryInput } from "@/modules/ecommerce/checkout/checkout.schema";
 import type { Currency } from "@/modules/ecommerce/pricing/currencies";
-import { CurrencySwitcher } from "@/modules/ecommerce/pricing/currency-switcher.component";
 import { formatMoney } from "@/modules/ecommerce/pricing/money";
 import type { Money } from "@/modules/ecommerce/pricing/money";
 import type { ShippingQuote } from "@/modules/ecommerce/shipping/shipping.function";
@@ -44,7 +44,6 @@ export function CheckoutSummary({
   countries,
   country,
   currency,
-  currencies,
   quote,
   onCountryChange,
   onRemoveUnavailable,
@@ -55,7 +54,6 @@ export function CheckoutSummary({
   countries: readonly { value: string; label: string }[];
   country: string;
   currency: Currency;
-  currencies: readonly Currency[];
   quote: ShippingQuote | null;
   onCountryChange: (country: string) => void;
   onRemoveUnavailable: (...ids: string[]) => void;
@@ -135,7 +133,7 @@ export function CheckoutSummary({
     >
       <div className="border-hairline flex items-center justify-between gap-4 border-b pb-4">
         <h2 className="eyebrow text-ink">Delivery &amp; Summary</h2>
-        <CurrencySwitcher currencies={currencies} currency={currency} />
+        <DestinationButton className="-my-2 -mr-2.5" />
       </div>
 
       <DeliveryFields

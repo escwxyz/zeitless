@@ -25,7 +25,7 @@ import { pageSeo } from "@/modules/system/site/seo";
 const route = getRouteApi("/_frontend/cart");
 
 function CartPage() {
-  const { countries, country, pieces, missing, currency, currencies, quote } =
+  const { countries, country, pieces, missing, currency, quote } =
     route.useLoaderData();
 
   const { currentUser } = route.useRouteContext();
@@ -95,7 +95,6 @@ function CartPage() {
             buyable={buyable}
             countries={countries}
             country={country ?? ""}
-            currencies={currencies}
             currency={currency}
             onCountryChange={(nextCountry) => {
               void navigate({

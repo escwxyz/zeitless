@@ -17,7 +17,7 @@ import {
 import { openShop, seedSettings } from "@/test/shop";
 import type { Shop } from "@/test/shop";
 
-import { visitorCurrency } from "./visitor-currency.server";
+import { chosenCurrency, visitorCurrency } from "./visitor-currency.server";
 
 const { cloudflare, cookies, headers, lifetimes } = vi.hoisted(() => ({
   cloudflare: new Map<string, string>(),
@@ -98,6 +98,33 @@ describe("A visitor's destination and currency", () => {
 
     expect(visitorCountry()).toBe("FR");
     await expect(currency()).resolves.toBe("USD");
+  });
+
+  it("follows the country they choose until they choose a currency", async () => {
+    cloudflare.set("country", "GB");
+    rememberPreference("country", "US", null);
+
+    expect(chosenCurrency()).toBeNull();
+    await expect(currency()).resolves.toBe("USD");
+  });
+
+  it("keeps the currency they chose when they change country", async () => {
+    cloudflare.set("country", "FR");
+    rememberPreference("currency", "USD", null);
+
+    expect(visitorCountry()).toBe("FR");
+
+    rememberPreference("country", "GB", null);
+
+    expect(chosenCurrency()).toBe("USD");
+    await expect(currency()).resolves.toBe("USD");
+  });
+
+  it("follows the country when the chosen currency is no longer offered", async () => {
+    cloudflare.set("country", "GB");
+    cookies.set("currency", "SEK");
+
+    await expect(currency()).resolves.toBe("GBP");
   });
 });
 
