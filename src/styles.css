@@ -899,6 +899,19 @@ body {
   padding-right: max(1rem, env(safe-area-inset-right, 0px));
 }
 
+.chat-button {
+  right: max(1.25rem, env(safe-area-inset-right, 0px));
+  bottom: max(1.25rem, env(safe-area-inset-bottom, 0px));
+  transition: bottom 200ms var(--ease-out);
+}
+
+/* Above the bar with the Price and Cart action, while a Piece's page shows it */
+@media (width < 64rem) {
+  body:has(.sticky-mobile-bar:not([inert])) .chat-button {
+    bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
 .safe-pb-3 {
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
 }

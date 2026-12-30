@@ -3,7 +3,13 @@ import type { SubscribeConnectionAdapter } from "@tanstack/ai-react";
 import { EventType, restoreInboundChunk } from "@tanstack/ai/client";
 import { z } from "zod";
 
-import type { VisitorFrame } from "./conversation.schema";
+import { liveSocket } from "@/modules/support/live-socket";
+
+import type {
+  VisitorAction,
+  VisitorFrame,
+  VisitorMessage,
+} from "./conversation.schema";
 
 const anyEvent = z.looseObject({ type: z.enum(EventType) });
 
@@ -15,7 +21,7 @@ const chatEvent = z.custom<StreamChunk>(
 type Messages = Parameters<SubscribeConnectionAdapter["send"]>[0];
 
 /** The visitor's newest message. The shop already has the ones before it. */
-function newestMessage(messages: Messages): VisitorFrame["message"] {
+function newestMessage(messages: Messages): VisitorMessage {
   const message = messages.at(-1);
 
   if (message === undefined || !("parts" in message)) {
@@ -29,57 +35,97 @@ function newestMessage(messages: Messages): VisitorFrame["message"] {
   return { id: message.id, text };
 }
 
-/** Everything a WebSocket receives, in order, until it closes or the signal aborts. */
-function received(
-  socket: WebSocket,
-  signal: AbortSignal | undefined
-): ReadableStream<StreamChunk> {
-  const listening = new AbortController();
-
-  const stop = () => {
-    listening.abort();
-    socket.close();
-  };
-
-  return new ReadableStream<StreamChunk>({
-    start(controller) {
-      const end = () => {
-        stop();
-        controller.close();
-      };
-
-      const until = { signal: listening.signal };
-
-      socket.addEventListener(
-        "message",
-        ({ data }) => {
-          controller.enqueue(
-            restoreInboundChunk(chatEvent.parse(JSON.parse(String(data))))
-          );
-        },
-        until
-      );
-      socket.addEventListener("close", end, until);
-      signal?.addEventListener("abort", end, until);
-    },
-    cancel: stop,
-  });
+export interface ConversationConnectionOptions<View> {
+  open: () => WebSocket;
+  /** What `useChat` has no place for: who answers, and what the visitor can do. */
+  view: z.ZodType<View>;
+  onView: (view: View) => void;
+  onConnected?: (isConnected: boolean) => void;
+  /** The Conversation was deleted, or this browser signed out of it. */
+  onGone?: () => void;
+  /** The page the visitor is on when they send a message. */
+  page?: () => string;
 }
 
 /**
  * Connects `useChat` to a Conversation over one WebSocket. TanStack AI's own `webSocket()` only
  * hears answers to what it sent. This also hears what Staff write, whenever they do, so use it
- * with `live: true`.
+ * with `live: true`. A message sent without a connection goes out with the next one.
  */
-export function conversationConnection(
-  open: () => WebSocket
-): SubscribeConnectionAdapter {
-  let socket: WebSocket | undefined;
+export function conversationConnection<View>({
+  open,
+  view,
+  onView,
+  onConnected,
+  onGone,
+  page = () => "/",
+}: ConversationConnectionOptions<View>) {
+  const viewFrame = z.object({ type: z.literal("view"), view });
 
-  return {
+  /** Sent, but not known to have arrived. The shop knows them by ID, so sending twice is safe. */
+  const pending = new Map<string, string>();
+  let socket: ReturnType<typeof liveSocket> | undefined;
+
+  function settle(event: StreamChunk) {
+    if (
+      (event.type === EventType.RUN_FINISHED ||
+        event.type === EventType.RUN_ERROR) &&
+      event.runId !== undefined
+    ) {
+      pending.delete(event.runId);
+    }
+  }
+
+  const connection: SubscribeConnectionAdapter = {
     subscribe(signal) {
-      socket = open();
-      const reader = received(socket, signal).getReader();
+      const over = new AbortController();
+
+      const events = new ReadableStream<StreamChunk>({
+        start(controller) {
+          const end = () => {
+            over.abort();
+            controller.close();
+          };
+
+          signal?.addEventListener("abort", end, { signal: over.signal });
+
+          socket = liveSocket({
+            open,
+            signal: over.signal,
+            onOpen() {
+              onConnected?.(true);
+
+              for (const frame of pending.values()) {
+                socket?.send(frame);
+              }
+            },
+            onLost() {
+              onConnected?.(false);
+            },
+            onGone() {
+              end();
+              onGone?.();
+            },
+            onMessage(data) {
+              const received: unknown = JSON.parse(data);
+              const changed = viewFrame.safeParse(received);
+
+              if (changed.success) {
+                onView(changed.data.view);
+              } else {
+                const event = restoreInboundChunk(chatEvent.parse(received));
+                settle(event);
+                controller.enqueue(event);
+              }
+            },
+          });
+        },
+        cancel() {
+          over.abort();
+        },
+      });
+
+      const reader = events.getReader();
 
       return {
         [Symbol.asyncIterator]: () => ({
@@ -98,26 +144,21 @@ export function conversationConnection(
         type: "message",
         runId,
         message: newestMessage(messages),
+        page: page(),
       } satisfies VisitorFrame);
 
-      if (socket?.readyState === WebSocket.CONNECTING) {
-        const opening = socket;
-        opening.addEventListener(
-          "open",
-          () => {
-            opening.send(frame);
-          },
-          {
-            once: true,
-          }
-        );
-      } else if (socket?.readyState === WebSocket.OPEN) {
-        socket.send(frame);
-      } else {
-        throw new Error("The chat is not connected.");
-      }
+      pending.set(runId, frame);
+      socket?.send(frame);
 
       await Promise.resolve();
     },
+  };
+
+  return {
+    connection,
+
+    /** Does anything but write. It is lost without a connection, so ask for it again then. */
+    act: (action: VisitorAction): boolean =>
+      socket?.send(JSON.stringify(action)) ?? false,
   };
 }

@@ -5,6 +5,11 @@ import { withoutPrivateLinks } from "./private-urls";
 describe("Links in analytics events", () => {
   it.each([
     ["https://shop.test/orders/s3cret", "https://shop.test/orders/private"],
+    ["https://shop.test/chat/s3cret", "https://shop.test/chat/private"],
+    [
+      "/sign-in?redirect=%2Fchat%2Fs3cret&a=1",
+      "/sign-in?redirect=%2Fchat%2Fprivate&a=1",
+    ],
     ["/news/confirm/s3cret?utm=a", "/news/confirm/private?utm=a"],
     [
       "/checkout/cancelled?checkout=12&token=s3cret#main",

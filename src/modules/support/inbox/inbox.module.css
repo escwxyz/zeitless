@@ -1,0 +1,283 @@
+/* The Staff inbox: the list of Conversations beside the open one, which has the visitor's details
+   next to it where there is room. On narrow screens the list and the Conversation take turns. */
+.inbox {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacer-4);
+  height: calc(100dvh - var(--app-header-height, 3.5rem) - var(--spacer-6));
+  min-height: 28rem;
+  padding-block: var(--spacer-5);
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacer-3);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.notice {
+  color: var(--color-text-secondary);
+}
+
+.empty {
+  padding: var(--spacer-4);
+  color: var(--color-text-secondary);
+}
+
+.columns {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+  overflow: hidden;
+}
+
+.side,
+.main {
+  min-width: 0;
+  min-height: 0;
+}
+
+.side {
+  overflow-y: auto;
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+}
+
+.inbox[data-selected="true"] .side,
+.inbox[data-selected="false"] .main {
+  display: none;
+}
+
+.back {
+  padding: var(--spacer-3) var(--spacer-4) 0;
+}
+
+.list,
+.messages,
+.orders {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--spacer-1) var(--spacer-2);
+  width: 100%;
+  min-height: 44px;
+  border: 0;
+  border-block-end: 1px solid var(--color-border);
+  padding: var(--spacer-3) var(--spacer-4);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.entry:hover {
+  background: var(--color-bg-hover);
+}
+
+.entry[aria-current="true"] {
+  background: var(--color-bg-selected);
+}
+
+.entry:focus-visible {
+  outline: var(--accessibility-outline);
+  outline-offset: -2px;
+}
+
+.visitor {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.entry[data-status="waiting"] .visitor {
+  font-weight: 600;
+}
+
+.when,
+.status {
+  color: var(--color-text-secondary);
+}
+
+.status {
+  grid-column: 1 / -1;
+}
+
+.entry[data-late="true"] .status {
+  color: var(--color-text-danger);
+}
+
+.conversation {
+  display: grid;
+  flex: 1;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-height: 0;
+}
+
+.chat {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.chat > .notice {
+  padding: var(--spacer-2) var(--spacer-4);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacer-2);
+  border-block-end: 1px solid var(--color-border);
+  padding: var(--spacer-3) var(--spacer-4);
+}
+
+.scroll {
+  flex: 1;
+  min-height: 0;
+}
+
+.viewport {
+  height: 100%;
+  overscroll-behavior: contain;
+}
+
+.messages {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacer-4);
+  padding: var(--spacer-4);
+}
+
+.message {
+  max-width: 65ch;
+}
+
+.message[data-author="staff"],
+.message[data-author="assistant"] {
+  align-self: end;
+}
+
+.message[data-author="notice"] {
+  align-self: center;
+  color: var(--color-text-secondary);
+}
+
+.writer {
+  margin: 0 0 var(--spacer-1);
+  color: var(--color-text-secondary);
+}
+
+.text {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.message[data-author="visitor"] .text,
+.message[data-author="staff"] .text,
+.message[data-author="assistant"] .text {
+  border-radius: var(--radius-medium);
+  padding: var(--spacer-2) var(--spacer-3);
+  background: var(--color-bg-secondary);
+}
+
+.message[data-author="staff"] .text {
+  background: var(--color-bg-selected);
+}
+
+.reply {
+  display: flex;
+  gap: var(--spacer-2);
+  align-items: end;
+  border-block-start: 1px solid var(--color-border);
+  padding: var(--spacer-3) var(--spacer-4);
+}
+
+.field {
+  flex: 1;
+  min-width: 0;
+  max-height: 12rem;
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-medium);
+  padding: var(--spacer-2) var(--spacer-3);
+  background: var(--color-bg);
+  color: inherit;
+  font: inherit;
+  resize: none;
+}
+
+.field:focus-visible {
+  outline: var(--accessibility-outline);
+  outline-offset: var(--accessibility-outline-offset);
+}
+
+.details {
+  max-height: 12rem;
+  border-block-start: 1px solid var(--color-border);
+  padding: var(--spacer-4);
+  overflow-y: auto;
+}
+
+.details dl {
+  margin: 0;
+}
+
+.details dt {
+  color: var(--color-text-secondary);
+}
+
+.details dd {
+  margin: 0 0 var(--spacer-3);
+  overflow-wrap: anywhere;
+}
+
+.hint {
+  display: block;
+  color: var(--color-text-secondary);
+}
+
+@media (min-width: 1025px) {
+  .columns {
+    grid-template-columns: 17rem minmax(0, 1fr);
+  }
+
+  .side {
+    border-inline-end: 1px solid var(--color-border);
+  }
+
+  .inbox[data-selected="true"] .side,
+  .inbox[data-selected="false"] .main {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .back {
+    display: none;
+  }
+}
+
+@media (min-width: 1280px) {
+  .conversation {
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) 15rem;
+  }
+
+  .details {
+    max-height: none;
+    border-block-start: 0;
+    border-inline-start: 1px solid var(--color-border);
+  }
+}

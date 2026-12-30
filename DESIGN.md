@@ -113,6 +113,12 @@ For the featured Piece, use a portrait as photo one, a detail as photo two and a
 - **Banner (`CookieBanner`):** Shown until the visitor chooses, along the bottom on phones and in the lower left corner above that. It never blocks the page. `Reject all` and `Accept all` look the same.
 - **Settings (`CookieSettings`):** `@ui-sdk/react/drawer` from the right edge with one `@ui-sdk/react/switch` per category, off until agreed to. `Cookie settings` in the footer reopens it.
 
+### Chat
+
+- **Button (`Chat`):** A square icon button in the lower right corner of every page, hidden while the chat is off. It counts messages the visitor hasn't seen, and moves above a Piece's mobile action bar.
+- **Panel:** `@ui-sdk/react/drawer` from the right edge, like the Cart. Messages follow the newest one until the visitor scrolls up. The visitor's own sit on the right on a subtle surface; Staff and the Assistant are named and sit on the left behind a hairline. What happened, such as who joined, is centred in mono.
+- **Status line:** Above the message field. It says who answers, whether anyone is there and where a later answer goes, with the one or two things the visitor can do about it. It never promises somebody who isn't there.
+
 ### Cart, Checkout, Dispatch & Account
 
 - **Cart Slide-Over (`CartPanel`):** `@ui-sdk/react/drawer` from right edge, real-time availability check, honest "Nothing is reserved until you check out" notice, Shipping Rate and total for the visitor's destination, and Checkout CTA.

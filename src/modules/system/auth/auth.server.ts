@@ -79,6 +79,25 @@ function createAuth() {
         updatedAt: "updated_at",
       },
     },
+    databaseHooks: {
+      session: {
+        delete: {
+          after: async ({ id, userId }) => {
+            const [{ endChatSession }, { shopPayload }] = await Promise.all([
+              import("@/modules/support/conversations/conversation-access.server"),
+              import("@/lib/payload.server"),
+            ]);
+
+            try {
+              await endChatSession(await shopPayload(), userId, id);
+            } catch (error) {
+              // They are signed out either way, and an open chat checks again within minutes
+              console.error("Could not close the chat of a session", error);
+            }
+          },
+        },
+      },
+    },
     advanced: {
       database: {
         // Payload's `idType: "uuid"`

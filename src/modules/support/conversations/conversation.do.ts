@@ -1,109 +1,719 @@
 import type { StreamChunk } from "@tanstack/ai";
 import { EventType } from "@tanstack/ai/client";
 import { DurableObject } from "cloudflare:workers";
+import { z } from "zod";
 
+import { DAY_MS, MINUTE_MS } from "@/lib/clock";
+import { coalesce } from "@/lib/coalesce";
+import { normalizeEmail } from "@/lib/email";
+import { shopPayload } from "@/lib/payload.server";
+import type { Assistant } from "@/modules/support/assistant/assistant.port";
 import { getAssistant } from "@/modules/support/assistant/runtime.server";
+import { theInbox } from "@/modules/support/inbox/inbox.server";
+import { CHECK_AGAIN, CLOSED } from "@/modules/support/live-socket.schema";
+import { liveSockets } from "@/modules/support/live-sockets.server";
+import { supportDeps } from "@/modules/support/runtime.server";
+import { readChatSettings } from "@/modules/support/settings/chat-settings.server";
 
+import {
+  deleteAt,
+  EMAIL_AFTER_MS,
+  lateAt,
+  newConversation,
+  nextAlarm,
+  NOT_WAITING,
+  replyAddress,
+} from "./conversation-state";
+import type { AccountHolder, ConversationState } from "./conversation-state";
 import { storedMessage, visitorFrame } from "./conversation.schema";
-import type { StoredMessage, VisitorFrame } from "./conversation.schema";
+import type {
+  ConversationStatus,
+  StaffMember,
+  StaffView,
+  StoredMessage,
+  VisitorAction,
+  VisitorFrame,
+  VisitorMessage,
+  VisitorView,
+} from "./conversation.schema";
+import {
+  createSummary,
+  deleteSummary,
+  saveSummary,
+} from "./conversations.server";
 
-/** A visitor's message, or nothing if it is anything else. */
-async function readFrame(
-  data: ArrayBuffer | string
-): Promise<VisitorFrame | undefined> {
+const STATE = "state";
+
+const MAX_PER_MINUTE = 10;
+const MAX_PER_DAY = 200;
+
+const RETRY_MS = MINUTE_MS;
+
+const DELETED = "This Conversation was deleted.";
+
+const count = z.object({ count: z.number() });
+
+/** An answer the Assistant is still writing. */
+interface Answer {
+  runId: string;
+  messageId: string;
+  text: string;
+  stop: AbortController;
+}
+
+/** A visitor's frame, or `null` if it is anything else. */
+function readFrame(data: ArrayBuffer | string): VisitorFrame | null {
   try {
-    return visitorFrame.parse(await new Response(data).json());
+    return visitorFrame.parse(JSON.parse(z.string().parse(data)));
   } catch {
-    return undefined;
+    return null;
   }
 }
 
+/** Does what must not stop the rest when it fails. Resolves to whether it worked. */
+async function attempt(
+  what: string,
+  work: () => Promise<void>
+): Promise<boolean> {
+  try {
+    await work();
+
+    return true;
+  } catch (error) {
+    // Without the words of the error, which may quote the visitor
+    console.error(
+      `Could not ${what}`,
+      error instanceof Error ? error.name : "unknown"
+    );
+
+    return false;
+  }
+}
+
+const chatMessage = ({
+  id,
+  author,
+  name,
+  text,
+  at,
+  interrupted,
+}: StoredMessage) => ({
+  id,
+  role: author === "visitor" ? ("user" as const) : ("assistant" as const),
+  content: text,
+  ...(name !== null && { name }),
+  metadata: { author, at, interrupted },
+});
+
+const now = () => supportDeps().clock.now().getTime();
+
+async function isInboxStaffed(): Promise<boolean> {
+  let isStaffed = false;
+
+  await attempt("ask who has the inbox open", async () => {
+    isStaffed = await theInbox().isStaffed();
+  });
+
+  return isStaffed;
+}
+
 /**
- * One Conversation: its messages, and the WebSockets of everyone in it. Everything said goes
- * through here, whoever says it (ADR 0011). The sockets hibernate, so nothing the object needs
- * later may only be in memory.
+ * One Conversation: its messages, who may answer, and the WebSockets of everyone in it. Everything
+ * said goes through here, whoever says it (ADR 0011). The sockets hibernate, so nothing the object
+ * needs later may only be in memory.
+ *
+ * Methods for Staff resolve to an error to show, or `null`. The caller has checked who they are.
  */
 export class Conversation extends DurableObject<Env> {
-  constructor(ctx: DurableObjectState, env: Env) {
-    super(ctx, env);
+  private readonly sockets = liveSockets<"visitor" | "staff">(this.ctx);
+  private state = this.ctx.storage.kv.get<ConversationState>(STATE) ?? null;
+  private answering: Answer | null = null;
+  private readonly save = coalesce(async () => {
+    await this.writeSummary();
+  });
 
-    ctx.storage.sql.exec(`
+  /** Begins the Conversation with a visitor's first message. */
+  async start({
+    id,
+    token,
+    account,
+    message,
+    page,
+  }: {
+    id: string;
+    token: string;
+    account: AccountHolder | null;
+    message: VisitorMessage;
+    page: string;
+  }): Promise<void> {
+    const state = newConversation(id, token, account, now());
+    await createSummary(await shopPayload(), state);
+
+    this.ctx.storage.sql.exec(`
       CREATE TABLE IF NOT EXISTS messages (
         position INTEGER PRIMARY KEY AUTOINCREMENT,
         id TEXT NOT NULL UNIQUE,
         author TEXT NOT NULL,
         name TEXT,
-        text TEXT NOT NULL
+        text TEXT NOT NULL,
+        at INTEGER NOT NULL,
+        interrupted INTEGER NOT NULL DEFAULT 0
       )
     `);
+    this.state = state;
+    this.addVisitorMessage(message, page);
+    await this.changed();
+
+    const assistant = this.assistantToAnswer();
+
+    if (assistant === null) {
+      await this.waitForStaff();
+    } else {
+      // The visitor's chat connects while the answer is being written
+      this.ctx.waitUntil(this.answer(assistant));
+    }
   }
 
-  /** Opens a WebSocket. Whoever forwards the request has checked who is asking. */
+  /** Opens a WebSocket at `/visitor` or `/staff`. */
   override fetch(request: Request): Response {
     if (request.headers.get("Upgrade") !== "websocket") {
       return new Response("Expected a WebSocket", { status: 426 });
     }
 
-    const { 0: client, 1: server } = new WebSocketPair();
-    this.ctx.acceptWebSocket(server);
-    server.send(JSON.stringify(this.snapshot()));
+    if (this.state === null) {
+      return new Response("No such Conversation", { status: 404 });
+    }
 
-    return new Response(null, { status: 101, webSocket: client });
+    const { pathname, searchParams } = new URL(request.url);
+    const role = pathname === "/staff" ? "staff" : "visitor";
+
+    const { response, socket } = this.sockets.accept(
+      role,
+      searchParams.get("session")
+    );
+
+    this.showMessages([socket]);
+    this.showViews();
+
+    return response;
   }
 
   override async webSocketMessage(
     socket: WebSocket,
     data: ArrayBuffer | string
   ): Promise<void> {
-    const frame = await readFrame(data);
+    const frame = this.ctx.getTags(socket).includes("visitor")
+      ? readFrame(data)
+      : null;
 
-    if (frame === undefined) {
-      socket.close(1008, "Unexpected message");
+    if (frame === null) {
+      this.sockets.end(socket, CLOSED.refused);
+    } else if (this.state !== null) {
+      await (frame.type === "message"
+        ? this.receive(socket, frame)
+        : this.act(frame));
+    }
+  }
+
+  override webSocketClose(socket: WebSocket): void {
+    this.sockets.hangUp(socket);
+
+    if (this.state !== null) {
+      // Staff see whether the visitor is still there
+      this.showViews();
+    }
+  }
+
+  override async alarm(): Promise<void> {
+    const { state } = this;
+    const time = now();
+
+    if (state === null) {
+      return;
+    }
+
+    if (deleteAt(state) <= time) {
+      await this.expire();
 
       return;
     }
 
-    const isNew = this.add({
-      id: frame.message.id,
-      author: "visitor",
-      name: null,
-      text: frame.message.text,
+    if ((lateAt(state) ?? Infinity) <= time) {
+      await this.remindStaff();
+    }
+
+    if ((state.emailAt ?? Infinity) <= time) {
+      await this.emailReplies();
+    }
+
+    await this.changed();
+  }
+
+  /**
+   * One Staff member takes the Conversation over from whoever they saw answering. If that has
+   * changed since, somebody else was faster.
+   */
+  async takeOver(
+    staff: StaffMember,
+    seenStaffId: string | null
+  ): Promise<string | null> {
+    const { state } = this;
+
+    if (state === null) {
+      return DELETED;
+    }
+
+    if (state.staff?.id === staff.id) {
+      return null;
+    }
+
+    if (state.staff !== null && state.staff.id !== seenStaffId) {
+      return `${state.staff.name} has already taken over.`;
+    }
+
+    const awaited = state.status === "waiting" || this.isUnanswered();
+
+    this.interrupt();
+    this.add({ author: "notice", text: `${staff.name} joined` });
+    await this.changed({
+      ...NOT_WAITING,
+      status: "staff",
+      staff,
+      waitingSince: awaited ? now() : null,
     });
 
-    // Sent again after a lost connection: it has its answer already
+    return null;
+  }
+
+  async say(staffId: string, message: VisitorMessage): Promise<string | null> {
+    const { state } = this;
+
+    if (state === null) {
+      return DELETED;
+    }
+
+    if (state.staff?.id !== staffId) {
+      return "Take over before you write.";
+    }
+
+    const isNew = this.add({
+      ...message,
+      author: "staff",
+      name: state.staff.name,
+    });
+
     if (isNew) {
-      await this.answer(frame.runId);
+      const time = now();
+      await this.changed({
+        ...NOT_WAITING,
+        lastMessageAt: time,
+        emailAt: time + EMAIL_AFTER_MS,
+      });
+    }
+
+    return null;
+  }
+
+  async handBack(staffId: string): Promise<string | null> {
+    const { state } = this;
+
+    if (state === null) {
+      return DELETED;
+    }
+
+    if (state.staff?.id !== staffId) {
+      return "You don't have this Conversation.";
+    }
+
+    this.add({
+      author: "notice",
+      text:
+        getAssistant() === null
+          ? `${state.staff.name} left`
+          : "The Assistant is back",
+    });
+    await this.changed({ ...NOT_WAITING, status: "assistant", staff: null });
+
+    if (this.isUnanswered()) {
+      const assistant = this.assistantToAnswer();
+
+      if (assistant === null) {
+        await this.waitForStaff();
+      } else {
+        this.ctx.waitUntil(this.answer(assistant));
+      }
+    }
+
+    return null;
+  }
+
+  async close(staffId: string): Promise<string | null> {
+    const { state } = this;
+
+    if (state === null) {
+      return DELETED;
+    }
+
+    if (state.staff !== null && state.staff.id !== staffId) {
+      return `${state.staff.name} has this Conversation.`;
+    }
+
+    if (state.status !== "closed") {
+      this.interrupt();
+      this.add({ author: "notice", text: "The Conversation was closed" });
+      await this.changed({ ...NOT_WAITING, status: "closed", staff: null });
+    }
+
+    return null;
+  }
+
+  /** Deletes everything about the Conversation, here and in D1. */
+  async erase(): Promise<void> {
+    const { state } = this;
+
+    if (state === null) {
+      return;
+    }
+
+    this.answering?.stop.abort();
+    this.answering = null;
+    this.state = null;
+
+    try {
+      await deleteSummary(await shopPayload(), state.id);
+    } catch (error) {
+      this.state = state;
+
+      throw error;
+    }
+
+    await this.ctx.storage.deleteAlarm();
+    await this.ctx.storage.deleteAll();
+    this.sockets.close(CLOSED.gone, () => true);
+    await theInbox().changed();
+  }
+
+  /** Gives the Conversation to the Account its visitor just signed in to. */
+  async attach(account: AccountHolder): Promise<void> {
+    if (this.state !== null && this.state.account === null) {
+      await this.changed({ account });
+      // From now on it only opens for the Account
+      this.sockets.close(CHECK_AGAIN, (sessionId) => sessionId === null);
     }
   }
 
-  /** Something Staff wrote, which everyone in the Conversation sees at once. */
-  say(name: string, text: string): void {
-    this.add({ id: crypto.randomUUID(), author: "staff", name, text });
+  /** Someone signed out, so every tab of that browser loses the Conversation. */
+  closeSession(ended: string): void {
+    this.sockets.close(CHECK_AGAIN, (sessionId) => sessionId === ended);
   }
 
-  private async answer(runId: string): Promise<void> {
+  private is(...statuses: ConversationStatus[]): boolean {
+    return this.state !== null && statuses.includes(this.state.status);
+  }
+
+  private async receive(
+    socket: WebSocket,
+    { runId, message, page }: Extract<VisitorFrame, { type: "message" }>
+  ): Promise<void> {
+    // Sent again after a lost connection, it is there already
+    const isNew = !this.has(message.id);
+
+    if (isNew && this.isFlooded()) {
+      this.sockets.send([socket], {
+        type: EventType.RUN_ERROR,
+        message: "That was a lot of messages. Wait a moment, then try again.",
+        runId,
+      } satisfies StreamChunk);
+      this.showMessages([socket]);
+
+      return;
+    }
+
+    if (isNew) {
+      this.addVisitorMessage(message, page);
+    }
+
+    const assistant = this.assistantToAnswer();
+
+    if (assistant !== null && this.answering === null) {
+      // The answer starts at once, so another message can't start a second one
+      await Promise.all([this.answer(assistant, runId), this.changed()]);
+
+      return;
+    }
+
+    // `useChat` waits for the end of an answer after each message, also when none comes
+    if (this.answering?.runId !== runId) {
+      const threadId = this.ctx.id.toString();
+      this.sockets.send([socket], {
+        type: EventType.RUN_STARTED,
+        threadId,
+        runId,
+      } satisfies StreamChunk);
+      this.sockets.send([socket], {
+        type: EventType.RUN_FINISHED,
+        threadId,
+        runId,
+      } satisfies StreamChunk);
+    }
+
+    if (isNew) {
+      await this.tellStaff();
+    }
+  }
+
+  /** Has Staff notice a new message that the Assistant won't answer. */
+  private async tellStaff(): Promise<void> {
+    const { state } = this;
+
+    if (state?.status === "staff") {
+      await this.changed({ waitingSince: state.waitingSince ?? now() });
+      await this.alertInbox("message");
+    } else if (state?.status === "waiting" || this.answering !== null) {
+      await this.changed();
+    } else {
+      await this.waitForStaff();
+    }
+  }
+
+  private async act(action: VisitorAction): Promise<void> {
+    switch (action.type) {
+      case "request-staff": {
+        await this.waitForStaff();
+        break;
+      }
+
+      case "cancel-request": {
+        await this.cancelRequest();
+        break;
+      }
+
+      case "email": {
+        await this.changed({ email: normalizeEmail(action.email) });
+        break;
+      }
+
+      case "seen": {
+        await this.markSeen(action.messageId);
+        break;
+      }
+
+      default: {
+        break;
+      }
+    }
+  }
+
+  /** Makes a Staff Request, unless there is one or a Staff member is here already. */
+  private async waitForStaff(): Promise<void> {
+    if (!this.is("assistant", "closed")) {
+      return;
+    }
+
+    this.interrupt();
+    this.update({
+      ...NOT_WAITING,
+      status: "waiting",
+      waitingSince: now(),
+    });
+
+    const someoneThere = await isInboxStaffed();
+    await this.changed({ someoneThere });
+
+    // Unless somebody took over meanwhile
+    if (this.is("waiting")) {
+      await (someoneThere ? this.alertInbox("request") : this.emailStaff());
+    }
+  }
+
+  private async cancelRequest(): Promise<void> {
+    if (!this.is("waiting")) {
+      return;
+    }
+
+    this.add({ author: "notice", text: "Request for a person cancelled" });
+    await this.changed({ ...NOT_WAITING, status: "assistant" });
+
+    const assistant = this.assistantToAnswer();
+
+    if (assistant !== null) {
+      await this.answer(assistant);
+    }
+  }
+
+  private async markSeen(messageId: string): Promise<void> {
+    const position =
+      this.messages().find(({ id }) => id === messageId)?.position ?? 0;
+
+    if (this.state !== null && position > this.state.seen) {
+      this.update({ seen: position, emailAt: null });
+      this.showViews();
+      await this.schedule();
+    }
+  }
+
+  private async remindStaff(): Promise<void> {
+    this.update({ late: true });
+    await this.alertInbox("late");
+
+    if (!(await isInboxStaffed())) {
+      await this.emailStaff();
+    }
+  }
+
+  private async alertInbox(
+    reason: "request" | "message" | "late"
+  ): Promise<void> {
+    const { state } = this;
+
+    if (state !== null) {
+      await attempt("alert the inbox", async () => {
+        await theInbox().alert({
+          reason,
+          conversationId: state.id,
+          staffId: state.staff?.id ?? null,
+        });
+      });
+    }
+  }
+
+  /** Emails Staff that a visitor waits, once for each wait. */
+  private async emailStaff(): Promise<void> {
+    const { state } = this;
+
+    if (state === null || state.alerted) {
+      return;
+    }
+
+    this.update({ alerted: true });
+
+    const worked = await attempt("email Staff about a visitor", async () => {
+      const { alertEmail } = await readChatSettings(await shopPayload());
+
+      if (alertEmail !== null) {
+        const url = new URL("/admin/inbox", this.env.BETTER_AUTH_URL);
+        url.searchParams.set("conversation", state.id);
+        await supportDeps().notifications.send({
+          kind: "staff-request",
+          to: alertEmail,
+          url: url.href,
+        });
+      }
+    });
+
+    if (!worked) {
+      this.update({ alerted: false });
+    }
+  }
+
+  /** Emails what Staff wrote and the visitor hasn't seen. */
+  private async emailReplies(): Promise<void> {
+    const { state } = this;
+
+    if (state === null) {
+      return;
+    }
+
+    const to = replyAddress(state);
+    const since = Math.max(state.seen, state.emailed);
+
+    const replies = this.messages().filter(
+      ({ author, position }) => author === "staff" && position > since
+    );
+
+    const last = replies.at(-1);
+
+    this.update({ emailAt: null });
+
+    if (to === null || last === undefined) {
+      return;
+    }
+
+    this.update({ emailed: last.position });
+
+    const worked = await attempt("email a reply", async () => {
+      await supportDeps().notifications.send({
+        kind: "staff-reply",
+        to,
+        staffName: last.name ?? "Staff",
+        messages: replies.map(({ id, text }) => ({ id, text })),
+        url: new URL(`/chat/${state.token}`, this.env.SHOP_URL).href,
+        needsAccount: state.account !== null,
+      });
+    });
+
+    if (!worked) {
+      this.update({
+        emailAt: now() + RETRY_MS,
+        emailed: state.emailed,
+      });
+    }
+  }
+
+  private async expire(): Promise<void> {
+    const worked = await attempt("delete an old Conversation", async () => {
+      await this.erase();
+    });
+
+    if (!worked) {
+      await this.ctx.storage.setAlarm(Date.now() + DAY_MS);
+    }
+  }
+
+  /** The Assistant, if it is there and it's its turn. */
+  private assistantToAnswer(): Assistant | null {
+    return this.is("assistant", "closed") && this.isUnanswered()
+      ? getAssistant()
+      : null;
+  }
+
+  private async answer(
+    assistant: Assistant,
+    runId: string = crypto.randomUUID()
+  ): Promise<void> {
     const threadId = this.ctx.id.toString();
     const messageId = crypto.randomUUID();
-    let text = "";
 
-    this.send({ type: EventType.RUN_STARTED, threadId, runId });
-    this.send({
+    const answer: Answer = {
+      runId,
+      messageId,
+      text: "",
+      stop: new AbortController(),
+    };
+
+    const { signal } = answer.stop;
+
+    this.answering = answer;
+
+    if (this.is("closed")) {
+      this.update({ status: "assistant" });
+      this.showViews();
+    }
+
+    this.broadcast({ type: EventType.RUN_STARTED, threadId, runId });
+    this.broadcast({
       type: EventType.TEXT_MESSAGE_START,
       messageId,
       role: "assistant",
     });
 
     try {
-      const parts = getAssistant().answer({
+      const parts = assistant.answer({
         conversationId: threadId,
-        turns: this.messages(),
-        signal: new AbortController().signal,
+        turns: this.messages().flatMap(({ author, text }) =>
+          author === "notice" ? [] : [{ author, text }]
+        ),
+        signal,
       });
 
       for await (const part of parts) {
+        if (signal.aborted) {
+          break;
+        }
+
         if (part.type === "text") {
-          text += part.delta;
-          this.send({
+          answer.text += part.delta;
+          this.broadcast({
             type: EventType.TEXT_MESSAGE_CONTENT,
             messageId,
             delta: part.delta,
@@ -111,37 +721,94 @@ export class Conversation extends DurableObject<Env> {
         }
       }
 
-      this.send({ type: EventType.TEXT_MESSAGE_END, messageId });
-      this.add({ id: messageId, author: "assistant", name: null, text });
-      this.send({ type: EventType.RUN_FINISHED, threadId, runId });
+      if (!signal.aborted) {
+        this.endAnswer(answer);
+      }
     } catch (error) {
-      // Without the visitor's words, which the error may quote
-      console.error(
-        "The Assistant could not answer",
-        error instanceof Error ? error.name : "unknown"
-      );
-      this.send({
-        type: EventType.RUN_ERROR,
-        message: "The Assistant could not answer.",
-        runId,
-      });
+      // A Takeover ended it already
+      if (!signal.aborted) {
+        this.answering = null;
+        console.error(
+          "The Assistant could not answer",
+          error instanceof Error ? error.name : "unknown"
+        );
+        this.broadcast({
+          type: EventType.RUN_ERROR,
+          message: "The Assistant could not answer.",
+          runId,
+        });
+
+        return;
+      }
+    }
+
+    await this.changed();
+
+    // Written while the answer was
+    const next = this.answering === null ? this.assistantToAnswer() : null;
+
+    if (next !== null) {
+      await this.answer(next);
     }
   }
 
+  /** Cuts the Assistant short, keeping what it said so far. */
+  private interrupt(): void {
+    if (this.answering !== null) {
+      const answer = this.answering;
+      answer.stop.abort();
+      this.endAnswer(answer, true);
+    }
+  }
+
+  private endAnswer(
+    { messageId, runId, text }: Answer,
+    interrupted = false
+  ): void {
+    this.answering = null;
+    this.update({ lastMessageAt: now() });
+    this.broadcast({ type: EventType.TEXT_MESSAGE_END, messageId });
+
+    if (text === "") {
+      this.showMessages(this.sockets.open());
+    } else {
+      this.add({ id: messageId, author: "assistant", text, interrupted });
+    }
+
+    this.broadcast({
+      type: EventType.RUN_FINISHED,
+      threadId: this.ctx.id.toString(),
+      runId,
+    });
+  }
+
+  private addVisitorMessage(message: VisitorMessage, page: string): void {
+    this.add({ ...message, author: "visitor" });
+    this.update({ page, lastMessageAt: now() });
+  }
+
   /** Stores a message and shows it to everyone, unless it is already there. */
-  private add({ id, author, name, text }: StoredMessage): boolean {
+  private add({
+    id = crypto.randomUUID(),
+    author,
+    name = null,
+    text,
+    interrupted = false,
+  }: Partial<StoredMessage> & Pick<StoredMessage, "author" | "text">): boolean {
     const { rowsWritten } = this.ctx.storage.sql.exec(
-      "INSERT INTO messages (id, author, name, text) VALUES (?, ?, ?, ?) ON CONFLICT (id) DO NOTHING",
+      "INSERT INTO messages (id, author, name, text, at, interrupted) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING",
       id,
       author,
       name,
-      text
+      text,
+      now(),
+      interrupted ? 1 : 0
     );
 
     const isNew = rowsWritten > 0;
 
     if (isNew) {
-      this.send(this.snapshot());
+      this.showMessages(this.sockets.open());
     }
 
     return isNew;
@@ -149,34 +816,158 @@ export class Conversation extends DurableObject<Env> {
 
   private messages(): StoredMessage[] {
     return this.ctx.storage.sql
-      .exec("SELECT id, author, name, text FROM messages ORDER BY position")
+      .exec("SELECT * FROM messages ORDER BY position")
       .toArray()
       .map((row) => storedMessage.parse(row));
   }
 
-  /** The whole Conversation. It replaces what a browser shows, so it can be sent at any time. */
-  private snapshot(): StreamChunk {
-    return {
-      type: EventType.MESSAGES_SNAPSHOT,
-      messages: this.messages().map(({ id, author, name, text }) =>
-        author === "visitor"
-          ? { id, role: "user", content: text }
-          : {
-              id,
-              role: "assistant",
-              content: text,
-              ...(name !== null && { name }),
-              metadata: { author },
-            }
-      ),
-    };
+  private has(messageId: string): boolean {
+    return this.count("id = ?", messageId) > 0;
   }
 
-  private send(chunk: StreamChunk): void {
-    const data = JSON.stringify(chunk);
+  private count(where: string, ...values: (string | number)[]): number {
+    return count.parse(
+      this.ctx.storage.sql
+        .exec(
+          `SELECT count(*) AS count FROM messages WHERE ${where}`,
+          ...values
+        )
+        .one()
+    ).count;
+  }
 
-    for (const socket of this.ctx.getWebSockets()) {
-      socket.send(data);
+  private isFlooded(): boolean {
+    const time = now();
+
+    const since = (at: number) =>
+      this.count("author = 'visitor' AND at > ?", at);
+
+    return (
+      since(time - MINUTE_MS) >= MAX_PER_MINUTE ||
+      since(time - DAY_MS) >= MAX_PER_DAY
+    );
+  }
+
+  private isUnanswered(): boolean {
+    return (
+      this.messages().findLast(({ author }) => author !== "notice")?.author ===
+      "visitor"
+    );
+  }
+
+  private update(patch: Partial<ConversationState>): void {
+    if (this.state !== null) {
+      this.state = { ...this.state, ...patch };
+      this.ctx.storage.kv.put(STATE, this.state);
     }
+  }
+
+  /** Changes the Conversation and tells everyone who shows it. */
+  private async changed(patch: Partial<ConversationState> = {}): Promise<void> {
+    if (this.state === null) {
+      return;
+    }
+
+    this.update(patch);
+    this.showViews();
+    await this.save();
+    await this.schedule();
+  }
+
+  private async schedule(): Promise<void> {
+    if (this.state !== null) {
+      await this.ctx.storage.setAlarm(nextAlarm(this.state));
+    }
+  }
+
+  private async writeSummary(): Promise<void> {
+    const { state } = this;
+
+    if (state === null) {
+      return;
+    }
+
+    const worked = await attempt("save a Conversation's summary", async () => {
+      await saveSummary(await shopPayload(), state);
+      await theInbox().changed();
+    });
+
+    this.update({ saveAt: worked ? null : now() + RETRY_MS });
+  }
+
+  private showMessages(sockets: WebSocket[]): void {
+    if (sockets.length === 0) {
+      return;
+    }
+
+    // It replaces what a browser shows, so it can be sent at any time
+    this.sockets.send(sockets, {
+      type: EventType.MESSAGES_SNAPSHOT,
+      messages: this.messages().map(chatMessage),
+    } satisfies StreamChunk);
+
+    if (this.answering !== null) {
+      const { messageId, runId, text } = this.answering;
+
+      this.sockets.send(sockets, {
+        type: EventType.RUN_STARTED,
+        threadId: this.ctx.id.toString(),
+        runId,
+      } satisfies StreamChunk);
+      this.sockets.send(sockets, {
+        type: EventType.TEXT_MESSAGE_START,
+        messageId,
+        role: "assistant",
+      } satisfies StreamChunk);
+
+      if (text !== "") {
+        this.sockets.send(sockets, {
+          type: EventType.TEXT_MESSAGE_CONTENT,
+          messageId,
+          delta: text,
+        } satisfies StreamChunk);
+      }
+    }
+  }
+
+  private showViews(): void {
+    const { state } = this;
+
+    if (state === null) {
+      return;
+    }
+
+    const visitors = this.sockets.open("visitor");
+    const { account, email, late, page, someoneThere, staff, status } = state;
+
+    this.sockets.send(visitors, {
+      type: "view",
+      view: {
+        status,
+        staffName: staff?.name ?? null,
+        someoneThere,
+        late,
+        email: replyAddress(state),
+        signedIn: account !== null,
+        unseen: this.count(
+          "author IN ('assistant', 'staff') AND position > ?",
+          state.seen
+        ),
+      } satisfies VisitorView,
+    });
+    this.sockets.send(this.sockets.open("staff"), {
+      type: "view",
+      view: {
+        status,
+        staff,
+        waitingSince: state.waitingSince,
+        late,
+        visitor: { account, email, page, here: visitors.length > 0 },
+      } satisfies StaffView,
+    });
+  }
+
+  private broadcast(chunk: StreamChunk): void {
+    this.sockets.send(this.sockets.open(), chunk);
   }
 }

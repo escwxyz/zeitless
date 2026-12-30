@@ -20,6 +20,8 @@ export const getShell = createServerFn({ method: "GET" }).handler(async () => {
     { chosenCurrency },
     { countryName },
     { analyticsProject },
+    { readChatSettings },
+    { holdsChat },
   ] = await Promise.all([
     import("cloudflare:workers"),
     import("./visitor-catalogue.server"),
@@ -31,11 +33,14 @@ export const getShell = createServerFn({ method: "GET" }).handler(async () => {
     import("@/modules/ecommerce/pricing/visitor-currency.server"),
     import("@/modules/ecommerce/shipping/countries"),
     import("@/modules/system/analytics/analytics.server"),
+    import("@/modules/support/settings/chat-settings.server"),
+    import("@/modules/support/conversations/chat-request.server"),
   ]);
 
-  const [shell, site] = await Promise.all([
+  const [shell, site, { enabled }] = await Promise.all([
     visitorCatalogue().then(async (catalogue) => await catalogue.shell()),
     shopPayload().then(readSite),
+    shopPayload().then(readChatSettings),
   ]);
 
   const country = visitorCountry();
@@ -51,6 +56,7 @@ export const getShell = createServerFn({ method: "GET" }).handler(async () => {
     site: { ...site, url: env.SHOP_URL },
     consent: readConsent(),
     analyticsProject: analyticsProject(),
+    chat: { enabled, held: holdsChat() },
     turnstileSiteKey: humanCheck.turnstileSiteKey(),
     readAt: new Date().toISOString(),
   };

@@ -8,6 +8,7 @@ export {
   CheckoutRelease,
   Conversation,
   CustomerCheckouts,
+  Inbox,
   PaymentSettlement,
   PieceHold,
 } from "@/worker/dos";

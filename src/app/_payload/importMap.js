@@ -33,6 +33,7 @@ import { StrikethroughFeatureClient as StrikethroughFeatureClient_e70f5e05f09f93
 import { LLMInstructionsCell as LLMInstructionsCell_ab83ff7e88da8d3530831f296ec4756a } from '@payloadcms/ui/rsc'
 import { AdminLogo as AdminLogo_e5d01e3b0735b3c2236084b00cb2c8c5 } from '../../modules/system/site/brand.admin'
 import { AdminNavBrand as AdminNavBrand_e5d01e3b0735b3c2236084b00cb2c8c5 } from '../../modules/system/site/brand.admin'
+import { InboxLink as InboxLink_e0775ad17fadd65e76d37b51bb7b956f } from '../../modules/support/inbox/inbox-link.admin'
 import { Inbox as Inbox_600977107a306dccad2be576e76e9d90 } from '../../modules/support/inbox/inbox.admin'
 import { WelcomeWidget as WelcomeWidget_ab83ff7e88da8d3530831f296ec4756a } from '@payloadcms/ui/rsc'
 import { CollectionCards as CollectionCards_ab83ff7e88da8d3530831f296ec4756a } from '@payloadcms/ui/rsc'
@@ -79,6 +80,7 @@ export const importMap = {
   "@payloadcms/ui/rsc#LLMInstructionsCell": LLMInstructionsCell_ab83ff7e88da8d3530831f296ec4756a,
   "/modules/system/site/brand.admin#AdminLogo": AdminLogo_e5d01e3b0735b3c2236084b00cb2c8c5,
   "/modules/system/site/brand.admin#AdminNavBrand": AdminNavBrand_e5d01e3b0735b3c2236084b00cb2c8c5,
+  "/modules/support/inbox/inbox-link.admin#InboxLink": InboxLink_e0775ad17fadd65e76d37b51bb7b956f,
   "/modules/support/inbox/inbox.admin#Inbox": Inbox_600977107a306dccad2be576e76e9d90,
   "@payloadcms/ui/rsc#WelcomeWidget": WelcomeWidget_ab83ff7e88da8d3530831f296ec4756a,
   "@payloadcms/ui/rsc#CollectionCards": CollectionCards_ab83ff7e88da8d3530831f296ec4756a,

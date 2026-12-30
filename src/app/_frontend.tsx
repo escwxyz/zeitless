@@ -14,6 +14,7 @@ import { SearchOverlay } from "@/components/shop/search-overlay";
 import { SiteFooter } from "@/components/shop/site-footer";
 import { getShell } from "@/modules/ecommerce/catalogue/catalogue.function";
 import { DestinationDialog } from "@/modules/ecommerce/shipping/destination-dialog.component";
+import { Chat } from "@/modules/support/conversations/chat.component";
 import { Analytics } from "@/modules/system/analytics/analytics.component";
 import { loadCurrentUser } from "@/modules/system/auth/current-user";
 import { CookieBanner } from "@/modules/system/consent/cookie-banner.component";
@@ -39,6 +40,7 @@ function FrontendLayout() {
         <Outlet />
       </div>
       <SiteFooter />
+      <Chat />
       <CartPanel />
       <FilterPalette />
       <SearchOverlay />

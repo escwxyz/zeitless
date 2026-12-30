@@ -7,6 +7,8 @@ import OrderConfirmation from "@/emails/order-confirmation";
 import OrderShipped from "@/emails/order-shipped";
 import SignInCode from "@/emails/sign-in-code";
 import StaffPassword from "@/emails/staff-password";
+import StaffReply from "@/emails/staff-reply";
+import StaffRequest from "@/emails/staff-request";
 import WithdrawalRecorded from "@/emails/withdrawal-recorded";
 
 import type { EmailMessage } from "./email-message";
@@ -24,6 +26,8 @@ const messages: EmailMessage[] = [
   { kind: "sign-in-code", to, ...SignInCode.PreviewProps },
   { kind: "staff-password", to, ...StaffPassword.PreviewProps },
   { kind: "news-confirmation", to, ...NewsConfirmation.PreviewProps },
+  { kind: "staff-request", to, ...StaffRequest.PreviewProps },
+  { kind: "staff-reply", to, ...StaffReply.PreviewProps },
 ];
 
 describe(renderEmail, () => {
@@ -47,6 +51,8 @@ describe(renderEmail, () => {
       "482913 is your sign-in code",
       "Your Zeitless admin account",
       "Confirm your sign-up for Zeitless's news",
+      "Someone is waiting in the chat",
+      "Jie from Zeitless replied to you",
     ]);
   });
 

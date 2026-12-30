@@ -8,6 +8,8 @@ import OrderConfirmation from "@/emails/order-confirmation";
 import OrderShipped from "@/emails/order-shipped";
 import SignInCode from "@/emails/sign-in-code";
 import StaffPassword from "@/emails/staff-password";
+import StaffReply from "@/emails/staff-reply";
+import StaffRequest from "@/emails/staff-request";
 import WithdrawalRecorded from "@/emails/withdrawal-recorded";
 
 import type { EmailMessage, RenderedEmail } from "./email-message";
@@ -75,6 +77,20 @@ function compose(message: EmailMessage, siteName: string): ComposedEmail {
       return {
         subject: `${message.dropName} is live`,
         email: <DropReminder {...message} siteName={siteName} />,
+      };
+    }
+
+    case "staff-request": {
+      return {
+        subject: "Someone is waiting in the chat",
+        email: <StaffRequest {...message} siteName={siteName} />,
+      };
+    }
+
+    case "staff-reply": {
+      return {
+        subject: `${message.staffName} from ${siteName} replied to you`,
+        email: <StaffReply {...message} siteName={siteName} />,
       };
     }
 

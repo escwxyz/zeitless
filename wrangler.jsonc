@@ -46,7 +46,7 @@
   },
   // The Assistant's model (ADR 0010). There is no local version, so `vp dev` and tests have none.
   "ai": { "binding": "AI" },
-  // Hold coordination per Piece and Customer, settlement per Checkout, and Conversations.
+  // Hold coordination per Piece and Customer, settlement per Checkout, Conversations and their inbox.
   "durable_objects": {
     "bindings": [
       { "name": "PIECE_HOLDS", "class_name": "PieceHold" },
@@ -54,13 +54,14 @@
       { "name": "CHECKOUT_RELEASES", "class_name": "CheckoutRelease" },
       { "name": "PAYMENT_SETTLEMENTS", "class_name": "PaymentSettlement" },
       { "name": "CONVERSATIONS", "class_name": "Conversation" },
+      { "name": "INBOX", "class_name": "Inbox" },
     ],
   },
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["PieceHold", "CustomerCheckouts"] },
     { "tag": "v2", "new_sqlite_classes": ["PaymentSettlement"] },
     { "tag": "v3", "new_sqlite_classes": ["CheckoutRelease"] },
-    { "tag": "v4", "new_sqlite_classes": ["Conversation"] },
+    { "tag": "v4", "new_sqlite_classes": ["Conversation", "Inbox"] },
   ],
   // Emails are sent from a Queue, so a slow provider never blocks Checkout or a webhook. One consumer
   // at a time, which spaces out its emails, stays under Resend's limit of 10 requests a second.

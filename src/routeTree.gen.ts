@@ -25,6 +25,7 @@ import { Route as FrontendGuestSignInRouteImport } from './app/_frontend/_guest/
 import { Route as FrontendGuestSignUpRouteImport } from './app/_frontend/_guest/sign-up'
 import { Route as FrontendBrandsIndexRouteImport } from './app/_frontend/brands.index'
 import { Route as FrontendBrandsSlugRouteImport } from './app/_frontend/brands.$slug'
+import { Route as FrontendChatTokenRouteImport } from './app/_frontend/chat.$token'
 import { Route as FrontendCheckoutCancelledRouteImport } from './app/_frontend/checkout.cancelled'
 import { Route as FrontendCheckoutCompleteRouteImport } from './app/_frontend/checkout.complete'
 import { Route as FrontendDropsSlugRouteImport } from './app/_frontend/drops.$slug'
@@ -116,6 +117,11 @@ const FrontendBrandsSlugRoute = FrontendBrandsSlugRouteImport.update({
   path: '/brands/$slug',
   getParentRoute: () => FrontendRoute,
 } as any)
+const FrontendChatTokenRoute = FrontendChatTokenRouteImport.update({
+  id: '/chat/$token',
+  path: '/chat/$token',
+  getParentRoute: () => FrontendRoute,
+} as any)
 const FrontendCheckoutCancelledRoute =
   FrontendCheckoutCancelledRouteImport.update({
     id: '/checkout/cancelled',
@@ -202,6 +208,7 @@ export interface FileRoutesByFullPath {
   '/sign-in': typeof FrontendGuestSignInRoute
   '/sign-up': typeof FrontendGuestSignUpRoute
   '/brands/$slug': typeof FrontendBrandsSlugRoute
+  '/chat/$token': typeof FrontendChatTokenRoute
   '/checkout/cancelled': typeof FrontendCheckoutCancelledRoute
   '/checkout/complete': typeof FrontendCheckoutCompleteRoute
   '/drops/$slug': typeof FrontendDropsSlugRoute
@@ -230,6 +237,7 @@ export interface FileRoutesByTo {
   '/sign-in': typeof FrontendGuestSignInRoute
   '/sign-up': typeof FrontendGuestSignUpRoute
   '/brands/$slug': typeof FrontendBrandsSlugRoute
+  '/chat/$token': typeof FrontendChatTokenRoute
   '/checkout/cancelled': typeof FrontendCheckoutCancelledRoute
   '/checkout/complete': typeof FrontendCheckoutCompleteRoute
   '/drops/$slug': typeof FrontendDropsSlugRoute
@@ -263,6 +271,7 @@ export interface FileRoutesById {
   '/_frontend/_guest/sign-in': typeof FrontendGuestSignInRoute
   '/_frontend/_guest/sign-up': typeof FrontendGuestSignUpRoute
   '/_frontend/brands/$slug': typeof FrontendBrandsSlugRoute
+  '/_frontend/chat/$token': typeof FrontendChatTokenRoute
   '/_frontend/checkout/cancelled': typeof FrontendCheckoutCancelledRoute
   '/_frontend/checkout/complete': typeof FrontendCheckoutCompleteRoute
   '/_frontend/drops/$slug': typeof FrontendDropsSlugRoute
@@ -293,6 +302,7 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/sign-up'
     | '/brands/$slug'
+    | '/chat/$token'
     | '/checkout/cancelled'
     | '/checkout/complete'
     | '/drops/$slug'
@@ -321,6 +331,7 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/sign-up'
     | '/brands/$slug'
+    | '/chat/$token'
     | '/checkout/cancelled'
     | '/checkout/complete'
     | '/drops/$slug'
@@ -353,6 +364,7 @@ export interface FileRouteTypes {
     | '/_frontend/_guest/sign-in'
     | '/_frontend/_guest/sign-up'
     | '/_frontend/brands/$slug'
+    | '/_frontend/chat/$token'
     | '/_frontend/checkout/cancelled'
     | '/_frontend/checkout/complete'
     | '/_frontend/drops/$slug'
@@ -494,6 +506,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FrontendBrandsSlugRouteImport
       parentRoute: typeof FrontendRoute
     }
+    '/_frontend/chat/$token': {
+      id: '/_frontend/chat/$token'
+      path: '/chat/$token'
+      fullPath: '/chat/$token'
+      preLoaderRoute: typeof FrontendChatTokenRouteImport
+      parentRoute: typeof FrontendRoute
+    }
     '/_frontend/checkout/cancelled': {
       id: '/_frontend/checkout/cancelled'
       path: '/checkout/cancelled'
@@ -629,6 +648,7 @@ interface FrontendRouteChildren {
   FrontendShopRoute: typeof FrontendShopRoute
   FrontendIndexRoute: typeof FrontendIndexRoute
   FrontendBrandsSlugRoute: typeof FrontendBrandsSlugRoute
+  FrontendChatTokenRoute: typeof FrontendChatTokenRoute
   FrontendCheckoutCancelledRoute: typeof FrontendCheckoutCancelledRoute
   FrontendCheckoutCompleteRoute: typeof FrontendCheckoutCompleteRoute
   FrontendDropsSlugRoute: typeof FrontendDropsSlugRoute
@@ -649,6 +669,7 @@ const FrontendRouteChildren: FrontendRouteChildren = {
   FrontendShopRoute: FrontendShopRoute,
   FrontendIndexRoute: FrontendIndexRoute,
   FrontendBrandsSlugRoute: FrontendBrandsSlugRoute,
+  FrontendChatTokenRoute: FrontendChatTokenRoute,
   FrontendCheckoutCancelledRoute: FrontendCheckoutCancelledRoute,
   FrontendCheckoutCompleteRoute: FrontendCheckoutCompleteRoute,
   FrontendDropsSlugRoute: FrontendDropsSlugRoute,

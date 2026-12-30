@@ -208,6 +208,7 @@ export interface Config {
     'drop-announcements': DropAnnouncement;
     'drop-reminders': DropReminder;
     subscribers: Subscriber;
+    conversations: Conversation;
     users: User;
     customers: Customer;
     sessions: Session;
@@ -249,6 +250,7 @@ export interface Config {
     'drop-announcements': DropAnnouncementsSelect<false> | DropAnnouncementsSelect<true>;
     'drop-reminders': DropRemindersSelect<false> | DropRemindersSelect<true>;
     subscribers: SubscribersSelect<false> | SubscribersSelect<true>;
+    conversations: ConversationsSelect<false> | ConversationsSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     customers: CustomersSelect<false> | CustomersSelect<true>;
     sessions: SessionsSelect<false> | SessionsSelect<true>;
@@ -267,6 +269,7 @@ export interface Config {
   fallbackLocale: null;
   globals: {
     'site-settings': SiteSetting;
+    'chat-settings': ChatSetting;
     imprint: Imprint;
     'privacy-policy': PrivacyPolicy;
     terms: Term;
@@ -274,6 +277,7 @@ export interface Config {
   };
   globalsSelect: {
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
+    'chat-settings': ChatSettingsSelect<false> | ChatSettingsSelect<true>;
     imprint: ImprintSelect<false> | ImprintSelect<true>;
     'privacy-policy': PrivacyPolicySelect<false> | PrivacyPolicySelect<true>;
     terms: TermsSelect<false> | TermsSelect<true>;
@@ -1854,6 +1858,23 @@ export interface Subscriber {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "conversations".
+ */
+export interface Conversation {
+  id: string;
+  tokenHash: string;
+  status: 'assistant' | 'waiting' | 'staff' | 'closed';
+  account?: (string | null) | Customer;
+  email?: string | null;
+  staff?: (string | null) | User;
+  waitingSince?: string | null;
+  late: boolean;
+  lastMessageAt: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "sessions".
  */
 export interface Session {
@@ -2581,6 +2602,23 @@ export interface SubscribersSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "conversations_select".
+ */
+export interface ConversationsSelect<T extends boolean = true> {
+  id?: T;
+  tokenHash?: T;
+  status?: T;
+  account?: T;
+  email?: T;
+  staff?: T;
+  waitingSince?: T;
+  late?: T;
+  lastMessageAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users_select".
  */
 export interface UsersSelect<T extends boolean = true> {
@@ -2771,6 +2809,31 @@ export interface SiteSetting {
   createdAt?: string | null;
 }
 /**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "chat-settings".
+ */
+export interface ChatSetting {
+  id: string;
+  /**
+   * While this is off, nobody can start a Conversation. Those already started go on.
+   */
+  enabled: boolean;
+  /**
+   * Gets an email when a visitor asks for a person and nobody has the inbox open.
+   */
+  alertEmail?: string | null;
+  createdBy?: {
+    relationTo: 'users';
+    value: string | User;
+  } | null;
+  updatedBy?: {
+    relationTo: 'users';
+    value: string | User;
+  } | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * Customers see this at /legal/imprint, and the footer links to it, once it is saved.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2864,6 +2927,19 @@ export interface SiteSettingsSelect<T extends boolean = true> {
   description?: T;
   footerText?: T;
   contactEmail?: T;
+  createdBy?: T;
+  updatedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "chat-settings_select".
+ */
+export interface ChatSettingsSelect<T extends boolean = true> {
+  enabled?: T;
+  alertEmail?: T;
   createdBy?: T;
   updatedBy?: T;
   updatedAt?: T;

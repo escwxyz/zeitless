@@ -58,6 +58,12 @@ To add a secret, add it to `deploy.yml`, `.dev.vars.example` and `src/env.d.ts`.
 
 While `MAINTENANCE_MODE` in `wrangler.jsonc` is `"true"`, the deployed shop redirects every storefront page to `/maintenance`. `/admin`, `/api` and `/robots.txt` stay open, so Staff can keep preparing the shop. To open it, set the value to `"false"` and merge into `main`. `vp dev` ignores the setting: open `/maintenance` there to see the page.
 
+### Chat
+
+Visitors can chat with Staff once **Settings > Chat** in the admin panel has "Let visitors start a chat" on, which it isn't at first. Turning it off again only stops new Conversations. Staff answer in the **Inbox**; set an address under Settings > Chat to get an email when a visitor asks for someone and nobody has the inbox open.
+
+`vp dev` has everything the chat needs. Emails appear in its console, including the link back to a Conversation.
+
 ### Analytics and errors
 
 PostHog covers analytics, heatmaps and error tracking. `POSTHOG_PROJECT_TOKEN` in `wrangler.jsonc` turns it on, and an empty one turns it off.
