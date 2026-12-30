@@ -52,6 +52,13 @@ export default buildConfig({
     components: {
       beforeNav: ["/modules/system/site/brand.admin#AdminNavBrand"],
       graphics: { Logo: "/modules/system/site/brand.admin#AdminLogo" },
+      views: {
+        inbox: {
+          Component: "/modules/support/inbox/inbox.admin#Inbox",
+          path: "/inbox",
+          exact: true,
+        },
+      },
     },
     meta: {
       titleSuffix: `· ${DEFAULT_SITE.name}`,

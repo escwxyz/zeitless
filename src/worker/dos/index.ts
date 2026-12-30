@@ -6,3 +6,5 @@ export { CustomerCheckouts } from "@/modules/ecommerce/checkout/customer-checkou
 export { PieceHold } from "@/modules/ecommerce/checkout/piece-hold.do";
 
 export { PaymentSettlement } from "@/modules/ecommerce/payments/payment-settlement.do";
+
+export { Conversation } from "@/modules/support/conversations/conversation.do";

@@ -44,19 +44,23 @@
     "RESEND_NEWSLETTER_TOPIC_ID": "37f6b864-8374-41ac-8288-42e170174912",
     "RESEND_DROP_TOPIC_ID": "fcb4e098-d4f1-46f8-9bcd-0fe5d9916e89",
   },
-  // Hold coordination per Piece and Customer, settlement per Checkout.
+  // The Assistant's model (ADR 0010). There is no local version, so `vp dev` and tests have none.
+  "ai": { "binding": "AI" },
+  // Hold coordination per Piece and Customer, settlement per Checkout, and Conversations.
   "durable_objects": {
     "bindings": [
       { "name": "PIECE_HOLDS", "class_name": "PieceHold" },
       { "name": "CUSTOMER_CHECKOUTS", "class_name": "CustomerCheckouts" },
       { "name": "CHECKOUT_RELEASES", "class_name": "CheckoutRelease" },
       { "name": "PAYMENT_SETTLEMENTS", "class_name": "PaymentSettlement" },
+      { "name": "CONVERSATIONS", "class_name": "Conversation" },
     ],
   },
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["PieceHold", "CustomerCheckouts"] },
     { "tag": "v2", "new_sqlite_classes": ["PaymentSettlement"] },
     { "tag": "v3", "new_sqlite_classes": ["CheckoutRelease"] },
+    { "tag": "v4", "new_sqlite_classes": ["Conversation"] },
   ],
   // Emails are sent from a Queue, so a slow provider never blocks Checkout or a webhook. One consumer
   // at a time, which spaces out its emails, stays under Resend's limit of 10 requests a second.

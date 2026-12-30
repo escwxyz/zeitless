@@ -6,6 +6,7 @@ import type { WorkerHandler } from "@/worker";
 
 export {
   CheckoutRelease,
+  Conversation,
   CustomerCheckouts,
   PaymentSettlement,
   PieceHold,
