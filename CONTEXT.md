@@ -122,6 +122,8 @@ An Order is always in exactly one of these states:
 
 **Shipment**: One parcel carrying some of an Order's Pieces to the Customer, with the carrier and tracking number Staff enter once it is sent. An Order has one or more Shipments, and each of its Pieces travels in exactly one of them, so it never has more Shipments than Pieces. _Avoid_: Delivery, package, parcel
 
+**Destination**: The country a visitor wants Orders shipped to, which they can set before they buy. Until they do, it is the country their connection comes from. It suggests a currency and starts off the Cart's country; the Order's address decides the Shipping Rate. _Avoid_: Location, region
+
 Import duties and taxes outside the EU are paid by the Customer on arrival; the shop never collects them.
 
 ### Site
@@ -129,6 +131,8 @@ Import duties and taxes outside the EU are paid by the Customer on arrival; the 
 **Site Settings**: What the shop is called and how it introduces itself: its name, tagline, description, footer text and contact address. Only an Admin changes them.
 
 **Legal Page**: One of the texts the law asks the shop to publish: the Imprint, Privacy Policy, Terms & Conditions and Right of Withdrawal. There is exactly one of each, written by an Admin. Customers see it, and the footer links to it, once it has been saved. _Avoid_: Static page, CMS page
+
+**Cookie Consent**: What a visitor allows cookies for, by category: functional, analytics and marketing. Until they choose, all three count as refused. Necessary cookies need no consent. The choice belongs to the browser, not to an Account.
 
 ### Journal
 

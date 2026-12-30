@@ -8,10 +8,9 @@ import {
   DrawerDescription,
   DrawerTitle,
 } from "@ui-sdk/react/drawer";
-import { useAtom } from "jotai";
+import { useAtom, useSetAtom } from "jotai";
 
-import { menuOpenAtom } from "@/atoms/ui";
-import { CurrencySwitcher } from "@/modules/ecommerce/pricing/currency-switcher.component";
+import { destinationOpenAtom, menuOpenAtom } from "@/atoms/ui";
 
 import { CategoryLink, CategoryList } from "./category-list";
 import { Wordmark } from "./wordmark";
@@ -21,7 +20,9 @@ const layout = getRouteApi("/_frontend");
 export function MobileMenu() {
   const [open, setOpen] = useAtom(menuOpenAtom);
 
-  const { currency, currencies, facets, nextDrop, piecesOnLine, site } =
+  const openDestination = useSetAtom(destinationOpenAtom);
+
+  const { currency, destination, facets, nextDrop, piecesOnLine, site } =
     layout.useLoaderData();
 
   const { currentUser } = layout.useRouteContext();
@@ -37,7 +38,8 @@ export function MobileMenu() {
         <div className="border-hairline flex items-center justify-between gap-4 border-b px-5 py-4 sm:px-6">
           <DrawerTitle className="sr-only">Navigation menu</DrawerTitle>
           <DrawerDescription className="sr-only">
-            Browse {site.name} Archive pages and select currency.
+            Browse {site.name} Archive pages and choose your destination and
+            currency.
           </DrawerDescription>
           <Wordmark name={site.name} />
           <DrawerClose
@@ -113,10 +115,20 @@ export function MobileMenu() {
         </nav>
 
         <div className="safe-pb-5 border-hairline flex flex-col gap-4 border-t px-5 pt-5 sm:px-6">
-          <div className="flex items-center justify-between">
-            <span className="eyebrow text-ink-muted">Currency</span>
-            <CurrencySwitcher currencies={currencies} currency={currency} />
-          </div>
+          <button
+            className="flex min-h-11 cursor-pointer items-center justify-between gap-4 text-left"
+            onClick={() => {
+              close();
+              openDestination(true);
+            }}
+            type="button"
+          >
+            <span className="eyebrow text-ink-muted">Ship to</span>
+            <span className="text-ink text-sm underline underline-offset-4">
+              {destination === null ? "Choose a country" : destination.name} ·{" "}
+              {currency}
+            </span>
+          </button>
           <p className="meta-mono text-ink-muted">
             {String(piecesOnLine).padStart(3, "0")} Pieces currently available
           </p>

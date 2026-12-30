@@ -131,6 +131,7 @@ const testConfig = defineConfig({
           RESEND_API_KEY: "",
           // Off, as tests have no browser to solve a challenge in
           TURNSTILE_SECRET: "",
+          POSTHOG_PROJECT_TOKEN: "",
         },
       },
     }),
@@ -152,6 +153,13 @@ const appConfig = defineConfig(
         port: 3000,
       },
       environments: {
+        client: {
+          build: {
+            // For readable errors in PostHog. "hidden", as `public/.assetsignore` keeps the maps
+            // off the shop, so browsers couldn't load them.
+            sourcemap: "hidden",
+          },
+        },
         rsc: {
           optimizeDeps: {
             // The RSC environment runs in workerd, where Payload only pre-bundles `payload/*`.

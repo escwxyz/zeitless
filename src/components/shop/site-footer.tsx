@@ -1,7 +1,10 @@
 import { ArrowUpRightIcon } from "@phosphor-icons/react";
 import { getRouteApi, Link } from "@tanstack/react-router";
+import { Button } from "@ui-sdk/react/button";
+import { useSetAtom } from "jotai";
 import { useRef, useState } from "react";
 
+import { cookieSettingsOpenAtom } from "@/atoms/ui";
 import { cn } from "@/lib/utils";
 import { NewsSignUp } from "@/modules/marketing/subscribers/news-sign-up.component";
 
@@ -43,6 +46,7 @@ function BackToTop() {
 export function SiteFooter() {
   const wordmark = useRef<SVGSVGElement>(null);
   const { piecesOnLine, nextDrop, site } = layout.useLoaderData();
+  const openCookieSettings = useSetAtom(cookieSettingsOpenAtom);
 
   return (
     <footer className="mt-16 md:mt-24">
@@ -151,23 +155,34 @@ export function SiteFooter() {
             <p className="max-w-md leading-relaxed text-pretty">
               {site.footerText}
             </p>
-            {site.legalPages.length === 0 ? null : (
-              <nav aria-label="Legal" className="self-end text-sm">
-                <ul className="grid grid-cols-2 gap-x-3 text-right sm:flex sm:flex-wrap sm:justify-end sm:gap-x-6">
-                  {site.legalPages.map(({ slug, title }) => (
-                    <li key={slug}>
-                      <Link
-                        className={cn(footerLink, "fine:min-h-6 min-h-11")}
-                        params={{ page: slug }}
-                        to="/legal/$page"
-                      >
-                        {title}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </nav>
-            )}
+            <nav aria-label="Legal" className="self-end text-sm">
+              <ul className="grid grid-cols-2 gap-x-3 text-right sm:flex sm:flex-wrap sm:justify-end sm:gap-x-6">
+                {site.legalPages.map(({ slug, title }) => (
+                  <li key={slug}>
+                    <Link
+                      className={cn(footerLink, "fine:min-h-6 min-h-11")}
+                      params={{ page: slug }}
+                      to="/legal/$page"
+                    >
+                      {title}
+                    </Link>
+                  </li>
+                ))}
+                <li>
+                  <Button
+                    className={cn(
+                      footerLink,
+                      "fine:min-h-6 min-h-11 cursor-pointer"
+                    )}
+                    onClick={() => {
+                      openCookieSettings(true);
+                    }}
+                  >
+                    Cookie settings
+                  </Button>
+                </li>
+              </ul>
+            </nav>
           </div>
         </div>
       </div>

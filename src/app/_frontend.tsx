@@ -13,7 +13,11 @@ import { OffTheLine } from "@/components/shop/off-the-line";
 import { SearchOverlay } from "@/components/shop/search-overlay";
 import { SiteFooter } from "@/components/shop/site-footer";
 import { getShell } from "@/modules/ecommerce/catalogue/catalogue.function";
+import { DestinationDialog } from "@/modules/ecommerce/shipping/destination-dialog.component";
+import { Analytics } from "@/modules/system/analytics/analytics.component";
 import { loadCurrentUser } from "@/modules/system/auth/current-user";
+import { CookieBanner } from "@/modules/system/consent/cookie-banner.component";
+import { CookieSettings } from "@/modules/system/consent/cookie-settings.component";
 
 function FrontendLayout() {
   return (
@@ -28,6 +32,8 @@ function FrontendLayout() {
       >
         Skip to content
       </a>
+      <Analytics />
+      <CookieBanner />
       <Hud />
       <div className="flex-1">
         <Outlet />
@@ -37,6 +43,8 @@ function FrontendLayout() {
       <FilterPalette />
       <SearchOverlay />
       <MobileMenu />
+      <DestinationDialog />
+      <CookieSettings />
       <CartFlights />
     </div>
   );

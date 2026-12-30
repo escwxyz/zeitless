@@ -1,11 +1,20 @@
-import { ListIcon, MagnifyingGlassIcon, UserIcon } from "@phosphor-icons/react";
+import {
+  GlobeSimpleIcon,
+  ListIcon,
+  MagnifyingGlassIcon,
+  UserIcon,
+} from "@phosphor-icons/react";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { useSetAtom } from "jotai";
 
-import { cartOpenAtom, menuOpenAtom, searchOpenAtom } from "@/atoms/ui";
+import {
+  cartOpenAtom,
+  destinationOpenAtom,
+  menuOpenAtom,
+  searchOpenAtom,
+} from "@/atoms/ui";
 import { useCart } from "@/hooks/use-cart";
 import { cn } from "@/lib/utils";
-import { CurrencySwitcher } from "@/modules/ecommerce/pricing/currency-switcher.component";
 
 import { CartIcon } from "./cart-icon";
 import { PrimaryNav } from "./primary-nav";
@@ -17,11 +26,12 @@ const iconButtonClass =
   "text-ink hover:text-ink-secondary inline-flex size-11 shrink-0 items-center justify-center transition-colors";
 
 export function Hud() {
-  const { currency, currencies, site } = layout.useLoaderData();
+  const { currency, destination, site } = layout.useLoaderData();
   const { currentUser } = layout.useRouteContext();
   const cart = useCart();
   const openCart = useSetAtom(cartOpenAtom);
   const openSearch = useSetAtom(searchOpenAtom);
+  const openDestination = useSetAtom(destinationOpenAtom);
   const openMenu = useSetAtom(menuOpenAtom);
 
   return (
@@ -67,12 +77,20 @@ export function Hud() {
             />
           </button>
 
-          <CurrencySwitcher
+          <button
+            aria-label={`Destination and currency: ${destination === null ? "" : `${destination.name}, `}${currency}`}
             className={cn(iconButtonClass, "max-md:hidden")}
-            currencies={currencies}
-            currency={currency}
-            iconOnly
-          />
+            onClick={() => {
+              openDestination(true);
+            }}
+            type="button"
+          >
+            <GlobeSimpleIcon
+              aria-hidden="true"
+              className="size-6"
+              weight="light"
+            />
+          </button>
 
           <Link
             aria-label={currentUser === null ? "Sign In" : "Account"}

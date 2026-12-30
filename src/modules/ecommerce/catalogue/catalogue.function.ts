@@ -15,12 +15,20 @@ export const getShell = createServerFn({ method: "GET" }).handler(async () => {
     { shopPayload },
     { readSite },
     humanCheck,
+    { readConsent },
+    { visitorCountry },
+    { countryName },
+    { analyticsProject },
   ] = await Promise.all([
     import("cloudflare:workers"),
     import("./visitor-catalogue.server"),
     import("@/lib/payload.server"),
     import("@/modules/system/site/site.server"),
     import("@/modules/system/human-check/human-check.server"),
+    import("@/modules/system/consent/consent.server"),
+    import("@/modules/ecommerce/shipping/visitor-country.server"),
+    import("@/modules/ecommerce/shipping/countries"),
+    import("@/modules/system/analytics/analytics.server"),
   ]);
 
   const [shell, site] = await Promise.all([
@@ -28,10 +36,17 @@ export const getShell = createServerFn({ method: "GET" }).handler(async () => {
     shopPayload().then(readSite),
   ]);
 
+  const country = visitorCountry();
+
   return {
     ...shell,
+    // Named here, as a browser may name a country differently from the server
+    destination:
+      country === null ? null : { country, name: countryName(country) },
     // The live shop's address in every environment, so a copy of the site never claims a page
     site: { ...site, url: env.SHOP_URL },
+    consent: readConsent(),
+    analyticsProject: analyticsProject(),
     turnstileSiteKey: humanCheck.turnstileSiteKey(),
     readAt: new Date().toISOString(),
   };

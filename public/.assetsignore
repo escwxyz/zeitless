@@ -1,0 +1,2 @@
+# Source maps go to PostHog, not to visitors
+*.map

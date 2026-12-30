@@ -9,8 +9,10 @@ const CODES =
 
 const names = new Intl.DisplayNames(["en"], { type: "region" });
 
+export const countryName = (code: string) => names.of(code) ?? code;
+
 export const COUNTRY_OPTIONS = CODES.split(" ")
-  .map((code) => ({ label: names.of(code) ?? code, value: code }))
+  .map((code) => ({ label: countryName(code), value: code }))
   .toSorted((a, b) => a.label.localeCompare(b.label));
 
 /** Countries inside the EU, where no import duties or taxes are due on delivery from Germany. */

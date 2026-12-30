@@ -25,11 +25,10 @@ import { pageSeo } from "@/modules/system/site/seo";
 const route = getRouteApi("/_frontend/cart");
 
 function CartPage() {
-  const { countries, pieces, missing, currency, currencies, quote } =
+  const { countries, country, pieces, missing, currency, currencies, quote } =
     route.useLoaderData();
 
   const { currentUser } = route.useRouteContext();
-  const { country = "" } = route.useSearch();
   const navigate = route.useNavigate();
   const router = useRouter();
   const cart = useCart();
@@ -95,7 +94,7 @@ function CartPage() {
             accountEmail={currentUser?.email}
             buyable={buyable}
             countries={countries}
-            country={country}
+            country={country ?? ""}
             currencies={currencies}
             currency={currency}
             onCountryChange={(nextCountry) => {
@@ -116,12 +115,14 @@ function CartPage() {
 export const Route = createFileRoute("/_frontend/cart")({
   ssr: false,
   validateSearch: z.object({
-    // An unknown country in the URL is no choice yet
+    // Chosen for this Cart only. An unknown one falls back to the visitor's destination.
     country: countryCode.optional().catch(undefined),
   }),
   loaderDeps: ({ search }) => search,
-  loader: async ({ deps: { country } }) => {
+  loader: async ({ deps, parentMatchPromise }) => {
     const ids = readStoredCart();
+    const { loaderData: shell } = await parentMatchPromise;
+    const country = deps.country ?? shell?.destination?.country;
 
     const [countries, cart, quote] = await Promise.all([
       getCountries(),
@@ -131,6 +132,7 @@ export const Route = createFileRoute("/_frontend/cart")({
 
     return {
       countries,
+      country,
       ...cart,
       missing: missingFrom(ids, cart.pieces),
       quote,
