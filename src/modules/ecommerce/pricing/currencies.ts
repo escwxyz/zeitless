@@ -42,6 +42,12 @@ const COUNTRY_CURRENCIES = new Map<string, Currency>([
   ["AU", "AUD"],
 ]);
 
-/** The currency to suggest to a visitor from a country. It may not have an Exchange Rate. */
-export const countryCurrency = (country: string): Currency =>
-  COUNTRY_CURRENCIES.get(country) ?? BASE_CURRENCY;
+/** The currency a visitor from a country sees until they choose one: its own, if offered. */
+export function defaultCurrency(
+  country: string,
+  offered: readonly Currency[]
+): Currency {
+  const local = COUNTRY_CURRENCIES.get(country);
+
+  return local !== undefined && offered.includes(local) ? local : BASE_CURRENCY;
+}

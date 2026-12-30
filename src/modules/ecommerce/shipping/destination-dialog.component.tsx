@@ -1,5 +1,5 @@
 import { CaretDownIcon, CheckIcon, XIcon } from "@phosphor-icons/react";
-import { getRouteApi, useRouter } from "@tanstack/react-router";
+import { getRouteApi, useMatch, useRouter } from "@tanstack/react-router";
 import { Button } from "@ui-sdk/react/button";
 import {
   Combobox,
@@ -32,10 +32,11 @@ import { useAtom } from "jotai";
 import { useState } from "react";
 
 import { destinationOpenAtom } from "@/atoms/ui";
-import { countryCurrency } from "@/modules/ecommerce/pricing/currencies";
+import { defaultCurrency } from "@/modules/ecommerce/pricing/currencies";
 import type { Currency } from "@/modules/ecommerce/pricing/currencies";
+import { setCurrency } from "@/modules/ecommerce/pricing/currency.function";
 
-import { COUNTRY_OPTIONS, isCountryCode } from "./countries";
+import { COUNTRY_OPTIONS } from "./countries";
 import { setDestination } from "./destination.function";
 
 const layout = getRouteApi("/_frontend");
@@ -186,38 +187,45 @@ function CurrencyChoice({
 function DestinationForm({ onSaved }: { onSaved: () => void }) {
   const shell = layout.useLoaderData();
   const router = useRouter();
-  const [country, setCountry] = useState(shell.destination?.country ?? null);
-  const [currency, setCurrency] = useState(shell.currency);
+
+  // The Cart's own form can hold another country than the visitor's destination
+  const cartCountry = useMatch({
+    from: "/_frontend/cart",
+    shouldThrow: false,
+    select: ({ search }) => search.country,
+  });
+
+  // Null until picked here. Only what the visitor picks is saved, so neither fixes the other.
+  const [newCountry, setNewCountry] = useState<string | null>(null);
+  const [newCurrency, setNewCurrency] = useState<Currency | null>(null);
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
 
-  function chooseCountry(value: string | null) {
-    if (value === null || !isCountryCode(value)) {
-      return;
-    }
+  const country =
+    newCountry ?? cartCountry ?? shell.destination?.country ?? null;
 
-    const local = countryCurrency(value);
-
-    setCountry(value);
-
-    if (shell.currencies.includes(local)) {
-      setCurrency(local);
-    }
-  }
+  // What they will see once saved: a currency they never chose follows the country
+  const currentCurrency =
+    newCountry === null || shell.currencyChosen
+      ? shell.currency
+      : defaultCurrency(newCountry, shell.currencies);
 
   async function save() {
-    if (country === null) {
-      return;
-    }
-
     setPending(true);
     setFailed(false);
 
     try {
-      await setDestination({ data: { country, currency } });
+      await Promise.all([
+        newCountry === null
+          ? null
+          : setDestination({ data: { country: newCountry } }),
+        newCurrency === null
+          ? null
+          : setCurrency({ data: { currency: newCurrency } }),
+      ]);
 
       // A country picked in the Cart itself lives in its URL and would win over this one
-      if (router.state.location.pathname === "/cart") {
+      if (newCountry !== null && router.state.location.pathname === "/cart") {
         await router.navigate({ to: "/cart", search: {}, replace: true });
       }
 
@@ -238,22 +246,18 @@ function DestinationForm({ onSaved }: { onSaved: () => void }) {
         void save();
       }}
     >
-      <CountryChoice onChange={chooseCountry} value={country} />
+      <CountryChoice onChange={setNewCountry} value={country} />
       <CurrencyChoice
         currencies={shell.currencies}
-        onChange={setCurrency}
-        value={currency}
+        onChange={setNewCurrency}
+        value={newCurrency ?? currentCurrency}
       />
       {failed ? (
         <p className="text-accent text-sm" role="alert">
           We couldn&apos;t save your choice. Try again in a moment.
         </p>
       ) : null}
-      <Button
-        className="btn-primary w-full"
-        disabled={pending || country === null}
-        type="submit"
-      >
+      <Button className="btn-primary w-full" disabled={pending} type="submit">
         {pending ? "Saving…" : "Save"}
       </Button>
     </form>
