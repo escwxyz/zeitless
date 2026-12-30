@@ -16,6 +16,9 @@ RESEND_SEGMENT_ID=
 # Optional: the bot check on forms that send emails. Without a secret, it is off.
 TURNSTILE_SECRET=
 
+# Keeps local visits and errors out of PostHog. Remove this line to send them.
+POSTHOG_PROJECT_TOKEN=
+
 # Optional: payments
 STRIPE_SECRET_KEY=
 STRIPE_WEBHOOK_SECRET=

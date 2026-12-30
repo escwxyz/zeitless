@@ -8,11 +8,11 @@ import {
   DrawerDescription,
   DrawerTitle,
 } from "@ui-sdk/react/drawer";
-import { useAtom } from "jotai";
+import { useAtom, useSetAtom } from "jotai";
 import { useEffect, useState } from "react";
 
 import { missingFrom } from "@/atoms/cart";
-import { cartOpenAtom } from "@/atoms/ui";
+import { cartOpenAtom, destinationOpenAtom } from "@/atoms/ui";
 import { useCart } from "@/hooks/use-cart";
 import { imageUrl } from "@/lib/image-url";
 import { cn } from "@/lib/utils";
@@ -21,6 +21,8 @@ import type { CartPieces } from "@/modules/ecommerce/catalogue/catalogue.functio
 import { PiecePrice } from "@/modules/ecommerce/catalogue/piece-price.component";
 import type { PieceView } from "@/modules/ecommerce/catalogue/piece-view";
 import { formatMoney } from "@/modules/ecommerce/pricing/money";
+import { getShippingQuote } from "@/modules/ecommerce/shipping/shipping.function";
+import type { ShippingQuote } from "@/modules/ecommerce/shipping/shipping.function";
 
 import { RollNumber } from "./motion/roll-number";
 
@@ -106,11 +108,80 @@ function CartRow({
   );
 }
 
+/** What the Cart costs delivered to the visitor's destination, which they can change here. */
+function CartTotals({
+  subtotal,
+  quote,
+  onClose,
+}: {
+  subtotal: number;
+  quote: ShippingQuote;
+  onClose: () => void;
+}) {
+  const { currency, destination } = layout.useLoaderData();
+  const openDestination = useSetAtom(destinationOpenAtom);
+  const unknownRate = destination === null ? "—" : "Not available";
+
+  return (
+    <>
+      <dl className="meta-mono flex flex-col gap-2 text-sm">
+        <div className="flex items-baseline justify-between gap-4">
+          <dt className="text-ink-secondary">Pieces</dt>
+          <dd className="text-ink">
+            {formatMoney({ amount: subtotal, currency })}
+          </dd>
+        </div>
+        <div className="flex items-center justify-between gap-4">
+          <dt className="text-ink-secondary">
+            Shipping ·{" "}
+            <button
+              aria-label={`Change destination: ${destination?.name ?? "none chosen"}`}
+              className="hover:text-ink cursor-pointer text-left underline underline-offset-4 transition-colors"
+              onClick={() => {
+                onClose();
+                openDestination(true);
+              }}
+              type="button"
+            >
+              {destination?.name ?? "Choose a country"}
+            </button>
+          </dt>
+          <dd className="text-ink shrink-0">
+            {quote === null ? unknownRate : formatMoney(quote.shipping)}
+          </dd>
+        </div>
+        {quote === null ? null : (
+          <div className="border-hairline flex items-baseline justify-between gap-4 border-t pt-3">
+            <dt className="eyebrow text-ink">Total</dt>
+            <dd className="text-ink text-lg font-medium">
+              {formatMoney({
+                amount: subtotal + quote.shipping.amount,
+                currency,
+              })}
+            </dd>
+          </div>
+        )}
+      </dl>
+      <p className="text-ink-muted text-xs leading-relaxed">
+        {destination !== null && quote === null
+          ? "We do not ship to this destination yet. "
+          : "One flat Shipping Rate per Order. "}
+        Margin Scheme applies — all prices are final.
+        {quote?.dutiesOnDelivery === true
+          ? " Import duties and local taxes are paid on delivery."
+          : null}
+      </p>
+    </>
+  );
+}
+
 function CartContents({ onClose }: { onClose: () => void }) {
-  const { currency } = layout.useLoaderData();
+  const { destination } = layout.useLoaderData();
   const router = useRouter();
   const cart = useCart();
   const [result, setResult] = useState<CartPieces | null>(null);
+  const [quote, setQuote] = useState<ShippingQuote>(null);
+  const country = destination?.country;
   const { remove } = cart;
   const ids = cart.pieces.join(",");
 
@@ -119,13 +190,18 @@ function CartContents({ onClose }: { onClose: () => void }) {
 
     async function read() {
       const wanted = ids === "" ? [] : ids.split(",");
-      const found = await getCartPieces({ data: { ids: wanted } });
+
+      const [found, shipping] = await Promise.all([
+        getCartPieces({ data: { ids: wanted } }),
+        country === undefined ? null : getShippingQuote({ data: { country } }),
+      ]);
 
       if (!current) {
         return;
       }
 
       setResult(found);
+      setQuote(shipping);
 
       const missing = missingFrom(wanted, found.pieces);
 
@@ -139,7 +215,7 @@ function CartContents({ onClose }: { onClose: () => void }) {
     return () => {
       current = false;
     };
-  }, [ids, remove]);
+  }, [country, ids, remove]);
 
   // A removed Piece goes at once, before the Cart has been read again
   const pieces = (result?.pieces ?? []).filter((piece) => cart.has(piece.id));
@@ -201,16 +277,7 @@ function CartContents({ onClose }: { onClose: () => void }) {
 
       {buyable.length === 0 ? null : (
         <div className="safe-pb-5 border-hairline bg-surface-elevated flex flex-col gap-4 border-t px-5 pt-5 sm:px-6">
-          <dl className="flex items-baseline justify-between gap-4">
-            <dt className="eyebrow text-ink-muted">Subtotal</dt>
-            <dd className="meta-mono text-ink text-lg font-medium">
-              {formatMoney({ amount: subtotal, currency })}
-            </dd>
-          </dl>
-          <p className="text-ink-muted text-xs leading-relaxed">
-            Flat Shipping Rate calculated at checkout. Margin Scheme applies —
-            all prices are final.
-          </p>
+          <CartTotals onClose={onClose} quote={quote} subtotal={subtotal} />
           <Link className="btn-primary w-full" onClick={onClose} to="/cart">
             Proceed to Checkout
           </Link>
@@ -222,7 +289,7 @@ function CartContents({ onClose }: { onClose: () => void }) {
 
 export function CartPanel() {
   const [open, setOpen] = useAtom(cartOpenAtom);
-  const { currency } = layout.useLoaderData();
+  const { currency, destination } = layout.useLoaderData();
   const cart = useCart();
 
   const close = () => {
@@ -253,7 +320,10 @@ export function CartPanel() {
           </DrawerClose>
         </div>
 
-        <CartContents key={currency} onClose={close} />
+        <CartContents
+          key={`${currency} ${destination?.country}`}
+          onClose={close}
+        />
       </DrawerContent>
     </Drawer>
   );

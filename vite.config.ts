@@ -131,6 +131,7 @@ const testConfig = defineConfig({
           RESEND_API_KEY: "",
           // Off, as tests have no browser to solve a challenge in
           TURNSTILE_SECRET: "",
+          POSTHOG_PROJECT_TOKEN: "",
         },
       },
     }),

@@ -63,8 +63,9 @@ All existing routes and search parameters remain fully compatible with backend l
 - Sticky top bar (`64px` initial → `52px` condensed on scroll via CSS `animation-timeline: scroll(block root)` with `@supports` detection and `scroll-padding-top` synchronization).
 - **Left (desktop, `xl` and up):** `Catalogue` (`/shop`), `Categories`, the next Drop (`/drops/$slug` when one is active or upcoming), `Archive` (`/archive`), `Journal` (`/journal`).
 - **Center:** `ZEITLESS` editorial wordmark, centered at every width.
-- **Right:** Icon-only buttons, each with an accessible name: Search (`/` or `⌘K`), Currency (`@ui-sdk/react/select`), Account, and Cart (`@ui-sdk/react/drawer`). The Cart icon is a bag with the number of Pieces printed on it, and a plain bag when the Cart is empty.
-- **Below `xl`:** A menu button on the left opens the Menu drawer (`@ui-sdk/react/drawer`) from the left edge. Below `md`, Currency and Account are only in that drawer, leaving Search and Cart on the right.
+- **Right:** Icon-only buttons, each with an accessible name: Search (`/` or `⌘K`), Destination and currency (`DestinationDialog`), Account, and Cart (`@ui-sdk/react/drawer`). The Cart icon is a bag with the number of Pieces printed on it, and a plain bag when the Cart is empty.
+- **Below `xl`:** A menu button on the left opens the Menu drawer (`@ui-sdk/react/drawer`) from the left edge. Below `md`, Destination and currency and Account are only in that drawer, leaving Search and Cart on the right.
+- **Destination and currency (`DestinationDialog`):** An `@ui-sdk/react/dialog` with a searchable country `Combobox` and a currency `Select`. The country starts as the one Cloudflare places the visitor in, and picking another suggests its currency. The Cart starts with this country.
 - **Search (`SearchOverlay`):** A full-page `@ui-sdk/react/dialog` with the field on top, Brand, Category and Journal links on the left, and matching Pieces for sale on the right. Before anything is typed, it suggests the newest Pieces and their Brands. It reads the search plugin's `search` collection.
 
 ### Homepage (`/`)
@@ -107,9 +108,14 @@ For the featured Piece, use a portrait as photo one, a detail as photo two and a
 - **Index:** 3-col grid of Article cards (3:2 cover, category and date in mono, Bodoni Moda title), with Article Category pills above.
 - **Article:** Centred headline and cover, then one `42rem` text column. Photos marked wide and blocks of three or more Pieces break out to `72rem`. Mentions show the Piece's current Price or state; Piece blocks reuse `PieceCard`.
 
+### Cookie consent
+
+- **Banner (`CookieBanner`):** Shown until the visitor chooses, along the bottom on phones and in the lower left corner above that. It never blocks the page. `Reject all` and `Accept all` look the same.
+- **Settings (`CookieSettings`):** `@ui-sdk/react/drawer` from the right edge with one `@ui-sdk/react/switch` per category, off until agreed to. `Cookie settings` in the footer reopens it.
+
 ### Cart, Checkout, Dispatch & Account
 
-- **Cart Slide-Over (`CartPanel`):** `@ui-sdk/react/drawer` from right edge, real-time availability check, honest "Nothing is reserved until you check out" notice, subtotal, and Checkout CTA.
+- **Cart Slide-Over (`CartPanel`):** `@ui-sdk/react/drawer` from right edge, real-time availability check, honest "Nothing is reserved until you check out" notice, Shipping Rate and total for the visitor's destination, and Checkout CTA.
 - **Checkout Prep (`/cart`), Sign In / Sign Up:** Accessible forms using `@ui-sdk/react/field`, `:user-invalid` styling with ARIA sync, transparent Shipping Zone quotes, and German Margin Scheme / non-EU duties copy.
 - **Order Dispatch (`/orders/$token`) & Account (`/account`):** Clean horizontal step-route timeline, Cancellation Window timer, Shipment cards with copyable tracking numbers, printed cotton-rag Receipt card, and `@ui-sdk/react/accordion` Order list.
 

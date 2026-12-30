@@ -4,12 +4,7 @@ import { prettifyError, ZodError } from "zod";
 
 import { hasRole, STAFF_ROLES } from "@/modules/system/auth/roles";
 
-/**
- * The error that started it. A failed query's own message is its SQL and the values saved, which
- * can be secret, while its cause says what the database refused.
- */
-const rootCause = (error: Error): Error =>
-  error.cause instanceof Error ? rootCause(error.cause) : error;
+import { rootCause } from "./root-cause";
 
 /**
  * Tells Staff what went wrong, which the admin panel shows in its toast. Payload answers an

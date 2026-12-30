@@ -37,6 +37,9 @@
     "EMAIL_FROM": "orders@zeitless.com",
     // The Turnstile widget on the forms that send emails. Its secret is TURNSTILE_SECRET.
     "TURNSTILE_SITE_KEY": "0x4AAAAAAHEF5k2g6GVXVMbe",
+    // PostHog, on EU Cloud. The token is public, like a site key. Empty turns PostHog off.
+    "POSTHOG_PROJECT_TOKEN": "",
+    "POSTHOG_HOST": "https://eu.i.posthog.com",
     // The Resend topics readers can opt out of one by one
     "RESEND_NEWSLETTER_TOPIC_ID": "37f6b864-8374-41ac-8288-42e170174912",
     "RESEND_DROP_TOPIC_ID": "fcb4e098-d4f1-46f8-9bcd-0fe5d9916e89",

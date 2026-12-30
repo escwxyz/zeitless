@@ -8,6 +8,10 @@ export const searchOpenAtom = atom(false);
 
 export const menuOpenAtom = atom(false);
 
+export const cookieSettingsOpenAtom = atom(false);
+
+export const destinationOpenAtom = atom(false);
+
 export interface CartFlight {
   id: number;
   src: string;

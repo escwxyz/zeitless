@@ -46,7 +46,7 @@ Merging into `main` runs `.github/workflows/deploy.yml`. It runs the tests, buil
 | `TURNSTILE_SECRET` | Actions secret | The bot check on sign-in, news and Drop Reminder forms (required) |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Actions secret | Google sign-in |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Actions secret | Payments |
-| `MAINTENANCE_MODE`, `BETTER_AUTH_URL`, `SHOP_URL`, `ASSETS_URL`, `EMAIL_FROM`, `TURNSTILE_SITE_KEY`, `RESEND_NEWSLETTER_TOPIC_ID`, `RESEND_DROP_TOPIC_ID` | `vars` in `wrangler.jsonc` | Public settings |
+| `MAINTENANCE_MODE`, `BETTER_AUTH_URL`, `SHOP_URL`, `ASSETS_URL`, `EMAIL_FROM`, `TURNSTILE_SITE_KEY`, `POSTHOG_PROJECT_TOKEN`, `POSTHOG_HOST`, `RESEND_NEWSLETTER_TOPIC_ID`, `RESEND_DROP_TOPIC_ID` | `vars` in `wrangler.jsonc` | Public settings |
 
 Set them with `gh secret set <NAME>` and `gh variable set <NAME>`. GitHub is the source of truth: each deploy overwrites the Worker's secrets with the ones set there. Deleting a secret from GitHub doesn't remove it from the Worker, so also run `bunx wrangler secret delete <NAME>`.
 
@@ -55,6 +55,12 @@ To add a secret, add it to `deploy.yml`, `.dev.vars.example` and `src/env.d.ts`.
 ### Maintenance mode
 
 While `MAINTENANCE_MODE` in `wrangler.jsonc` is `"true"`, the deployed shop redirects every storefront page to `/maintenance`. `/admin`, `/api` and `/robots.txt` stay open, so Staff can keep preparing the shop. To open it, set the value to `"false"` and merge into `main`. `vp dev` ignores the setting: open `/maintenance` there to see the page.
+
+### Analytics and errors
+
+PostHog covers analytics, heatmaps and error tracking. `POSTHOG_PROJECT_TOKEN` in `wrangler.jsonc` turns it on, and an empty one turns it off.
+
+In the browser, PostHog only loads once a visitor allows analytics cookies, and it stops and deletes its cookies when they change their mind. The secrets in Order, sign-up and Checkout links are removed from every event, so add new kinds of private links to `src/modules/system/analytics/private-urls.ts`. The Worker reports its own errors without anything about the visitor, so those need no consent.
 
 ### Migrations
 

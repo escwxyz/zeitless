@@ -27,3 +27,21 @@ export type OtherCurrency = (typeof OTHER_CURRENCIES)[number];
 
 export const isCurrency = (value: string | undefined): value is Currency =>
   CURRENCIES.some((currency) => currency === value);
+
+// Countries whose own currency the shop may offer. Anywhere else gets the Base Currency.
+const COUNTRY_CURRENCIES = new Map<string, Currency>([
+  ["US", "USD"],
+  ["GB", "GBP"],
+  ["CH", "CHF"],
+  ["SE", "SEK"],
+  ["DK", "DKK"],
+  ["NO", "NOK"],
+  ["PL", "PLN"],
+  ["CZ", "CZK"],
+  ["CA", "CAD"],
+  ["AU", "AUD"],
+]);
+
+/** The currency to suggest to a visitor from a country. It may not have an Exchange Rate. */
+export const countryCurrency = (country: string): Currency =>
+  COUNTRY_CURRENCIES.get(country) ?? BASE_CURRENCY;

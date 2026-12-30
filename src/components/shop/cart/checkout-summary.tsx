@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import type { PieceView } from "@/modules/ecommerce/catalogue/piece-view";
 import { startCheckout } from "@/modules/ecommerce/checkout/checkout.function";
@@ -111,6 +111,14 @@ export function CheckoutSummary({
       }
     },
   });
+
+  // The destination dialog changes it from outside the form, which keeps what was typed
+  useEffect(() => {
+    form.setFieldValue("country", country, {
+      dontRunListeners: true,
+      dontUpdateMeta: true,
+    });
+  }, [country, form]);
 
   const subtotal = sum(
     buyable.flatMap(({ price }) => (price === null ? [] : [price])),
