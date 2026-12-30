@@ -1,3 +1,4 @@
+import { Gutter } from "@payloadcms/ui";
 import { DefaultTemplate } from "@payloadcms/ui/rsc";
 import type { AdminViewServerProps } from "payload";
 import { formatAdminURL } from "payload/shared";
@@ -37,8 +38,10 @@ export function Inbox({
       user={user ?? undefined}
       visibleEntities={visibleEntities}
     >
-      <h1>Inbox</h1>
-      <p>No Conversations yet.</p>
+      <Gutter>
+        <h1>Inbox</h1>
+        <p>No Conversations yet.</p>
+      </Gutter>
     </DefaultTemplate>
   );
 }
