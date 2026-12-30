@@ -9,6 +9,9 @@ export const MAX_MESSAGE_LENGTH = 1000;
 
 export const MAX_REPLY_LENGTH = 4000;
 
+/** What the visitor's button for a person says, which the Assistant tells them to press. */
+export const ASK_FOR_STAFF = "Talk to a person";
+
 /** Who answers: the Assistant, a person who is still to come, or the person who took over. */
 export const CONVERSATION_STATUSES = [
   "assistant",

@@ -1,10 +1,8 @@
+import { ASK_FOR_STAFF } from "@/modules/support/conversations/conversation.schema";
 import type { VisitorPlace } from "@/modules/support/conversations/conversation.schema";
 
 /** Marks what a person of the shop wrote, as the model only knows two sides of a chat. */
 export const STAFF_MARK = "[Staff]";
-
-/** What the visitor's button says, which the Assistant tells them to use. */
-export const ASK_FOR_STAFF = "Talk to a person";
 
 /**
  * The visitor's last message, marked as theirs, with a reminder where the model minds it most.

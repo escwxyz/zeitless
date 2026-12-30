@@ -2,8 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { z } from "zod";
 
-import { ASK_FOR_STAFF } from "@/modules/support/assistant/instructions";
-
+import { ASK_FOR_STAFF } from "./conversation.schema";
 import type { VisitorAction, VisitorView } from "./conversation.schema";
 
 const linkClass =
