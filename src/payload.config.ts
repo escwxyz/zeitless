@@ -24,6 +24,8 @@ import { DropAnnouncements } from "@/modules/marketing/drop-announcements/drop-a
 import { DropReminders } from "@/modules/marketing/drop-reminders/drop-reminders.collection";
 import { Subscribers } from "@/modules/marketing/subscribers/subscribers.collection";
 import { Conversations } from "@/modules/support/conversations/conversations.collection";
+import { Faqs } from "@/modules/support/faqs/faqs.collection";
+import { IndexedDocuments } from "@/modules/support/knowledge/indexed-documents.collection";
 import { ChatSettings } from "@/modules/support/settings/chat-settings.global";
 import { Accounts } from "@/modules/system/auth/accounts.collection";
 import { Customers } from "@/modules/system/auth/customers.collection";
@@ -123,6 +125,8 @@ export default buildConfig({
     Subscribers,
     // Support
     Conversations,
+    Faqs,
+    IndexedDocuments,
     // Staff
     Users,
     // Customers and their sign-in

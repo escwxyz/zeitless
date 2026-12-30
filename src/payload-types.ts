@@ -209,6 +209,8 @@ export interface Config {
     'drop-reminders': DropReminder;
     subscribers: Subscriber;
     conversations: Conversation;
+    faqs: Faq;
+    'indexed-documents': IndexedDocument;
     users: User;
     customers: Customer;
     sessions: Session;
@@ -251,6 +253,8 @@ export interface Config {
     'drop-reminders': DropRemindersSelect<false> | DropRemindersSelect<true>;
     subscribers: SubscribersSelect<false> | SubscribersSelect<true>;
     conversations: ConversationsSelect<false> | ConversationsSelect<true>;
+    faqs: FaqsSelect<false> | FaqsSelect<true>;
+    'indexed-documents': IndexedDocumentsSelect<false> | IndexedDocumentsSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     customers: CustomersSelect<false> | CustomersSelect<true>;
     sessions: SessionsSelect<false> | SessionsSelect<true>;
@@ -1874,6 +1878,44 @@ export interface Conversation {
   createdAt: string;
 }
 /**
+ * What the Assistant answers from, besides the shop's own pages. Anyone may be told what you write here.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "faqs".
+ */
+export interface Faq {
+  id: string;
+  /**
+   * As a visitor would ask it.
+   */
+  question: string;
+  /**
+   * Leave out anything about a single visitor or Order. Prices, Shipping Rates and what is for sale are always looked up, so they don't belong here either.
+   */
+  answer: string;
+  createdBy?: {
+    relationTo: 'users';
+    value: string | User;
+  } | null;
+  updatedBy?: {
+    relationTo: 'users';
+    value: string | User;
+  } | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "indexed-documents".
+ */
+export interface IndexedDocument {
+  id: string;
+  fingerprint?: string | null;
+  passages: number;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "sessions".
  */
@@ -1940,9 +1982,13 @@ export interface Search {
     | {
         relationTo: 'articles';
         value: string | Article;
+      }
+    | {
+        relationTo: 'faqs';
+        value: string | Faq;
       };
   /**
-   * The words this is found by. Reindex after renaming a Brand, Category or Style.
+   * The words this is found by.
    */
   keywords?: string | null;
   updatedAt: string;
@@ -2047,6 +2093,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'subscribers';
         value: string | Subscriber;
+      } | null)
+    | ({
+        relationTo: 'faqs';
+        value: string | Faq;
       } | null)
     | ({
         relationTo: 'users';
@@ -2619,6 +2669,29 @@ export interface ConversationsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "faqs_select".
+ */
+export interface FaqsSelect<T extends boolean = true> {
+  question?: T;
+  answer?: T;
+  createdBy?: T;
+  updatedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "indexed-documents_select".
+ */
+export interface IndexedDocumentsSelect<T extends boolean = true> {
+  id?: T;
+  fingerprint?: T;
+  passages?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users_select".
  */
 export interface UsersSelect<T extends boolean = true> {
@@ -3044,6 +3117,7 @@ export interface CollectionQueryWidget {
       | 'article-categories'
       | 'drop-reminders'
       | 'subscribers'
+      | 'faqs'
       | 'users'
       | 'customers'
       | 'sessions'
@@ -3090,6 +3164,7 @@ export interface ActivityWidget {
           | 'article-categories'
           | 'drop-reminders'
           | 'subscribers'
+          | 'faqs'
           | 'users'
           | 'customers'
           | 'sessions'

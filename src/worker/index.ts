@@ -1,10 +1,19 @@
+import type { KnowledgeMessage } from "@/modules/support/knowledge/knowledge.schema";
 import { reportServerError } from "@/modules/system/errors/report-error.server";
 import type { EmailMessage } from "@/modules/system/notifications/email-message";
 
-import { queue } from "./queues/emails";
+import { queue as emails } from "./queues/emails";
+import { isAboutKnowledge, knowledgeQueueConsumer } from "./queues/knowledge";
 import { scheduled } from "./scheduled";
 
-/** The Workers events the shop handles besides requests: the Cron trigger and the email Queue. */
+/** Whatever the shop puts on its Queues. */
+type QueueMessage = EmailMessage | KnowledgeMessage;
+
+const isEmails = (
+  batch: MessageBatch<QueueMessage>
+): batch is MessageBatch<EmailMessage> => !isAboutKnowledge(batch);
+
+/** The Workers events the shop handles besides requests: the Cron triggers and the Queues. */
 export const workerHandlers = {
   scheduled: async (...event) => {
     try {
@@ -17,17 +26,21 @@ export const workerHandlers = {
       throw error;
     }
   },
-  queue: async (...event) => {
+  queue: async (batch, ...context) => {
     try {
-      await queue(...event);
+      if (isAboutKnowledge(batch)) {
+        await knowledgeQueueConsumer(batch);
+      } else if (isEmails(batch)) {
+        await emails(batch, ...context);
+      }
     } catch (error) {
       if (error instanceof Error) {
-        reportServerError(error, "email queue");
+        reportServerError(error, batch.queue);
       }
 
       throw error;
     }
   },
-} satisfies Omit<ExportedHandler<Env, EmailMessage>, "fetch">;
+} satisfies Omit<ExportedHandler<Env, QueueMessage>, "fetch">;
 
-export type WorkerHandler = ExportedHandler<Env, EmailMessage>;
+export type WorkerHandler = ExportedHandler<Env, QueueMessage>;

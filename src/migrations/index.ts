@@ -18,6 +18,7 @@ import * as migration_20261227_195001_search_keywords from './20261227_195001_se
 import * as migration_20261227_200000_shop_category_urls from './20261227_200000_shop_category_urls';
 import * as migration_20261229_220700_seo_meta from './20261229_220700_seo_meta';
 import * as migration_20261230_221048_conversations from './20261230_221048_conversations';
+import * as migration_20261230_225222_knowledge from './20261230_225222_knowledge';
 
 export const migrations = [
   {
@@ -118,6 +119,11 @@ export const migrations = [
   {
     up: migration_20261230_221048_conversations.up,
     down: migration_20261230_221048_conversations.down,
-    name: '20261230_221048_conversations'
+    name: '20261230_221048_conversations',
+  },
+  {
+    up: migration_20261230_225222_knowledge.up,
+    down: migration_20261230_225222_knowledge.down,
+    name: '20261230_225222_knowledge'
   },
 ];

@@ -20,6 +20,7 @@
     "cf-typegen": "wrangler types",
     "deploy:app": "bun run build && wrangler deploy",
     "deploy:database": "NODE_ENV=production PAYLOAD_CLOUDFLARE_REMOTE=true payload migrate && wrangler d1 execute DATABASE --command \"PRAGMA optimize\" --remote",
+    "index:knowledge": "PAYLOAD_CLOUDFLARE_REMOTE=true payload run src/modules/support/knowledge/index-everything.ts",
     "payload": "payload",
     "seed": "payload run src/endpoints/seed/run.ts"
   },

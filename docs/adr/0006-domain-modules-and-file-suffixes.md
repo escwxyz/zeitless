@@ -10,6 +10,7 @@ src/
 ├── modules/
 │   ├── ecommerce/   catalogue, drops, pricing, shipping, checkout, payments, orders, commerce
 │   ├── marketing/   articles, drop-announcements, drop-reminders, subscribers
+│   ├── support/     conversations, inbox, assistant, knowledge, faqs, settings
 │   └── system/      auth, media, notifications, site
 ├── components/   shared UI: the storefront shell (shop/), built on `@ui-sdk/react`
 ├── hooks/        React hooks used by frontend components (use-*.ts)
@@ -23,7 +24,7 @@ src/
 
 `ecommerce/commerce` is the single way into buying. It composes the other ecommerce modules and holds their shared kernel: the commerce access options, `CommerceError`, the money fields and compare-and-set state moves. Other modules don't import each other's internals for things the kernel provides.
 
-The groups follow the sections of `CONTEXT.md` and the shop's admin groups: what is bought and how (ecommerce), Articles and opt-ins to be told about Drops (marketing), and the platform beneath (system).
+The groups follow the sections of `CONTEXT.md` and the shop's admin groups: what is bought and how (ecommerce), Articles and opt-ins to be told about Drops (marketing), Conversations and what the Assistant knows (support), and the platform beneath (system).
 
 ## Suffixes
 
@@ -43,7 +44,7 @@ The groups follow the sections of `CONTEXT.md` and the shop's admin groups: what
 | `.do.ts` | Durable Object classes |
 | `.queue.ts` | Queue producers and consumers |
 | `.port.ts` | An interface the module depends on, implemented by an adapter |
-| `.d1.ts`, `.stripe.ts`, `.resend.ts` | Adapters named for the technology behind them |
+| `.d1.ts`, `.stripe.ts`, `.resend.ts`, `.vectorize.ts`, `.workers-ai.ts` | Adapters named for the technology behind them |
 | `.type.ts` | Types only |
 | `.admin.tsx` | Payload admin components, referenced by path from collections and `payload.config.ts` |
 | `.component.tsx` | Storefront components that belong to one module |

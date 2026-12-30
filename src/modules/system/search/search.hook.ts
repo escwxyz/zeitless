@@ -18,11 +18,13 @@ const indexedPiece = z.object({
 
 const indexedBrand = z.object({ name: z.string() });
 
+const indexedFaq = z.object({ question: z.string(), answer: z.string() });
+
 const indexedArticle = z.object({ title: z.string(), excerpt: z.string() });
 
 async function names(
   payload: BasePayload,
-  req: PayloadRequest,
+  req: PayloadRequest | undefined,
   collection: "brands" | "categories" | "styles",
   values: readonly (z.infer<typeof related> | null | undefined)[]
 ): Promise<string[]> {
@@ -39,10 +41,29 @@ async function names(
     depth: 0,
     pagination: false,
     overrideAccess: true,
-    req,
+    ...(req !== undefined && { req }),
   });
 
   return docs.map(({ name }) => name);
+}
+
+/** The words a Piece is found by. */
+export async function pieceKeywords(
+  payload: BasePayload,
+  piece: z.infer<typeof indexedPiece>,
+  req?: PayloadRequest
+): Promise<string> {
+  const [brands, categories, styles] = await Promise.all([
+    names(payload, req, "brands", piece.brands ?? []),
+    names(payload, req, "categories", [piece.category]),
+    names(payload, req, "styles", piece.styles ?? []),
+  ]);
+
+  return searchText(
+    [piece.title, ...brands, ...categories, ...styles, piece.era ?? ""].join(
+      " "
+    )
+  );
 }
 
 /** What Staff see a result as in the admin, and the text it is found by. */
@@ -69,19 +90,17 @@ export const describeForSearch: BeforeSync = async ({
     return described(title, excerpt);
   }
 
+  if (collectionSlug === "faqs") {
+    const { question, answer } = indexedFaq.parse(originalDoc);
+
+    return described(question, answer);
+  }
+
   const piece = indexedPiece.parse(originalDoc);
 
-  const [brands, categories, styles] = await Promise.all([
-    names(payload, req, "brands", piece.brands ?? []),
-    names(payload, req, "categories", [piece.category]),
-    names(payload, req, "styles", piece.styles ?? []),
-  ]);
-
-  return described(
-    piece.title,
-    ...brands,
-    ...categories,
-    ...styles,
-    piece.era ?? ""
-  );
+  return {
+    ...searchDoc,
+    title: piece.title,
+    keywords: await pieceKeywords(payload, piece, req),
+  };
 };

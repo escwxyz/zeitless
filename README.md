@@ -64,6 +64,12 @@ Visitors can chat with Staff once **Settings > Chat** in the admin panel has "Le
 
 `vp dev` has everything the chat needs. Emails appear in its console, including the link back to a Conversation.
 
+### What the Assistant knows
+
+It searches Pieces for sale, Articles, Brands, Legal Pages and the **FAQs** Staff write in the admin panel, or start from a reply in the Inbox with "Save as FAQ". Each save puts the document's ID on a Queue, whose consumer updates the Vectorize index. Every night the Worker compares the index with everything the shop publishes, which also catches Pieces that were sold or came back. To do that right away, run `bun run index:knowledge`.
+
+`vp dev` and the tests have no Vectorize, so there the search goes by names only.
+
 ### Analytics and errors
 
 PostHog covers analytics, heatmaps and error tracking. `POSTHOG_PROJECT_TOKEN` in `wrangler.jsonc` turns it on, and an empty one turns it off.
@@ -78,11 +84,13 @@ Each deploy sends its source maps to PostHog, so errors there show the original 
 
 ### First-time setup
 
-1. Create the bucket and the queue:
+1. Create the bucket, the queues and the Assistant's index:
 
    ```bash
    bunx wrangler r2 bucket create zeitless-r2 --jurisdiction eu
    bunx wrangler queues create zeitless-emails
+   bunx wrangler queues create zeitless-indexing
+   bunx wrangler vectorize create zeitless-knowledge --dimensions=1024 --metric=cosine
    ```
 
 2. Create a Cloudflare API token from the **Edit Cloudflare Workers** template, and add the account permissions **D1: Edit** and **Queues: Edit**. Limit it to this account and the `zeitless.com` zone, then run `gh secret set CLOUDFLARE_API_TOKEN`.
@@ -93,6 +101,7 @@ Each deploy sends its source maps to PostHog, so errors there show the original 
 7. In Resend, verify the domain of `EMAIL_FROM`, create an API key with **full access** (a sending-only key can't manage contacts), then run `gh secret set RESEND_API_KEY`. For the news, create a segment and run `gh variable set RESEND_SEGMENT_ID`, then create two **public** topics, Newsletter and Drop Announcements, that contacts are opted in to by default. That default can't be changed later.
 8. In Turnstile, create a widget for `zeitless.com`. Put its site key in `wrangler.jsonc` and run `gh secret set TURNSTILE_SECRET` with its secret.
 9. Right after the first deploy, open `https://zeitless.com/admin` and create the first admin. Until someone does, anyone can.
+10. Run `bun run index:knowledge` to fill the Assistant's index with what is already in the database.
 
 ## Routing
 

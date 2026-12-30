@@ -1,4 +1,10 @@
-import { Button, ConfirmationModal, toast, useModal } from "@payloadcms/ui";
+import {
+  Button,
+  ConfirmationModal,
+  toast,
+  useDocumentDrawer,
+  useModal,
+} from "@payloadcms/ui";
 import {
   ScrollArea,
   ScrollAreaContent,
@@ -19,6 +25,7 @@ import type {
 import { useConversation } from "@/modules/support/conversations/use-conversation";
 import type { ShownMessage } from "@/modules/support/conversations/use-conversation";
 import { SOCKETS } from "@/modules/support/support-sockets";
+import type { Faq } from "@/payload-types";
 
 import { VisitorDetails } from "./visitor-details.component";
 
@@ -57,6 +64,8 @@ async function act(id: string, { path, body }: StaffAction): Promise<boolean> {
   return false;
 }
 
+type FaqDraft = Pick<Faq, "question" | "answer">;
+
 const time = new Intl.DateTimeFormat("en-GB", {
   dateStyle: "medium",
   timeStyle: "short",
@@ -69,7 +78,13 @@ const WRITERS = {
   notice: "",
 };
 
-function Message({ message }: { message: ShownMessage }) {
+function Message({
+  message,
+  onSaveAsFaq,
+}: {
+  message: ShownMessage;
+  onSaveAsFaq: (message: ShownMessage) => void;
+}) {
   const { author = "assistant", at, interrupted } = message.metadata;
 
   return (
@@ -84,6 +99,18 @@ function Message({ message }: { message: ShownMessage }) {
         </p>
       )}
       <p className={styles.text}>{message.text}</p>
+      {author === "staff" ? (
+        <Button
+          buttonStyle="link"
+          margin={false}
+          onClick={() => {
+            onSaveAsFaq(message);
+          }}
+          size="medium"
+        >
+          Save as FAQ
+        </Button>
+      ) : null}
     </li>
   );
 }
@@ -242,6 +269,22 @@ export function InboxConversation({
     view: staffView,
   });
 
+  const [FaqDrawer, , { closeDrawer, openDrawer }] = useDocumentDrawer({
+    collectionSlug: "faqs",
+  });
+
+  const [faq, setFaq] = useState<FaqDraft>();
+
+  /** Starts an FAQ from a reply and the question before it, for Staff to put in general words. */
+  function saveAsFaq(reply: ShownMessage) {
+    const question = messages
+      .slice(0, messages.indexOf(reply))
+      .findLast(({ metadata }) => metadata.author === "visitor");
+
+    setFaq({ question: question?.text ?? "", answer: reply.text });
+    openDrawer();
+  }
+
   useEffect(() => {
     if (isGone) {
       onGone();
@@ -268,7 +311,11 @@ export function InboxConversation({
             <ScrollAreaContent>
               <ol aria-live="polite" className={styles.messages}>
                 {messages.map((message) => (
-                  <Message key={message.id} message={message} />
+                  <Message
+                    key={message.id}
+                    message={message}
+                    onSaveAsFaq={saveAsFaq}
+                  />
                 ))}
               </ol>
             </ScrollAreaContent>
@@ -277,6 +324,13 @@ export function InboxConversation({
         <ReplyForm id={id} isMine={view.staff?.id === staff.id} />
       </section>
       <VisitorDetails adminRoute={adminRoute} visitor={view.visitor} />
+      <FaqDrawer
+        initialData={faq}
+        onSave={() => {
+          closeDrawer();
+        }}
+        redirectAfterCreate={false}
+      />
     </div>
   );
 }
