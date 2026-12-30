@@ -126,6 +126,18 @@ An Order is always in exactly one of these states:
 
 Import duties and taxes outside the EU are paid by the Customer on arrival; the shop never collects them.
 
+### Support
+
+**Conversation**: One chat between a visitor and the shop, answered by the Assistant or by Staff. Anyone can start one, with or without an Account. _Avoid_: Ticket, thread, session, live chat
+
+**Assistant**: The AI that answers in a Conversation. It knows what the shop publishes and can read the Orders of a Customer who is signed in, but it never changes anything: it can't cancel an Order, place a Hold or start a Withdrawal. _Avoid_: Agent, bot
+
+**Takeover**: Staff taking a Conversation over from the Assistant, or from another Staff member. The Assistant stops at once, even in the middle of an answer, and stays silent until Staff hand the Conversation back or close it; it never resumes on its own. One Staff member handles a Conversation at a time, and the visitor always sees whether a person or the Assistant is answering. _Avoid_: Escalation, cut-in, agent mode
+
+**Staff Request**: A visitor asking for a person in a Conversation. The Assistant can offer it, but only the visitor makes it. From then on the Assistant is silent and the Conversation waits for a Takeover, however long that takes, unless the visitor cancels the request first. _Avoid_: Escalation, handoff, ticket
+
+**FAQ**: A question visitors ask and its answer, written by Staff, for what no other page of the shop says. The Assistant answers from it. _Avoid_: Help article, knowledge base, macro
+
 ### Site
 
 **Site Settings**: What the shop is called and how it introduces itself: its name, tagline, description, footer text and contact address. Only an Admin changes them.
