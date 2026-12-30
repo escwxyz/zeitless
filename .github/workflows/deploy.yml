@@ -39,6 +39,8 @@ jobs:
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
           STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
           STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+          HOG_PERSONAL_API_KEY: ${{ secrets.HOG_PERSONAL_API_KEY }}
+          HOG_PROJECT_ID: ${{ vars.HOG_PROJECT_ID }}
         run: |
           missing=0
           for name in CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_TOKEN PAYLOAD_SECRET BETTER_AUTH_SECRET RESEND_API_KEY TURNSTILE_SECRET; do
@@ -55,6 +57,13 @@ jobs:
             fi
           done
 
+          # Without these, errors in PostHog point to minified code
+          for name in HOG_PERSONAL_API_KEY HOG_PROJECT_ID; do
+            if [ -z "${!name}" ]; then
+              echo "::warning::${name} is not set, so this deploy won't send source maps to PostHog"
+            fi
+          done
+
           exit "$missing"
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -65,6 +74,23 @@ jobs:
 
       - name: Build
         run: vp run build
+
+      # Marks each bundle with an ID and uploads its source map under it, so this has to run on the
+      # files that get deployed. The maps stay, as Wrangler uploads the Worker's to Cloudflare too.
+      # Trouble at PostHog doesn't hold up a deploy.
+      - name: Send source maps to PostHog
+        continue-on-error: true
+        env:
+          HOG_HOST: https://eu.posthog.com
+          HOG_PROJECT_ID: ${{ vars.HOG_PROJECT_ID }}
+          HOG_PERSONAL_API_KEY: ${{ secrets.HOG_PERSONAL_API_KEY }}
+        run: |
+          if [ -z "$HOG_PERSONAL_API_KEY" ] || [ -z "$HOG_PROJECT_ID" ]; then
+            echo "Skipped: HOG_PERSONAL_API_KEY or HOG_PROJECT_ID is not set"
+            exit 0
+          fi
+
+          vp exec hog error-tracking process dist/client dist/server --release-name zeitless
 
       # Before the new Worker goes live, so its code never runs against the old schema. The old
       # Worker serves requests in between, so migrations have to stay compatible with it.

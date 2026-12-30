@@ -153,6 +153,13 @@ const appConfig = defineConfig(
         port: 3000,
       },
       environments: {
+        client: {
+          build: {
+            // For readable errors in PostHog. "hidden", as `public/.assetsignore` keeps the maps
+            // off the shop, so browsers couldn't load them.
+            sourcemap: "hidden",
+          },
+        },
         rsc: {
           optimizeDeps: {
             // The RSC environment runs in workerd, where Payload only pre-bundles `payload/*`.
