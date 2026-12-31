@@ -145,7 +145,7 @@ export function assistantTools({
   const getShippingRate = toolDefinition({
     name: "get_shipping_rate",
     description:
-      "For one country: whether the shop ships there, what it costs, and whether customs, import duties or taxes are due. Only this knows, not search_shop.",
+      "For one country: whether the shop ships there, what it costs, and whether customs, import duties or taxes are due. Only this knows, not search_shop. How long delivery takes is the other way round.",
     inputSchema: z.object({
       country: z
         .string()

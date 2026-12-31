@@ -101,7 +101,7 @@ Each deploy sends its source maps to PostHog, so errors there show the original 
    bunx wrangler vectorize create zeitless-knowledge --dimensions=1024 --metric=cosine
    ```
 
-2. Create a Cloudflare API token from the **Edit Cloudflare Workers** template, and add the account permissions **D1: Edit** and **Queues: Edit**. Limit it to this account and the `zeitless.com` zone, then run `gh secret set CLOUDFLARE_API_TOKEN`.
+2. Create a Cloudflare API token from the **Edit Cloudflare Workers** template, and add the account permissions **D1: Edit** and **Queues: Edit**. Limit it to this account and the `zeitless.com` zone, then run `gh secret set CLOUDFLARE_API_TOKEN`. Cloudflare doesn't document whether a Worker that uses Workers AI and Vectorize needs more. If a deploy fails with an authentication error, add **Workers AI: Read** and **Vectorize: Edit**.
 3. In Google's OAuth client, allow `https://zeitless.com/api/auth/callback/google`.
 4. In Stripe, add a webhook endpoint for `https://zeitless.com/api/stripe/webhook` with the events `checkout.session.completed`, `checkout.session.expired`, `checkout.session.async_payment_succeeded` and `checkout.session.async_payment_failed`, then run `gh secret set STRIPE_WEBHOOK_SECRET` with that endpoint's signing secret and redeploy. Sandboxes and live mode each need their own endpoint, matching the mode of `STRIPE_SECRET_KEY`.
 5. Connect `assets.zeitless.com` to the `zeitless-r2` bucket, under the bucket's **Settings** > **Custom Domains**.
@@ -109,7 +109,11 @@ Each deploy sends its source maps to PostHog, so errors there show the original 
 7. In Resend, verify the domain of `EMAIL_FROM`, create an API key with **full access** (a sending-only key can't manage contacts), then run `gh secret set RESEND_API_KEY`. For the news, create a segment and run `gh variable set RESEND_SEGMENT_ID`, then create two **public** topics, Newsletter and Drop Announcements, that contacts are opted in to by default. That default can't be changed later.
 8. In Turnstile, create a widget for `zeitless.com`. Put its site key in `wrangler.jsonc` and run `gh secret set TURNSTILE_SECRET` with its secret.
 9. Right after the first deploy, open `https://zeitless.com/admin` and create the first admin. Until someone does, anyone can.
-10. Run `bun run index:knowledge` to fill the Assistant's index with what is already in the database.
+10. Set up the Assistant's gateway, under **AI** > **AI Gateway** > **default**. Cloudflare creates it with the first answer if it isn't there.
+    - Under **Settings**, turn off **Logs** and **Cache Responses**. The Assistant's own requests already ask for neither, as Conversations are private.
+    - Under **Policies**, add one for everyone and every model with **Allow until capped**, 0.11 USD and the time window **Daily**, then publish it. It backs up the shop's own limit (ADR 0010). Other projects that use this gateway count too.
+11. Run `bun run index:knowledge` to fill the Assistant's index with what is already in the database.
+12. Before turning the chat on under **Settings** > **Chat**, make sure the Privacy Policy covers it, and write FAQs for what the legal pages leave open, such as delivery times.
 
 ## Routing
 
