@@ -1,13 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
-import { COUNTRY_OPTIONS } from "./countries";
 import { countryCode } from "./shipping.schema";
-
-/** The countries the shop ships to, for the Cart. */
-export const getCountries = createServerFn({ method: "GET" }).handler(
-  () => COUNTRY_OPTIONS
-);
 
 /** The Shipping Rate for a country, in the visitor's currency, once they've said where. */
 export const getShippingQuote = createServerFn({ method: "GET" })

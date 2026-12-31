@@ -5,6 +5,7 @@ import { anyone, isAdmin, isStaff } from "@/modules/system/auth/auth.access";
 import type { ShippingZone } from "@/payload-types";
 
 import { COUNTRY_OPTIONS } from "./countries";
+import { keepUsedZones } from "./shipping-zones.hook";
 import { checkCoverage } from "./shipping-zones.validation";
 
 // A group of destination countries that share one flat Shipping Rate per Order.
@@ -13,7 +14,7 @@ export const ShippingZones: CollectionConfig = {
   admin: {
     group: "Settings",
     useAsTitle: "name",
-    defaultColumns: ["name", "shippingRate", "restOfWorld"],
+    defaultColumns: ["name", "active", "shippingRate", "restOfWorld"],
   },
   access: {
     read: anyone,
@@ -23,10 +24,21 @@ export const ShippingZones: CollectionConfig = {
   },
   hooks: {
     beforeChange: [checkCoverage],
+    beforeDelete: [keepUsedZones],
   },
   versions: false,
   fields: [
     { name: "name", type: "text", required: true, unique: true },
+    {
+      name: "active",
+      type: "checkbox",
+      defaultValue: true,
+      admin: {
+        position: "sidebar",
+        description:
+          "Turn this off to stop shipping to this zone. Its countries don't fall back to the rest of the world, and Orders already placed aren't affected.",
+      },
+    },
     {
       name: "restOfWorld",
       type: "checkbox",

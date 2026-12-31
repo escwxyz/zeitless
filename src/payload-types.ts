@@ -1329,6 +1329,10 @@ export interface ShippingZone {
   id: string;
   name: string;
   /**
+   * Turn this off to stop shipping to this zone. Its countries don't fall back to the rest of the world, and Orders already placed aren't affected.
+   */
+  active?: boolean | null;
+  /**
    * Covers every country no other Shipping Zone names.
    */
   restOfWorld?: boolean | null;
@@ -2496,6 +2500,7 @@ export interface ExchangeRatesSelect<T extends boolean = true> {
  */
 export interface ShippingZonesSelect<T extends boolean = true> {
   name?: T;
+  active?: T;
   restOfWorld?: T;
   countries?: T;
   shippingRate?: T;
