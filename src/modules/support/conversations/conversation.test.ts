@@ -9,11 +9,12 @@ import {
 } from "vite-plus/test";
 import { z } from "zod";
 
-import { DAY_MS } from "@/lib/clock";
+import { DAY_MS, MINUTE_MS } from "@/lib/clock";
 import { ANSWERS_PER_VISITOR } from "@/modules/support/assistant/assistant-limits";
 import type { Assistant } from "@/modules/support/assistant/assistant.port";
 import { theBudget } from "@/modules/support/assistant/budget.server";
 import { overrideAssistant } from "@/modules/support/assistant/runtime.server";
+import { theInbox } from "@/modules/support/inbox/inbox.server";
 import { overrideSupportDeps } from "@/modules/support/runtime.server";
 import { asSupport } from "@/modules/support/support.access";
 import {
@@ -460,7 +461,7 @@ describe("Conversation", () => {
 
         expect(answer).not.toHaveBeenCalled();
 
-        support.clock.advance(DAY_MS);
+        support.clock.advance(DAY_MS + MINUTE_MS);
         await client.sendMessage("And now?");
 
         expect(view()).toMatchObject({
@@ -515,7 +516,9 @@ describe("Conversation", () => {
         {
           kind: "staff-request",
           to: ALERTS_TO,
-          url: expect.stringContaining(`/admin/inbox?conversation=${id}`),
+          url: expect.stringContaining(
+            `/admin/collections/conversations/${id}`
+          ),
         },
       ]);
     });
@@ -535,6 +538,41 @@ describe("Conversation", () => {
       });
 
       expect(support.emails).toStrictEqual([]);
+
+      inbox.close();
+    });
+
+    it("is emailed at once when Staff were there but left", async () => {
+      const inbox = await openInbox();
+      inbox.close();
+      await vi.waitFor(async () => {
+        await expect(theInbox().isStaffed()).resolves.toBeFalsy();
+      });
+
+      const { id } = await begin("Hello");
+      const { view } = await visit(id);
+
+      await vi.waitFor(() => {
+        expect(view()).toMatchObject({
+          status: "waiting",
+          someoneThere: false,
+        });
+      });
+
+      expect(support.emails).toMatchObject([{ kind: "staff-request" }]);
+    });
+
+    it("is emailed after five minutes if nobody took over, whoever is there", async () => {
+      const inbox = await openInbox();
+      const { id } = await begin("Hello");
+      const { view } = await visit(id);
+
+      await vi.waitFor(() => {
+        expect(view()).toMatchObject({ status: "waiting", someoneThere: true });
+      });
+      await pass(support, id, 6);
+
+      expect(support.emails).toMatchObject([{ kind: "staff-request" }]);
 
       inbox.close();
     });
@@ -584,6 +622,9 @@ describe("Conversation", () => {
           staffId: staff.id,
         });
       });
+
+      // Somebody has it, so they only need to be told
+      expect(support.emails).toStrictEqual([]);
 
       await conversation.say(staff.id, reply("It is."));
 
@@ -703,6 +744,36 @@ describe("Conversation", () => {
       });
 
       inbox.close();
+    });
+
+    it("don't find it in the inbox once it is over", async () => {
+      const staff = await hireStaff(support, "Jie");
+      const closed = await begin("Closed");
+      const quiet = await begin("Quiet");
+      const waiting = await begin("Waiting");
+      await closed.conversation.takeOver(staff, null);
+      await closed.conversation.close(staff.id);
+      await quiet.conversation.takeOver(staff, null);
+      await quiet.conversation.say(staff.id, reply("Hi!"));
+      await quiet.conversation.handBack(staff.id);
+
+      const listed = async () => {
+        const inbox = await openInbox();
+        const ours = new Set([closed.id, quiet.id, waiting.id]);
+        await vi.waitFor(() => {
+          expect(inbox.entries()).not.toStrictEqual([]);
+        });
+        const ids = inbox.entries().map(({ id }) => id);
+        inbox.close();
+
+        return ids.filter((id) => ours.has(id));
+      };
+
+      await expect(listed()).resolves.toStrictEqual([waiting.id, quiet.id]);
+
+      support.clock.advance(DAY_MS + MINUTE_MS);
+
+      await expect(listed()).resolves.toStrictEqual([waiting.id]);
     });
   });
 

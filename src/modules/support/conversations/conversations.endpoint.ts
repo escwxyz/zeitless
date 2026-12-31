@@ -61,7 +61,7 @@ function staffEndpoint<Body>(
   };
 }
 
-/** What Staff do in the inbox. Reading goes over a WebSocket (`support-sockets.server.ts`). */
+/** What Staff do in a Conversation. Reading goes over a WebSocket (`support-sockets.server.ts`). */
 export const conversationEndpoints: Endpoint[] = [
   staffEndpoint(
     "take-over",

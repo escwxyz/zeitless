@@ -6,13 +6,13 @@ import { SOCKETS } from "@/modules/support/support-sockets";
 import { inboxFrame } from "./inbox.schema";
 import type { InboxAlert, InboxEntry } from "./inbox.schema";
 
-/** The live list of Conversations. While it is on the page, visitors are told someone is there. */
+export type InboxConnection = "connected" | "lost" | "signed-out";
+
+/** The live list of Conversations. While a page has it, visitors are told someone is there. */
 export function useInbox(onAlert: (alert: InboxAlert) => void) {
   const [entries, setEntries] = useState<InboxEntry[] | null>(null);
 
-  const [state, setState] = useState<"connected" | "lost" | "signed-out">(
-    "connected"
-  );
+  const [state, setState] = useState<InboxConnection>("connected");
 
   const alerted = useEffectEvent(onAlert);
 

@@ -26,6 +26,7 @@ import { HeadingFeatureClient as HeadingFeatureClient_e70f5e05f09f93e00b997edb1e
 import { ParagraphFeatureClient as ParagraphFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { InlineToolbarFeatureClient as InlineToolbarFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { FixedToolbarFeatureClient as FixedToolbarFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
+import { ConversationRecord as ConversationRecord_a03d6c30380d265edc64a24bc04e7438 } from '../../modules/support/inbox/conversation-record.admin'
 import { LinkToDoc as LinkToDoc_aead06e4cbf6b2620c5c51c9ab283634 } from '@payloadcms/plugin-search/client'
 import { ReindexButton as ReindexButton_aead06e4cbf6b2620c5c51c9ab283634 } from '@payloadcms/plugin-search/client'
 import { LLMInstructionsDescription as LLMInstructionsDescription_3817bf644402e67bfe6577f60ef982de } from '@payloadcms/ui'
@@ -33,8 +34,7 @@ import { StrikethroughFeatureClient as StrikethroughFeatureClient_e70f5e05f09f93
 import { LLMInstructionsCell as LLMInstructionsCell_ab83ff7e88da8d3530831f296ec4756a } from '@payloadcms/ui/rsc'
 import { AdminLogo as AdminLogo_e5d01e3b0735b3c2236084b00cb2c8c5 } from '../../modules/system/site/brand.admin'
 import { AdminNavBrand as AdminNavBrand_e5d01e3b0735b3c2236084b00cb2c8c5 } from '../../modules/system/site/brand.admin'
-import { InboxLink as InboxLink_e0775ad17fadd65e76d37b51bb7b956f } from '../../modules/support/inbox/inbox-link.admin'
-import { Inbox as Inbox_600977107a306dccad2be576e76e9d90 } from '../../modules/support/inbox/inbox.admin'
+import { InboxProvider as InboxProvider_1f7e6568b4b86302f8b130c819af8750 } from '../../modules/support/inbox/inbox-chat.admin'
 import { WelcomeWidget as WelcomeWidget_ab83ff7e88da8d3530831f296ec4756a } from '@payloadcms/ui/rsc'
 import { CollectionCards as CollectionCards_ab83ff7e88da8d3530831f296ec4756a } from '@payloadcms/ui/rsc'
 import { CollectionQueryWidget as CollectionQueryWidget_ab83ff7e88da8d3530831f296ec4756a } from '@payloadcms/ui/rsc'
@@ -73,6 +73,7 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#ParagraphFeatureClient": ParagraphFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#InlineToolbarFeatureClient": InlineToolbarFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#FixedToolbarFeatureClient": FixedToolbarFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
+  "/modules/support/inbox/conversation-record.admin#ConversationRecord": ConversationRecord_a03d6c30380d265edc64a24bc04e7438,
   "@payloadcms/plugin-search/client#LinkToDoc": LinkToDoc_aead06e4cbf6b2620c5c51c9ab283634,
   "@payloadcms/plugin-search/client#ReindexButton": ReindexButton_aead06e4cbf6b2620c5c51c9ab283634,
   "@payloadcms/ui#LLMInstructionsDescription": LLMInstructionsDescription_3817bf644402e67bfe6577f60ef982de,
@@ -80,8 +81,7 @@ export const importMap = {
   "@payloadcms/ui/rsc#LLMInstructionsCell": LLMInstructionsCell_ab83ff7e88da8d3530831f296ec4756a,
   "/modules/system/site/brand.admin#AdminLogo": AdminLogo_e5d01e3b0735b3c2236084b00cb2c8c5,
   "/modules/system/site/brand.admin#AdminNavBrand": AdminNavBrand_e5d01e3b0735b3c2236084b00cb2c8c5,
-  "/modules/support/inbox/inbox-link.admin#InboxLink": InboxLink_e0775ad17fadd65e76d37b51bb7b956f,
-  "/modules/support/inbox/inbox.admin#Inbox": Inbox_600977107a306dccad2be576e76e9d90,
+  "/modules/support/inbox/inbox-chat.admin#InboxProvider": InboxProvider_1f7e6568b4b86302f8b130c819af8750,
   "@payloadcms/ui/rsc#WelcomeWidget": WelcomeWidget_ab83ff7e88da8d3530831f296ec4756a,
   "@payloadcms/ui/rsc#CollectionCards": CollectionCards_ab83ff7e88da8d3530831f296ec4756a,
   "@payloadcms/ui/rsc#CollectionQueryWidget": CollectionQueryWidget_ab83ff7e88da8d3530831f296ec4756a,

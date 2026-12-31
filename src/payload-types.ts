@@ -1874,6 +1874,8 @@ export interface Subscriber {
   createdAt: string;
 }
 /**
+ * Every chat of the last 90 days. To answer one, open it in the chat at the bottom right.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "conversations".
  */
@@ -2909,7 +2911,7 @@ export interface ChatSetting {
    */
   enabled: boolean;
   /**
-   * Gets an email when a visitor asks for a person and nobody has the inbox open.
+   * Gets an email when a visitor asks for a person while no Staff are signed in here, or when nobody took over within 5 minutes.
    */
   alertEmail?: string | null;
   /**
@@ -3149,6 +3151,7 @@ export interface CollectionQueryWidget {
       | 'article-categories'
       | 'drop-reminders'
       | 'subscribers'
+      | 'conversations'
       | 'faqs'
       | 'users'
       | 'customers'
@@ -3196,6 +3199,7 @@ export interface ActivityWidget {
           | 'article-categories'
           | 'drop-reminders'
           | 'subscribers'
+          | 'conversations'
           | 'faqs'
           | 'users'
           | 'customers'

@@ -55,16 +55,8 @@ export default buildConfig({
     },
     components: {
       beforeNav: ["/modules/system/site/brand.admin#AdminNavBrand"],
-      beforeNavLinks: ["/modules/support/inbox/inbox-link.admin#InboxLink"],
       graphics: { Logo: "/modules/system/site/brand.admin#AdminLogo" },
-      views: {
-        inbox: {
-          Component: "/modules/support/inbox/inbox.admin#Inbox",
-          path: "/inbox",
-          exact: true,
-          meta: { title: "Inbox" },
-        },
-      },
+      providers: ["/modules/support/inbox/inbox-chat.admin#InboxProvider"],
     },
     meta: {
       titleSuffix: `· ${DEFAULT_SITE.name}`,

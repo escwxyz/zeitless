@@ -1,23 +1,114 @@
-/* The Staff inbox: the list of Conversations beside the open one, which has the visitor's details
-   next to it where there is room. On narrow screens the list and the Conversation take turns. */
+/* The chat on every admin page: a button, and the panel it opens over the page's corner. The panel
+   has the list beside the open Conversation, and the visitor's details where there is room. In a
+   narrow panel the list and the Conversation take turns. */
 .inbox {
+  --button-size: 3rem;
+  /* Leaves the bar at the bottom of Payload's lists free */
+  --button-bottom: 4rem;
+
+  position: fixed;
+  inset: auto var(--spacer-4) var(--button-bottom) auto;
+  /* Over the page and its navigation, and under Payload's drawers and dialogs */
+  z-index: calc(var(--z-nav) + 1);
+}
+
+.trigger {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--button-size);
+  height: var(--button-size);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-medium);
+  background: var(--color-bg);
+  color: var(--color-text);
+  box-shadow: var(--elevation-400-menu-panel);
+  cursor: pointer;
+}
+
+.trigger:hover {
+  background: var(--color-bg-secondary);
+}
+
+.trigger:focus-visible {
+  outline: var(--accessibility-outline);
+  outline-offset: var(--accessibility-outline-offset);
+}
+
+.count {
+  position: absolute;
+  inset: calc(-1 * var(--spacer-2)) calc(-1 * var(--spacer-2)) auto auto;
+  min-width: 1.25rem;
+  border-radius: 1rem;
+  padding-inline: var(--spacer-1);
+  background: var(--color-bg-danger);
+  color: var(--color-text-ondanger);
+  line-height: 1.25rem;
+  text-align: center;
+}
+
+.panel {
+  position: fixed;
+  inset: auto var(--spacer-4)
+    calc(var(--button-bottom) + var(--button-size) + var(--spacer-3)) auto;
+  width: min(68rem, 100vw - 2 * var(--spacer-4));
+  height: min(
+    44rem,
+    100dvh - var(--button-bottom) - var(--button-size) - 2 * var(--spacer-3)
+  );
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+  background: var(--color-bg);
+  box-shadow: var(--elevation-400-menu-panel);
+  overflow: hidden;
+  container: inbox / inline-size;
+}
+
+.content {
   display: flex;
   flex-direction: column;
-  gap: var(--spacer-4);
-  height: calc(100dvh - var(--app-header-height, 3.5rem) - var(--spacer-6));
-  min-height: 28rem;
-  padding-block: var(--spacer-5);
+  height: 100%;
+}
+
+.title {
+  margin: 0;
+  margin-inline-end: auto;
 }
 
 .header {
   display: flex;
-  flex-wrap: wrap;
   gap: var(--spacer-3);
   align-items: center;
-  justify-content: space-between;
+  border-block-end: 1px solid var(--color-border);
+  padding: var(--spacer-3) var(--spacer-4);
+}
+
+.dismiss {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-block: calc(-1 * var(--spacer-2));
+  margin-inline-end: calc(-1 * var(--spacer-3));
+  border: 0;
+  border-radius: var(--radius-medium);
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.dismiss:hover {
+  background: var(--color-bg-secondary);
+}
+
+.dismiss:focus-visible {
+  outline: var(--accessibility-outline);
+  outline-offset: -2px;
 }
 
 .notice {
+  margin: 0;
+  padding: var(--spacer-2) var(--spacer-4);
   color: var(--color-text-secondary);
 }
 
@@ -30,9 +121,6 @@
   display: grid;
   flex: 1;
   min-height: 0;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-medium);
-  overflow: hidden;
 }
 
 .side,
@@ -50,8 +138,8 @@
   flex-direction: column;
 }
 
-.inbox[data-selected="true"] .side,
-.inbox[data-selected="false"] .main {
+.content[data-selected="true"] .side,
+.content[data-selected="false"] .main {
   display: none;
 }
 
@@ -130,10 +218,6 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-}
-
-.chat > .notice {
-  padding: var(--spacer-2) var(--spacer-4);
 }
 
 .actions {
@@ -249,7 +333,7 @@
   color: var(--color-text-secondary);
 }
 
-@media (min-width: 1025px) {
+@container inbox (min-width: 44rem) {
   .columns {
     grid-template-columns: 17rem minmax(0, 1fr);
   }
@@ -258,8 +342,8 @@
     border-inline-end: 1px solid var(--color-border);
   }
 
-  .inbox[data-selected="true"] .side,
-  .inbox[data-selected="false"] .main {
+  .content[data-selected="true"] .side,
+  .content[data-selected="false"] .main {
     display: flex;
     flex-direction: column;
   }
@@ -269,7 +353,7 @@
   }
 }
 
-@media (min-width: 1280px) {
+@container inbox (min-width: 62rem) {
   .conversation {
     grid-template-rows: minmax(0, 1fr);
     grid-template-columns: minmax(0, 1fr) 15rem;
@@ -279,5 +363,33 @@
     max-height: none;
     border-block-start: 0;
     border-inline-start: 1px solid var(--color-border);
+  }
+}
+
+.record {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacer-4);
+  align-items: start;
+}
+
+.transcript {
+  width: 100%;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+}
+
+.transcript .scroll {
+  height: min(40rem, 60dvh);
+}
+
+/* As wide as a phone, the panel takes all of it */
+@media (max-width: 640px) {
+  .panel {
+    inset: 0;
+    width: auto;
+    height: auto;
+    border: 0;
+    border-radius: 0;
   }
 }

@@ -130,7 +130,7 @@ export const visitorView = z.object({
 
 export type VisitorView = z.infer<typeof visitorView>;
 
-/** What the inbox shows beside the messages of one Conversation. */
+/** What Staff see beside the messages of one Conversation. */
 export const staffView = z.object({
   status,
   staff: staffMember.nullable(),
