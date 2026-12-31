@@ -1,3 +1,4 @@
+import { readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import cloudflareLintConfig from "@cloudflare/oxlint-config/vite-plus";
@@ -18,7 +19,8 @@ import tanstack from "ultracite/oxlint/tanstack";
 import vitest from "ultracite/oxlint/vitest";
 import { wgslVitePlugin } from "vgpu/client";
 import { defineConfig, lazyPlugins } from "vite-plus";
-import type { UserConfig } from "vite-plus";
+import type { Plugin, UserConfig } from "vite-plus";
+import { z } from "zod";
 
 const __dirname = import.meta.dirname;
 
@@ -138,6 +140,49 @@ const testConfig = defineConfig({
   ],
 });
 
+const sourceMap = z.looseObject({
+  sources: z.array(z.string().nullable()),
+  sourcesContent: z.array(z.string().nullable()).optional(),
+});
+
+/**
+ * Leaves the code of installed packages out of the Worker's source maps. Cloudflare refuses a Worker
+ * with more than 60 MiB of them, and two thirds were that code. Stack traces still name the file and
+ * line, and show our own code.
+ */
+const slimSourceMaps = (): Plugin => ({
+  name: "slim-source-maps",
+  apply: "build",
+  applyToEnvironment: ({ name }) => name !== "client",
+  async writeBundle({ dir }) {
+    if (dir === undefined) {
+      return;
+    }
+
+    const files = await readdir(dir, { recursive: true });
+
+    await Promise.all(
+      files
+        .filter((name) => name.endsWith(".map"))
+        .map(async (name) => {
+          const file = path.join(dir, name);
+
+          const map = sourceMap.parse(
+            JSON.parse(await readFile(file, "utf-8"))
+          );
+
+          const sourcesContent = map.sourcesContent?.map((content, index) =>
+            map.sources[index]?.includes("node_modules/") === true
+              ? null
+              : content
+          );
+
+          await writeFile(file, JSON.stringify({ ...map, sourcesContent }));
+        })
+    );
+  },
+});
+
 const appConfig = defineConfig(
   withPayload(
     ({ pluginOptions }) => ({
@@ -210,6 +255,7 @@ const appConfig = defineConfig(
         rsc(pluginOptions.rsc),
         tanstackStart(pluginOptions.tanstackStart),
         viteReact(pluginOptions.react),
+        slimSourceMaps(),
       ]),
     }),
     { payloadConfigPath: path.resolve(__dirname, "src", "payload.config.ts") }
