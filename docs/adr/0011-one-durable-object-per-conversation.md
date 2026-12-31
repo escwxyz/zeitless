@@ -9,5 +9,5 @@ D1 only gets a summary for the Staff inbox: status, email address, Account and t
 ## Consequences
 
 - Staff can't search the text of messages across Conversations.
-- The summary can be briefly behind the Conversation. The Durable Object writes it again if that fails.
+- The summary can be briefly behind the Conversation. The Durable Object writes it again if that fails. So the summary only helps to find a Conversation: the Durable Object itself decides whether a visitor may open it.
 - Workers AI has no EU-only option that we could find, so the model may process messages outside the EU. AI Gateway doesn't log their text.

@@ -87,8 +87,9 @@ describe("Conversation", () => {
   describe("A Conversation with the Assistant", () => {
     it("streams an answer to the visitor's chat", async () => {
       overrideAssistant(answering("It is ", "58 cm wide."));
-      const { id } = await begin("Hello", await openAccount(support));
-      const { client, shown } = await visit(id);
+      const account = await openAccount(support);
+      const { id } = await begin("Hello", account);
+      const { client, shown } = await visit(id, { account: account.id });
       await vi.waitFor(() => {
         expect(shown()).toHaveLength(2);
       });
@@ -105,12 +106,10 @@ describe("Conversation", () => {
       const answer = vi.fn<Assistant["answer"]>(answering("Yes.").answer);
       overrideAssistant({ answer });
 
-      const { conversation, id } = await begin(
-        "Is it wool?",
-        await openAccount(support)
-      );
+      const account = await openAccount(support);
+      const { conversation, id } = await begin("Is it wool?", account);
 
-      const { client, shown } = await visit(id);
+      const { client, shown } = await visit(id, { account: account.id });
       await vi.waitFor(() => {
         expect(shown()).toHaveLength(2);
       });
@@ -127,8 +126,9 @@ describe("Conversation", () => {
 
     it("tells the visitor when an answer fails, and keeps their message", async () => {
       overrideAssistant(answering("Hi."));
-      const { id } = await begin("Hello", await openAccount(support));
-      const { client, shown } = await visit(id);
+      const account = await openAccount(support);
+      const { id } = await begin("Hello", account);
+      const { client, shown } = await visit(id, { account: account.id });
       await vi.waitFor(() => {
         expect(shown()).toHaveLength(2);
       });
@@ -203,8 +203,13 @@ describe("Conversation", () => {
     it("lets the visitor ask for a person, who the Assistant then leaves it to", async () => {
       const answer = vi.fn<Assistant["answer"]>(answering("Yes.").answer);
       overrideAssistant({ answer });
-      const { id } = await begin("Is it wool?", await openAccount(support));
-      const { act, client, shown, view } = await visit(id);
+      const account = await openAccount(support);
+      const { id } = await begin("Is it wool?", account);
+
+      const { act, client, shown, view } = await visit(id, {
+        account: account.id,
+      });
+
       await vi.waitFor(() => {
         expect(shown()).toHaveLength(2);
       });
@@ -229,8 +234,9 @@ describe("Conversation", () => {
       const { assistant, goOn } = pausing();
       const answer = vi.fn<Assistant["answer"]>(assistant.answer);
       overrideAssistant({ answer });
-      const { id } = await begin("Is it wool?", await openAccount(support));
-      const { client, shown } = await visit(id);
+      const account = await openAccount(support);
+      const { id } = await begin("Is it wool?", account);
+      const { client, shown } = await visit(id, { account: account.id });
       await vi.waitFor(() => {
         expect(shown().at(-1)?.text).toBe("Let me ");
       });
@@ -405,9 +411,14 @@ describe("Conversation", () => {
       });
       await client.sendMessage("Really?");
 
-      await conversation.attach(await openAccount(support));
+      const account = await openAccount(support);
+      await conversation.admit(account);
 
-      const { shown } = await visit(id, "session");
+      const { shown } = await visit(id, {
+        account: account.id,
+        session: "session",
+      });
+
       await vi.waitFor(() => {
         expect(shown().map(({ text }) => text)).toStrictEqual([
           "Is it wool?",
@@ -442,7 +453,7 @@ describe("Conversation", () => {
         await exhaust(limit === "visitor" ? account.id : null);
 
         const { id } = await begin("Is it wool?", account);
-        const { act, client, view } = await visit(id);
+        const { act, client, view } = await visit(id, { account: account.id });
         await vi.waitFor(() => {
           expect(view()).toMatchObject({ limit, status: "assistant" });
         });
@@ -474,7 +485,7 @@ describe("Conversation", () => {
       });
       const account = await openAccount(support);
       const { id } = await begin("Is it wool?", account);
-      const { client, view } = await visit(id);
+      const { client, view } = await visit(id, { account: account.id });
       await vi.waitFor(() => {
         expect(view()).toMatchObject({ isAnswering: false });
       });
@@ -625,7 +636,7 @@ describe("Conversation", () => {
       const { id } = await begin("Hello", account);
       const { view } = await watch(id);
 
-      const { client } = await visit(id);
+      const { client } = await visit(id, { account: account.id });
       await client.sendMessage("Where is it?");
 
       await vi.waitFor(() => {
@@ -731,7 +742,7 @@ describe("Conversation", () => {
       const staff = await hireStaff(support, "Jie");
       const account = await openAccount(support);
       const { conversation, id } = await begin("Hello", account);
-      const { act, client, view } = await visit(id);
+      const { act, client, view } = await visit(id, { account: account.id });
       await conversation.takeOver(staff, null);
       await conversation.say(staff.id, reply("Hi!"));
       await vi.waitFor(() => {

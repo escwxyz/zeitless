@@ -65,6 +65,7 @@ export function liveSockets<Role extends string>(ctx: DurableObjectState) {
 
   return {
     open,
+    isOpen,
 
     /** Accepts a WebSocket. Whoever forwarded the request has checked who is asking. */
     accept(

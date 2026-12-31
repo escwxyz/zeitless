@@ -212,6 +212,12 @@ export class Conversation extends DurableObject<Env> {
     const { pathname, searchParams } = new URL(request.url);
     const role = pathname === "/staff" ? "staff" : "visitor";
 
+    // It may have gone to an Account since the visitor was admitted. Their browser tries again, which
+    // checks who they are now.
+    if (role === "visitor" && !this.isOwnedBy(searchParams.get("account"))) {
+      return new Response("Not this visitor's Conversation", { status: 403 });
+    }
+
     const { response, socket } = this.sockets.accept(role, {
       network: searchParams.get("network"),
       sessionId: searchParams.get("session"),
@@ -227,6 +233,11 @@ export class Conversation extends DurableObject<Env> {
     socket: WebSocket,
     data: ArrayBuffer | string
   ): Promise<void> {
+    // Closed from here, but the browser can go on sending until it hangs up
+    if (!this.sockets.isOpen(socket)) {
+      return;
+    }
+
     const frame = this.ctx.getTags(socket).includes("visitor")
       ? readFrame(data)
       : null;
@@ -422,21 +433,36 @@ export class Conversation extends DurableObject<Env> {
     await theInbox().changed();
   }
 
-  /** Gives the Conversation to the Account its visitor just signed in to. */
-  async attach(account: AccountHolder): Promise<void> {
-    if (this.state !== null && this.state.account === null) {
-      await this.changed({ account });
-      // From now on it only opens for the Account
+  /**
+   * Whether a visitor who holds its token may open the Conversation, with the Account they are signed
+   * in to, if any. The first Account it is opened with owns it from then on. That is decided here,
+   * without a pause between the check and the change, as the summary in D1 can be behind.
+   */
+  async admit(account: AccountHolder | null): Promise<boolean> {
+    if (this.state?.account === null && account !== null) {
+      this.update({ account });
       this.sockets.close(CHECK_AGAIN, (sessionId) => sessionId === null);
+      await this.changed();
 
       // Signing in is as good as leaving an email address
       this.ctx.waitUntil(this.goOn());
+
+      return true;
     }
+
+    return this.isOwnedBy(account?.id ?? null);
   }
 
   /** Someone signed out, so every tab of that browser loses the Conversation. */
   closeSession(ended: string): void {
     this.sockets.close(CHECK_AGAIN, (sessionId) => sessionId === ended);
+  }
+
+  /** Whether it belongs to this Account, or to nobody if there is none. */
+  private isOwnedBy(accountId: string | null): boolean {
+    return (
+      this.state !== null && (this.state.account?.id ?? null) === accountId
+    );
   }
 
   private is(...statuses: ConversationStatus[]): boolean {

@@ -47,7 +47,10 @@ async function openVisitorChat({ headers }: Request): Promise<Response> {
   const network = networkOf(headers.get("cf-connecting-ip"));
 
   const query = new URLSearchParams({
-    ...(session !== null && { session: session.session.id }),
+    ...(session !== null && {
+      account: session.user.id,
+      session: session.session.id,
+    }),
     ...(network !== null && { network }),
   });
 

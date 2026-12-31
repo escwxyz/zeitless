@@ -27,18 +27,13 @@ export async function visitorConversation(
 ): Promise<string | null> {
   const held = token === null ? null : await findByToken(payload, token);
 
-  if (held !== null && held.accountId === (account?.id ?? null)) {
+  // The Conversation itself knows whose it is. What D1 says about that can be out of date.
+  if (held !== null && (await conversationOf(held.id).admit(account))) {
     return held.id;
   }
 
   if (account === null) {
     return null;
-  }
-
-  if (held !== null && held.accountId === null) {
-    await conversationOf(held.id).attach(account);
-
-    return held.id;
   }
 
   const [latest] = await findByAccount(payload, account.id);

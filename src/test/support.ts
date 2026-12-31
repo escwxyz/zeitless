@@ -156,9 +156,12 @@ export async function begin(
 }
 
 /** A visitor's chat: the real client, over a real WebSocket to the Conversation. */
-export async function visit(id: string, sessionId?: string) {
+export async function visit(
+  id: string,
+  signedIn?: { account: string; session?: string }
+) {
   const conversation = conversationOf(id);
-  const path = `/visitor${sessionId === undefined ? "" : `?session=${sessionId}`}`;
+  const path = `/visitor?${new URLSearchParams(signedIn)}`;
   const sockets = [await dial(conversation, path)];
   const views: VisitorView[] = [];
   let isGone = false;

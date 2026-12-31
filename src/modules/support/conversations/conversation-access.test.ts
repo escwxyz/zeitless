@@ -113,11 +113,88 @@ describe("Who may open a Conversation", () => {
     ).resolves.toBe(id);
   });
 
+  it("is still only that Account while D1 doesn't know about it", async () => {
+    const { payload } = support;
+
+    const [account, other] = await Promise.all([
+      openAccount(support),
+      openAccount(support),
+    ]);
+
+    const { id, token } = await begin("Hello");
+    await visitorConversation(payload, { token, account });
+    // As if saving the summary had failed
+    await payload.update({
+      collection: "conversations",
+      id,
+      data: { account: null },
+      ...asSupport,
+    });
+
+    await expect(
+      visitorConversation(payload, { token, account: null })
+    ).resolves.toBeNull();
+    await expect(
+      visitorConversation(payload, { token, account: other })
+    ).resolves.toBeNull();
+    await expect(
+      visitorConversation(payload, { token, account })
+    ).resolves.toBe(id);
+    await expect(
+      dial("/api/support/chat", { cookie: `${CHAT_COOKIE}=${token}` })
+    ).resolves.toBe(4404);
+  });
+
+  it("is one Account when two sign in at once", async () => {
+    const { payload } = support;
+
+    const accounts = await Promise.all([
+      openAccount(support),
+      openAccount(support),
+    ]);
+
+    const { id, token } = await begin("Hello");
+
+    const opened = await Promise.all(
+      accounts.map(
+        async (account) =>
+          await visitorConversation(payload, { token, account })
+      )
+    );
+
+    expect(opened.filter((found) => found === id)).toHaveLength(1);
+  });
+
+  it("is checked again when the connection opens", async () => {
+    const [account, other] = await Promise.all([
+      openAccount(support),
+      openAccount(support),
+    ]);
+
+    const { conversation, id } = await begin("Hello");
+
+    // Admitted before the visitor signed in, but connecting after
+    await conversation.admit(account);
+
+    await expect(visit(id)).rejects.toThrow("403");
+    await expect(visit(id, { account: other.id })).rejects.toThrow("403");
+    await expect(visit(id, { account: account.id })).resolves.toBeDefined();
+  });
+
   it("loses it in every tab when they sign out", async () => {
     const account = await openAccount(support);
     const { id } = await begin("Hello", account);
-    const here = await visit(id, "this-browser");
-    const elsewhere = await visit(id, "another-browser");
+
+    const here = await visit(id, {
+      account: account.id,
+      session: "this-browser",
+    });
+
+    const elsewhere = await visit(id, {
+      account: account.id,
+      session: "another-browser",
+    });
+
     await vi.waitFor(() => {
       expect(here.view()).toBeDefined();
       expect(elsewhere.view()).toBeDefined();
