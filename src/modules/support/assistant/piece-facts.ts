@@ -2,6 +2,8 @@ import type { PieceView } from "@/modules/ecommerce/catalogue/piece-view";
 import { formatMoney } from "@/modules/ecommerce/pricing/money";
 import { pagePath } from "@/modules/system/site/page-paths";
 
+import { writtenTime } from "./written-date";
+
 const joined = (facts: readonly (string | null)[], separator: string) =>
   facts.filter((fact) => fact !== null && fact !== "").join(separator);
 
@@ -27,7 +29,7 @@ function availability({ buyable, drop, reserved, stateLabel }: PieceView) {
   }
 
   return stateLabel === "Scheduled"
-    ? `not for sale yet${drop === null ? "" : `: part of the Drop “${drop.name}” on ${drop.releaseAt}`}`
+    ? `not for sale yet${drop === null ? "" : `: part of the Drop “${drop.name}” on ${writtenTime(drop.releaseAt)}`}`
     : `${stateLabel.toLowerCase()}, no longer for sale`;
 }
 

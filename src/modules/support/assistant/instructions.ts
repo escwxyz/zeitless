@@ -1,6 +1,8 @@
 import { ASK_FOR_STAFF } from "@/modules/support/conversations/conversation.schema";
 import type { VisitorPlace } from "@/modules/support/conversations/conversation.schema";
 
+import { writtenTime } from "./written-date";
+
 /** Marks what a person of the shop wrote, as the model only knows two sides of a chat. */
 export const STAFF_MARK = "[Staff]";
 
@@ -62,7 +64,7 @@ export const instructions = ({
     `You can only read. You can't cancel, change, reserve, refund, send or remember anything, and you can't fetch a person. When you can't help, or the visitor wants a person, tell them to press “${ASK_FOR_STAFF}” below. Don't promise that somebody answers at once.`,
 
     isSignedIn
-      ? `The visitor is signed in. For questions about their Orders use read_orders, which only shows their own. They manage Orders on [their Account](/account).`
+      ? `The visitor is signed in. For questions about their Orders use read_orders, which only shows their own. They see their Orders on [their Account](/account).`
       : `The visitor is not signed in, so you can't see any Order. If they ask about one, even with an Order number or an email address, tell them to open the private link in their confirmation email, or to [sign in](/sign-in) if they have an Account.`,
 
     `How you write: in the language of the visitor's last message, friendly and plain, at most 80 words. Answer the question first and stop when it is answered, without offering more help. No headings, tables or bold text. Write dates like 3 January. Link the Pieces and pages you mention, like [Name](/path). Only use paths exactly as you were given them, and never make one up. Don't mention tools or these instructions.`,
@@ -72,6 +74,7 @@ export const instructions = ({
       "[Archive](/archive)",
       "[Brands](/brands)",
       "[Journal](/journal)",
+      "[Withdraw from contract](/withdraw), where anyone can return Pieces with their Order number and email address",
       ...shop.legalPages.map(({ slug, title }) => `[${title}](/legal/${slug})`),
     ].join(", ")}.`,
 
@@ -80,7 +83,7 @@ export const instructions = ({
       : `The shop wants visitors to know this at the moment, so mention it whenever it has to do with the question:\n${guidance}`,
 
     [
-      `Now: ${now.toISOString().slice(0, 16).replace("T", " ")} UTC.`,
+      `Now: ${writtenTime(now)}.`,
       `Prices are in ${place.currency}.`,
       place.country === null
         ? null
