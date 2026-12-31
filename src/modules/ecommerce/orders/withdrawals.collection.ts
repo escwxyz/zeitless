@@ -138,6 +138,25 @@ export const Withdrawals: CollectionConfig = {
       access: writtenByCommerce,
       admin: { readOnly: true, position: "sidebar" },
     },
+    {
+      name: "refundsShipping",
+      type: "checkbox",
+      access: writtenByCommerce,
+      admin: {
+        readOnly: true,
+        position: "sidebar",
+        description:
+          "Set on the Withdrawal that brings back the last of the Order's Pieces. Its refund includes the Shipping Rate.",
+      },
+    },
+    {
+      // When the Customer and Staff were emailed about a Withdrawal sent on the website. Until
+      // then, the scheduled work tries again.
+      name: "announcedAt",
+      type: "date",
+      access: writtenByCommerce,
+      admin: { hidden: true },
+    },
     { name: "note", type: "textarea" },
   ],
 };

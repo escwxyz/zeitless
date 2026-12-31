@@ -1666,6 +1666,11 @@ export interface Withdrawal {
    */
   refundAmount?: number | null;
   refundedAt?: string | null;
+  /**
+   * Set on the Withdrawal that brings back the last of the Order's Pieces. Its refund includes the Shipping Rate.
+   */
+  refundsShipping?: boolean | null;
+  announcedAt?: string | null;
   note?: string | null;
   createdBy?: {
     relationTo: 'users';
@@ -2451,6 +2456,8 @@ export interface WithdrawalsSelect<T extends boolean = true> {
   deduction?: T;
   refundAmount?: T;
   refundedAt?: T;
+  refundsShipping?: T;
+  announcedAt?: T;
   note?: T;
   createdBy?: T;
   updatedBy?: T;

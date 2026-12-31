@@ -3698,6 +3698,20 @@
           "notNull": false,
           "autoincrement": false
         },
+        "refunds_shipping": {
+          "name": "refunds_shipping",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "announced_at": {
+          "name": "announced_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "note": {
           "name": "note",
           "type": "text",
@@ -9153,6 +9167,6 @@
   "internal": {
     "indexes": {}
   },
-  "id": "d857f55f-6b05-4b1a-a554-6b234f0f92a3",
+  "id": "bf54c0cd-bcf9-43f8-a5fa-c34580e842ce",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

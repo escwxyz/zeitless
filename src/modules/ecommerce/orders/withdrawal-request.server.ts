@@ -1,6 +1,8 @@
 import type { BasePayload } from "payload";
 
+import { MINUTE_MS } from "@/lib/clock";
 import type { Clock } from "@/lib/clock";
+import { relationId } from "@/lib/relations";
 import { asVisitor } from "@/lib/visitor.access";
 import {
   findPieces,
@@ -15,6 +17,11 @@ import { findOrder } from "./orders.server";
 import { lastDeliveredAt } from "./shipments.server";
 import { withdrawalProblem } from "./withdrawal-period";
 import { returnedPieces, withdrawalsOf } from "./withdrawal-view.server";
+
+// The request that recorded a Withdrawal may still be sending its emails until then
+const RESUME_AFTER_MS = 2 * MINUTE_MS;
+
+const isSet = (value: string | null | undefined) => (value ?? "") !== "";
 
 export interface WithdrawalRequestDeps {
   payload: BasePayload;
@@ -63,40 +70,105 @@ export function createWithdrawalRequests({
     });
   }
 
-  /** Staff find the Withdrawal in the admin too, so a failure here isn't the Customer's. */
+  /** Tells Staff at the shop's contact address, if it has one. */
   async function tellStaff(
     order: Order,
     withdrawal: Withdrawal
   ): Promise<void> {
+    const { contactEmail } = await payload.findGlobal({
+      slug: "site-settings",
+      select: { contactEmail: true },
+      ...asVisitor,
+    });
+
+    if ((contactEmail ?? "") !== "") {
+      await notifications.send({
+        kind: "staff-withdrawal",
+        to: contactEmail ?? "",
+        ...(await statement(order, withdrawal)),
+        sent: order.state === "shipped" || order.state === "delivered",
+        url: `${shopUrl}/admin/collections/withdrawals/${withdrawal.id}`,
+      });
+    }
+  }
+
+  /**
+   * Emails the Customer and Staff, and records it once both emails are queued. If that fails
+   * part-way, the scheduled work does it again, so one of them may get the email twice.
+   */
+  async function announce(
+    order: Order,
+    withdrawal: Withdrawal
+  ): Promise<boolean> {
     try {
-      const { contactEmail } = await payload.findGlobal({
-        slug: "site-settings",
-        select: { contactEmail: true },
-        ...asVisitor,
+      // Waits for both, so neither is still being sent once this returns
+      const results = await Promise.allSettled([
+        acknowledge(order, withdrawal),
+        tellStaff(order, withdrawal),
+      ]);
+
+      const failed = results.find(({ status }) => status === "rejected");
+
+      if (failed?.status === "rejected") {
+        throw failed.reason;
+      }
+
+      await payload.update({
+        collection: "withdrawals",
+        id: withdrawal.id,
+        data: { announcedAt: clock.now().toISOString() },
+        depth: 0,
+        ...asCommerce,
       });
 
-      if ((contactEmail ?? "") !== "") {
-        await notifications.send({
-          kind: "staff-withdrawal",
-          to: contactEmail ?? "",
-          ...(await statement(order, withdrawal)),
-          sent: order.state === "shipped" || order.state === "delivered",
-          url: `${shopUrl}/admin/collections/withdrawals/${withdrawal.id}`,
-        });
-      }
+      return true;
     } catch (error) {
-      console.error(
-        "Could not tell Staff of a Withdrawal",
-        withdrawal.id,
-        error
-      );
+      console.error("Could not announce Withdrawal", withdrawal.id, error);
+
+      return false;
     }
+  }
+
+  /** Announces Withdrawals whose emails failed. Returns how many it announced. */
+  async function announceWithdrawals(now: Date): Promise<number> {
+    const { docs } = await payload.find({
+      collection: "withdrawals",
+      where: {
+        and: [
+          { customerName: { exists: true } },
+          { announcedAt: { exists: false } },
+          {
+            notifiedAt: {
+              less_than: new Date(
+                now.getTime() - RESUME_AFTER_MS
+              ).toISOString(),
+            },
+          },
+        ],
+      },
+      depth: 0,
+      pagination: false,
+      ...asCommerce,
+    });
+
+    // One that fails mustn't hold up the others, or the rest of the scheduled work
+    const announced = await Promise.allSettled(
+      docs.map(async (withdrawal) => {
+        const order = await findOrder(payload, relationId(withdrawal.order)!);
+
+        return await announce(order, withdrawal);
+      })
+    );
+
+    return announced.filter(
+      (result) => result.status === "fulfilled" && result.value
+    ).length;
   }
 
   /**
    * Records what the Customer sent, and confirms its receipt by email. Staff settle it once the
    * Pieces are back, or cancel the Order if it hasn't left. Sending the same Withdrawal again only
-   * confirms it again, so a Customer whose confirmation failed can retry.
+   * confirms it again.
    */
   async function requestWithdrawal(
     orderId: string,
@@ -110,14 +182,16 @@ export function createWithdrawalRequests({
       const ids = returnedPieces(withdrawal);
 
       return (
-        (withdrawal.customerName ?? "") !== "" &&
+        isSet(withdrawal.customerName) &&
         ids.length === asked.size &&
         ids.every((id) => asked.has(id))
       );
     });
 
     if (same !== undefined) {
-      await acknowledge(order, same);
+      await (isSet(same.announcedAt)
+        ? acknowledge(order, same)
+        : announce(order, same));
 
       return same;
     }
@@ -162,11 +236,10 @@ export function createWithdrawalRequests({
       ...asCommerce,
     });
 
-    await acknowledge(order, withdrawal);
-    await tellStaff(order, withdrawal);
+    await announce(order, withdrawal);
 
     return withdrawal;
   }
 
-  return { requestWithdrawal };
+  return { requestWithdrawal, announceWithdrawals };
 }

@@ -14,7 +14,6 @@ import type { Withdrawal } from "@/payload-types";
 import { findOrder } from "./orders.server";
 import { lastDeliveredAt } from "./shipments.server";
 import { isPastWithdrawal, WITHDRAWAL_DAYS } from "./withdrawal-period";
-import { returnedPieces, withdrawalsOf } from "./withdrawal-view.server";
 
 export type PieceOutcome = "available" | "retired";
 
@@ -34,7 +33,7 @@ export interface WithdrawalInput {
 export interface WithdrawalDeps {
   payload: BasePayload;
   payments: Pick<PaymentPort, "refund">;
-  moves: Pick<StateMoves, "returnSoldPieces">;
+  moves: Pick<StateMoves, "claimShippingRefund" | "returnSoldPieces">;
   notifications: Notifications;
   clock: Clock;
 }
@@ -72,30 +71,20 @@ export function createWithdrawals({
     const returnedIds = new Set(returned.map(({ piece }) => piece));
     const deduction = withdrawal.deduction ?? 0;
 
-    // Counts what earlier Withdrawals already brought back, so the last one refunds the shipping
-    const others = await withdrawalsOf(payload, order.id);
+    const defaultRefund = async () => {
+      const refundsShipping = await moves.claimShippingRefund(withdrawal.id);
 
-    const back = new Set([
-      ...returnedIds,
-      ...others
-        .filter(({ refundedAt }) => (refundedAt ?? "") !== "")
-        .flatMap(returnedPieces),
-    ]);
-
-    const everything = order.lines.every(({ piece }) =>
-      back.has(relationId(piece)!)
-    );
-
-    const refundAmount =
-      withdrawal.refundAmount ??
-      Math.max(
+      return Math.max(
         0,
         order.lines
           .filter(({ piece }) => returnedIds.has(relationId(piece)!))
           .reduce((sum, { amount }) => sum + amount, 0) +
-          (everything ? order.shippingAmount : 0) -
+          (refundsShipping ? order.shippingAmount : 0) -
           deduction
       );
+    };
+
+    const refundAmount = withdrawal.refundAmount ?? (await defaultRefund());
 
     const paymentIntentId = order.stripe?.paymentIntentId ?? "";
 

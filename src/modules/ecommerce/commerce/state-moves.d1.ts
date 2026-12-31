@@ -48,6 +48,11 @@ export interface StateMoves {
    * arrived, in one transaction. Returns whether this call delivered it.
    */
   deliverShipment: (shipmentId: string) => Promise<boolean>;
+  /**
+   * Lets this Withdrawal refund its Order's Shipping Rate, if every Piece of the Order is back and
+   * no other Withdrawal refunds it. Returns whether it does, also when asked again.
+   */
+  claimShippingRefund: (withdrawalId: string) => Promise<boolean>;
 }
 
 /** Whether a Piece of the Order in `orders` travels in a sent Shipment of that Order. */
@@ -298,6 +303,34 @@ export function d1StateMoves(db: D1Database, now: () => Date): StateMoves {
       ]);
 
       return delivered.meta.changes > 0;
+    },
+
+    async claimShippingRefund(withdrawalId) {
+      // Each Withdrawal is saved as received before it asks, so of several settled at the same
+      // time the last one saved sees them all, and only the first to ask gets it
+      const claimed = await changes(
+        db
+          .prepare(
+            `UPDATE withdrawals SET refunds_shipping = 1
+             WHERE id = ?
+               AND NOT EXISTS (
+                 SELECT 1 FROM withdrawals w
+                 WHERE w.order_id = withdrawals.order_id AND w.id <> withdrawals.id
+                   AND w.refunds_shipping = 1
+               )
+               AND NOT EXISTS (
+                 SELECT 1 FROM orders_lines l
+                 WHERE l._parent_id = withdrawals.order_id AND NOT EXISTS (
+                   SELECT 1 FROM withdrawals_pieces p JOIN withdrawals w ON w.id = p._parent_id
+                   WHERE w.order_id = l._parent_id AND w.received_at IS NOT NULL
+                     AND p.piece_id = l.piece_id
+                 )
+               )`
+          )
+          .bind(withdrawalId)
+      );
+
+      return claimed > 0;
     },
   };
 }

@@ -146,6 +146,71 @@ describe("Withdrawals sent on the website", () => {
     });
   });
 
+  it("refunds the shipping once when two are settled at the same time", async () => {
+    const { ids, order } = await deliveredOrder(2);
+
+    const sent = [
+      await withdraw(order.id, [ids[0]]),
+      await withdraw(order.id, [ids[1]]),
+    ];
+
+    const settled = await Promise.all(
+      sent.map(
+        async ({ id }) =>
+          await shop.payload.update({
+            collection: "withdrawals",
+            id,
+            data: { receivedAt: shop.clock.now().toISOString() },
+            overrideAccess: true,
+          })
+      )
+    );
+
+    // 8500 for each Piece, and 500 for the shipping
+    expect(
+      new Set(settled.map(({ refundAmount }) => refundAmount))
+    ).toStrictEqual(new Set([8500, 9000]));
+  });
+
+  it.each(["withdrawal-received", "staff-withdrawal"] as const)(
+    "sends both emails later when %s can't be queued",
+    async (kind) => {
+      const { ids, order } = await confirmedOrder();
+      shop.faults.email = kind;
+
+      try {
+        await expect(withdraw(order.id, ids)).resolves.toMatchObject({
+          customerName: NAME,
+        });
+
+        // Sending it again meets the same failure
+        await withdraw(order.id, ids);
+      } finally {
+        shop.faults.email = null;
+      }
+
+      const before = emailsAbout(order.orderNumber).map((email) => email.kind);
+
+      expect(before).not.toContain(kind);
+
+      shop.clock.advance(3 * MINUTE);
+      await runCron(shop);
+
+      const after = emailsAbout(order.orderNumber).slice(before.length);
+
+      expect(after.map((email) => email.kind).toSorted()).toStrictEqual([
+        "staff-withdrawal",
+        "withdrawal-received",
+      ]);
+
+      await runCron(shop);
+
+      expect(emailsAbout(order.orderNumber)).toHaveLength(
+        before.length + after.length
+      );
+    }
+  );
+
   it("only confirms again when the same one is sent twice", async () => {
     const { ids, order } = await deliveredOrder(2);
     const first = await withdraw(order.id, ids);
