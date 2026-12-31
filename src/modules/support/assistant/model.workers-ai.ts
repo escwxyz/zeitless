@@ -7,10 +7,11 @@ import { RAW_RESPONSE } from "@/modules/support/workers-ai";
 
 import {
   callNeurons,
-  MAX_CALL_NEURONS,
   MAX_MODEL_CALLS,
+  MAX_MODEL_NEURONS,
   MAX_OUTPUT_TOKENS,
   MODEL,
+  requestNeurons,
 } from "./assistant-limits";
 import { ANSWER_NOW } from "./instructions";
 
@@ -58,17 +59,16 @@ const requestBody = z
  */
 function meteredModel(ai: ModelRunner, onNeurons: (neurons: number) => void) {
   let used = 0;
-  let unknown = 0;
+  /** The most each request can have cost whose usage isn't known, the last one at the end. */
+  const unknown: number[] = [];
 
-  const report = () => {
-    onNeurons(used + unknown * MAX_CALL_NEURONS);
-  };
+  const total = () => unknown.reduce((sum, most) => sum + most, used);
 
   /** Replaces the most the last request can have cost by what it did. */
   const settle = (neurons: number) => {
     used += neurons;
-    unknown = Math.max(0, unknown - 1);
-    report();
+    unknown.pop();
+    onNeurons(total());
   };
 
   return {
@@ -77,16 +77,14 @@ function meteredModel(ai: ModelRunner, onNeurons: (neurons: number) => void) {
       init?: RequestInit
     ): Promise<Response> => {
       const input = requestBody.parse(init?.body);
+      const most = requestNeurons(JSON.stringify(input));
 
-      if (
-        used + (unknown + 1) * MAX_CALL_NEURONS >
-        MAX_MODEL_CALLS * MAX_CALL_NEURONS
-      ) {
+      if (total() + most > MAX_MODEL_NEURONS) {
         throw new Error("The answer has used up what was set aside for it");
       }
 
-      unknown += 1;
-      report();
+      unknown.push(most);
+      onNeurons(total());
 
       const response = await ai.run(MODEL, input, {
         ...RAW_RESPONSE,

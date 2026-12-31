@@ -11,7 +11,7 @@ This decides two more things:
 
 - On a busy day the Assistant stops. Visitors can still ask for Staff.
 - The counter needs each model's Neuron prices. Changing the model means updating them.
-- Requests to the model go through our own counting `fetch`, because TanStack AI repeats a failed one by itself. A request with an unknown outcome counts as the most it could have cost.
-- An answer is at most three model calls of 4,000 tokens in and 400 out. In December 2026 `gemma-4-26b-a4b-it` used 19 Neurons an answer on average, so 8,000 are enough for about 400 answers a day.
+- Requests to the model go through our own counting `fetch`, because TanStack AI repeats a failed one by itself. Each request is measured with all that is sent, including the tools. One with an unknown outcome counts as the most it could have cost, and one that is larger than what is left of the amount set aside isn't sent.
+- An answer is at most three model calls of 6,000 tokens in and 400 out. Tokens are estimated from the length of the text, on the high side. In December 2026 `gemma-4-26b-a4b-it` used 19 Neurons an answer on average, so 8,000 are enough for about 400 answers a day.
 - Vectorize searches are counted in the same place, up to 1,500 a day.
 - Quotas and prices are those documented in December 2026.

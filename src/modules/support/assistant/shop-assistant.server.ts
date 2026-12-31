@@ -36,6 +36,8 @@ export function recentMessages(
   let room: number = ROOM.history;
 
   for (const turn of turns.toReversed()) {
+    room -= ROOM.message;
+
     if (room <= 0) {
       break;
     }

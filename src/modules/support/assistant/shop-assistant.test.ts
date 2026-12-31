@@ -24,9 +24,9 @@ import {
   callNeurons,
   estimateTokens,
   MAX_ANSWER,
-  MAX_CALL_NEURONS,
   MAX_GUIDANCE_LENGTH,
   MAX_INPUT_TOKENS,
+  requestNeurons,
   searchNeurons,
 } from "./assistant-limits";
 import type { Spent } from "./assistant-limits";
@@ -106,6 +106,7 @@ async function ask(
   }: Partial<Question> & { guidance?: string | null } = {}
 ) {
   const inputs: z.infer<typeof modelInput>[] = [];
+  const requests: string[] = [];
   const spent: Spent[] = [];
   const lookups: string[] = [];
 
@@ -114,6 +115,7 @@ async function ask(
       await Promise.resolve();
       const reply = replies[Math.min(inputs.length, replies.length - 1)] ?? {};
       inputs.push(modelInput.parse(input));
+      requests.push(JSON.stringify(input));
 
       return reply.fails === undefined
         ? streamOf(reply)
@@ -160,6 +162,8 @@ async function ask(
     hasFailed,
     text,
     inputs,
+    /** Everything that was sent to the model, with the tools it can use. */
+    requests,
     lookups,
     spent,
     /** What the model read last: the results of the tools it used. */
@@ -394,7 +398,7 @@ describe("The Assistant", () => {
 
     expect(recovered.text).toBe("Hi.");
     expect(recovered.spent.at(-1)?.neurons).toBeCloseTo(
-      MAX_CALL_NEURONS + CALL_NEURONS
+      requestNeurons(recovered.requests[0] ?? "") + CALL_NEURONS
     );
     expect(failed.hasFailed).toBeTruthy();
     expect(
@@ -412,43 +416,83 @@ describe("The Assistant", () => {
     expect(spent.at(-1)?.neurons).toBeCloseTo(CALL_NEURONS);
   });
 
-  it("never sends the model more than was set aside", async () => {
+  it("has room for all it can be sent in one answer", async () => {
     const long = "A long story about a coat. ".repeat(150);
-    const piece = await seedPiece(shop.payload);
-    await shop.payload.update({
-      collection: "pieces",
-      id: piece.id,
-      data: { description: long.slice(0, 2000) },
-      overrideAccess: true,
-    });
 
-    const { inputs } = await ask(
-      Array.from({ length: 20 }, () => ({
-        author: "staff" as const,
-        text: long,
-      })),
+    const pieces = await Promise.all(
+      Array.from({ length: 4 }, async () => {
+        const piece = await seedPiece(shop.payload);
+        await shop.payload.update({
+          collection: "pieces",
+          id: piece.id,
+          data: { description: long.slice(0, 2000) },
+          overrideAccess: true,
+        });
+
+        return piece;
+      })
+    );
+
+    const [onPage, ...mentioned] = pieces.map(({ slug }) => `/pieces/${slug}`);
+    const account = await openAccount(shop);
+
+    const { hasFailed, requests, spent } = await ask(
+      [
+        // Many short messages take more than their words
+        ...Array.from({ length: 200 }, () => ({
+          author: "visitor" as const,
+          text: "?",
+        })),
+        {
+          author: "assistant",
+          text: mentioned.map((path) => `[Coat](${path})`).join(" "),
+        },
+        { author: "visitor", text: long.slice(0, 1500) },
+      ],
       [
         {
           uses: [
-            { tool: "read_piece", input: { path: piece.slug } },
+            { tool: "read_piece", input: { path: onPage ?? "" } },
             { tool: "search_shop", input: { query: "Jacket" } },
-            { tool: "search_shop", input: { query: "Jacket" } },
+            { tool: "read_orders", input: {} },
           ],
         },
+        { uses: [{ tool: "read_piece", input: { path: onPage ?? "" } }] },
         { says: "Yes." },
       ],
       {
-        guidance: long.slice(0, MAX_GUIDANCE_LENGTH),
-        place: { ...PLACE, page: `/pieces/${piece.slug}` },
+        accountId: account.id,
+        // Letters that take three bytes each
+        guidance: "외".repeat(MAX_GUIDANCE_LENGTH),
+        place: { ...PLACE, page: onPage ?? "" },
       }
     );
 
-    expect(inputs).toHaveLength(2);
+    expect(hasFailed).toBeFalsy();
+    expect(requests).toHaveLength(3);
+    expect(requests[0]).toContain("Works best with two to four English");
 
-    for (const input of inputs) {
-      expect(estimateTokens(JSON.stringify(input))).toBeLessThanOrEqual(
-        MAX_INPUT_TOKENS
-      );
+    for (const path of mentioned) {
+      expect(requests[0]).toContain(`${path})`);
     }
+
+    expect(
+      Math.max(...requests.map((request) => estimateTokens(request)))
+    ).toBeLessThanOrEqual(MAX_INPUT_TOKENS);
+    expect(
+      Math.max(...spent.map(({ neurons }) => neurons))
+    ).toBeLessThanOrEqual(MAX_ANSWER.neurons);
+  });
+
+  it("doesn't send a request that is larger than what was set aside", async () => {
+    const { hasFailed, requests, spent } = await ask(
+      asked("Hello"),
+      [{ says: "Hi." }],
+      { guidance: "A long story. ".repeat(5000) }
+    );
+
+    expect(hasFailed).toBeTruthy();
+    expect(requests).toHaveLength(0);
+    expect(spent).toHaveLength(0);
   });
 });

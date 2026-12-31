@@ -17,8 +17,8 @@ const OUTPUT_NEURONS = 27_273 / 1_000_000;
 /** Embedding the longest query, rounded up. */
 const SEARCH_NEURONS = 0.25;
 
-/** The most the model reads in one call. */
-export const MAX_INPUT_TOKENS = 4000;
+/** The most the model reads in one call, with everything that is sent: also the tools it can use. */
+export const MAX_INPUT_TOKENS = 6000;
 export const MAX_OUTPUT_TOKENS = 400;
 
 /** How many times the model is asked for one answer: twice it may look things up, then it writes. */
@@ -30,6 +30,8 @@ export const MAX_QUERY_LENGTH = 200;
 /** How the input of one call is shared out. The rest is left to the instructions and the tools. */
 export const ROOM = {
   history: 800,
+  /** Of those, for what comes with each message besides its text. */
+  message: 12,
   lookups: 1100,
   /** Of those, for a single one. */
   lookup: 900,
@@ -45,14 +47,13 @@ export const callNeurons = (inputTokens: number, outputTokens: number) =>
 
 export const searchNeurons = (searches: number) => searches * SEARCH_NEURONS;
 
-export const MAX_CALL_NEURONS = callNeurons(
-  MAX_INPUT_TOKENS,
-  MAX_OUTPUT_TOKENS
-);
+/** The most the model can use for one answer. */
+export const MAX_MODEL_NEURONS =
+  MAX_MODEL_CALLS * callNeurons(MAX_INPUT_TOKENS, MAX_OUTPUT_TOKENS);
 
 /** The most one answer can use, which is set aside before it starts. */
 export const MAX_ANSWER: Spent = {
-  neurons: MAX_MODEL_CALLS * MAX_CALL_NEURONS + searchNeurons(MAX_SEARCHES),
+  neurons: MAX_MODEL_NEURONS + searchNeurons(MAX_SEARCHES),
   searches: MAX_SEARCHES,
 };
 
@@ -73,6 +74,10 @@ const BYTES_PER_TOKEN = 3;
 /** About how many tokens a text takes. There is no exact way without the model's tokenizer. */
 export const estimateTokens = (text: string) =>
   Math.ceil(encoder.encode(text).length / BYTES_PER_TOKEN);
+
+/** The most one request to the model can use, by all that is sent. */
+export const requestNeurons = (request: string) =>
+  callNeurons(estimateTokens(request), MAX_OUTPUT_TOKENS);
 
 /** The beginning of a text, as far as it fits. */
 export function clip(text: string, tokens: number): string {
