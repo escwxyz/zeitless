@@ -14,6 +14,7 @@ import { OffTheLine } from "@/components/shop/off-the-line";
 import { getPiece } from "@/modules/ecommerce/catalogue/catalogue.function";
 import { categoryPath } from "@/modules/ecommerce/catalogue/category-tree";
 import {
+  pieceSeoTitle,
   pieceStructuredData,
   pieceSummary,
 } from "@/modules/ecommerce/catalogue/piece-structured-data";
@@ -104,7 +105,7 @@ export const Route = createFileRoute("/_frontend/pieces/$slug")({
 
     return pageSeo(matches, {
       meta,
-      title: piece.title,
+      title: pieceSeoTitle(piece.title, piece.brands),
       description: pieceSummary(piece),
       path: `/pieces/${piece.slug}`,
       image: piece.photos[0],

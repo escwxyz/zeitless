@@ -95,13 +95,19 @@ describe("A Piece's SEO tab", () => {
   });
 
   it("generates its fields from the form", async () => {
-    const doc = { ...piece, description: "A  warm\njacket" };
+    const doc = { ...piece, description: "- warm\n- slim fit" };
+
+    const brand = await shop.payload.findByID({
+      collection: "brands",
+      id: relationId(piece.brands[0])!,
+      ...asStaff,
+    });
 
     await expect(generateTitle({ ...form(), doc })).resolves.toBe(
-      `${piece.title} · ${DEFAULT_SITE.name}`
+      `${brand.name} ${piece.title} · ${DEFAULT_SITE.name}`
     );
     await expect(generateDescription({ ...form(), doc })).resolves.toBe(
-      "A warm jacket"
+      "warm, slim fit"
     );
     expect(generateImage({ ...form(), doc })).toBe(photo);
     expect(generateURL({ ...form(), doc })).toBe(
