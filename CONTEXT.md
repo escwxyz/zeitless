@@ -116,7 +116,7 @@ An Order is always in exactly one of these states:
 
 ### Shipping
 
-**Shipping Zone**: A group of destination countries that share one Shipping Rate, configured by Staff (for example Germany, EU, UK, rest of world). _Avoid_: Region, area
+**Shipping Zone**: A group of destination countries that share one Shipping Rate, configured by Staff (for example Germany, EU, UK, rest of world). Staff can turn one off: the shop then doesn't ship to its countries, not even as part of the rest of the world, while Checkouts already started and Orders already placed go on as before. One that a Checkout or an Order has used can't be deleted, only turned off. _Avoid_: Region, area
 
 **Shipping Rate**: The flat amount, in the Base Currency, charged once per Order for delivery to a Shipping Zone, regardless of how many Pieces it holds or how many Shipments it takes. Converted like a Price. _Avoid_: Postage, delivery fee
 

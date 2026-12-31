@@ -11,7 +11,10 @@ import {
 
 import { relationId } from "@/lib/relations";
 import { asVisitor } from "@/lib/visitor.access";
-import { shippingFor } from "@/modules/ecommerce/shipping/shipping-zones.server";
+import {
+  shippingFor,
+  shippingRates,
+} from "@/modules/ecommerce/shipping/shipping-zones.server";
 import {
   checkoutOf,
   customer,
@@ -65,7 +68,7 @@ async function setUsdRate(rate: number) {
 
 /** Runs `end` while one storage write fails, as a transient failure after the Checkout ended. */
 async function interrupted(
-  fault: keyof Shop["faults"],
+  fault: Exclude<keyof Shop["faults"], "email">,
   end: () => Promise<void>
 ) {
   shop.faults[fault] = true;
@@ -1141,6 +1144,118 @@ describe("Checkout", () => {
       } finally {
         await shop.payload.update({ ...zone, data: { restOfWorld: true } });
       }
+    });
+
+    it("stops shipping to a zone that is off, without using the rest of the world instead", async () => {
+      const [piece, begun] = [
+        await seedPiece(shop.payload),
+        await seedPiece(shop.payload),
+      ];
+
+      const who = customer();
+
+      const { checkoutId, session } = await startedCheckout(
+        shop,
+        who,
+        [begun.id],
+        { country: "GB" }
+      );
+
+      const zone = {
+        collection: "shipping-zones",
+        id: zones.uk.id,
+        overrideAccess: true,
+      } as const;
+
+      await shop.payload.update({ ...zone, data: { active: false } });
+
+      try {
+        await expect(
+          shippingFor(shop.payload, "GB", asVisitor)
+        ).resolves.toBeNull();
+        await expect(
+          shippingFor(shop.payload, "US", asVisitor)
+        ).resolves.not.toBeNull();
+        await expect(
+          shop.commerce.startCheckout(
+            customer(),
+            { pieces: [piece.id], shippingAddress: shipTo("GB") },
+            "EUR"
+          )
+        ).rejects.toMatchObject({ code: "no-shipping" });
+
+        const rates = await shippingRates(
+          shop.payload,
+          { currency: "EUR", rate: 1 },
+          asVisitor
+        );
+
+        expect(rates.map((rate) => rate.zone)).toStrictEqual([
+          "Germany",
+          "EU",
+          "Rest of world",
+        ]);
+
+        // Whoever was already paying still gets their Order
+        await shop.commerce.recordPayment(
+          paidEvent(checkoutId, session.id, { shippingAddress: null })
+        );
+
+        await expect(ordersFor(shop.payload, who.email)).resolves.toHaveLength(
+          1
+        );
+      } finally {
+        await shop.payload.update({ ...zone, data: { active: true } });
+      }
+    });
+
+    it("stops shipping to the rest of the world when that zone is off", async () => {
+      const zone = {
+        collection: "shipping-zones",
+        id: zones.world.id,
+        overrideAccess: true,
+      } as const;
+
+      await shop.payload.update({ ...zone, data: { active: false } });
+
+      try {
+        await expect(
+          shippingFor(shop.payload, "US", asVisitor)
+        ).resolves.toBeNull();
+        await expect(
+          shippingFor(shop.payload, "GB", asVisitor)
+        ).resolves.not.toBeNull();
+      } finally {
+        await shop.payload.update({ ...zone, data: { active: true } });
+      }
+    });
+
+    it("tells Staff why a used zone can't be deleted, and deletes an unused one", async () => {
+      const piece = await seedPiece(shop.payload);
+
+      const unused = await shop.payload.create({
+        collection: "shipping-zones",
+        data: { name: "Japan", shippingRate: 3000, countries: ["JP"] },
+        overrideAccess: true,
+      });
+
+      await startedCheckout(shop, customer(), [piece.id], { country: "US" });
+
+      // The admin panel's list deletes this way
+      const { docs, errors } = await shop.payload.delete({
+        collection: "shipping-zones",
+        where: { id: { in: [zones.world.id, unused.id] } },
+        overrideAccess: true,
+      });
+
+      expect(docs.map(({ id }) => id)).toStrictEqual([unused.id]);
+      expect(errors).toMatchObject([
+        {
+          id: zones.world.id,
+          isPublic: true,
+          message: expect.stringContaining('Turn off "Active"'),
+        },
+      ]);
     });
 
     it("charges one converted Shipping Rate and keeps it when Staff change the zone and Exchange Rate", async () => {

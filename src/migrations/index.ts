@@ -18,6 +18,7 @@ import * as migration_20261227_195001_search_keywords from './20261227_195001_se
 import * as migration_20261227_200000_shop_category_urls from './20261227_200000_shop_category_urls';
 import * as migration_20261229_220700_seo_meta from './20261229_220700_seo_meta';
 import * as migration_20261231_072423_withdrawals_from_customers from './20261231_072423_withdrawals_from_customers';
+import * as migration_20261231_100722_shipping_zone_active from './20261231_100722_shipping_zone_active';
 
 export const migrations = [
   {
@@ -118,6 +119,11 @@ export const migrations = [
   {
     up: migration_20261231_072423_withdrawals_from_customers.up,
     down: migration_20261231_072423_withdrawals_from_customers.down,
-    name: '20261231_072423_withdrawals_from_customers'
+    name: '20261231_072423_withdrawals_from_customers',
+  },
+  {
+    up: migration_20261231_100722_shipping_zone_active.up,
+    down: migration_20261231_100722_shipping_zone_active.down,
+    name: '20261231_100722_shipping_zone_active'
   },
 ];
