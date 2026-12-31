@@ -101,7 +101,7 @@ export type EmailMessage =
       dropUrl: string;
     }
   | {
-      /** To Staff, when nobody has the inbox open. */
+      /** To Staff, when a visitor waits and nobody is there to notice. */
       kind: "staff-request";
       to: string;
       url: string;

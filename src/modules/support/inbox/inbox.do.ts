@@ -7,7 +7,7 @@ import { liveSockets } from "@/modules/support/live-sockets.server";
 import type { InboxAlert, InboxFrame } from "./inbox.schema";
 import { inboxEntries } from "./inbox.server";
 
-/** Who of the Staff has the inbox open, and the list they all see. It stores nothing itself. */
+/** Which Staff have the admin panel open, and the list of Conversations they all see. It stores nothing itself. */
 export class Inbox extends DurableObject<Env> {
   private readonly sockets = liveSockets<"staff">(this.ctx);
 

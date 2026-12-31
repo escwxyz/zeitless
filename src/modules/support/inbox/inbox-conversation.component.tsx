@@ -1,15 +1,4 @@
-import {
-  Button,
-  ConfirmationModal,
-  toast,
-  useDocumentDrawer,
-  useModal,
-} from "@payloadcms/ui";
-import {
-  ScrollArea,
-  ScrollAreaContent,
-  ScrollAreaViewport,
-} from "@ui-sdk/react/scroll-area";
+import { Button, ConfirmationModal, toast, useModal } from "@payloadcms/ui";
 import { Textarea } from "@ui-sdk/react/textarea";
 import { useEffect, useState, useTransition } from "react";
 import { z } from "zod";
@@ -22,12 +11,10 @@ import type {
   StaffMember,
   StaffView,
 } from "@/modules/support/conversations/conversation.schema";
-import { messageParts } from "@/modules/support/conversations/message-links";
 import { useConversation } from "@/modules/support/conversations/use-conversation";
-import type { ShownMessage } from "@/modules/support/conversations/use-conversation";
 import { SOCKETS } from "@/modules/support/support-sockets";
-import type { Faq } from "@/payload-types";
 
+import { Transcript } from "./transcript.component";
 import { VisitorDetails } from "./visitor-details.component";
 
 import styles from "./inbox.module.css";
@@ -63,89 +50,6 @@ async function act(id: string, { path, body }: StaffAction): Promise<boolean> {
   toast.error(message);
 
   return false;
-}
-
-type FaqDraft = Pick<Faq, "question" | "answer">;
-
-const time = new Intl.DateTimeFormat("en-GB", {
-  dateStyle: "medium",
-  timeStyle: "short",
-});
-
-const WRITERS = {
-  visitor: "Visitor",
-  assistant: "Assistant",
-  staff: "Staff",
-  notice: "",
-};
-
-/** What the Assistant wrote, with its links as the visitor sees them. */
-const AssistantWords = ({ text }: { text: string }) =>
-  messageParts(text).map(({ path, text: words }, index) =>
-    path === null ? (
-      words
-    ) : (
-      <a
-        href={path}
-        // Written once and never changed
-        key={`${index}-${path}`}
-        rel="noreferrer"
-        target="_blank"
-      >
-        {words}
-      </a>
-    )
-  );
-
-function Message({
-  message,
-  onSaveAsFaq,
-}: {
-  message: ShownMessage;
-  onSaveAsFaq: (message: ShownMessage) => void;
-}) {
-  const {
-    author = "assistant",
-    at,
-    interrupted,
-    lookups = [],
-  } = message.metadata;
-
-  return (
-    <li className={styles.message} data-author={author}>
-      {author === "notice" ? null : (
-        <p className={styles.writer}>
-          <strong>{message.name ?? WRITERS[author]}</strong>{" "}
-          {at === undefined ? null : (
-            <time dateTime={new Date(at).toISOString()}>{time.format(at)}</time>
-          )}
-          {interrupted === true ? " · interrupted" : null}
-        </p>
-      )}
-      <p className={styles.text}>
-        {author === "assistant" ? (
-          <AssistantWords text={message.text} />
-        ) : (
-          message.text
-        )}
-      </p>
-      {lookups.length === 0 ? null : (
-        <p className={styles.hint}>{lookups.join(" · ")}</p>
-      )}
-      {author === "staff" ? (
-        <Button
-          buttonStyle="link"
-          margin={false}
-          onClick={() => {
-            onSaveAsFaq(message);
-          }}
-          size="medium"
-        >
-          Save as FAQ
-        </Button>
-      ) : null}
-    </li>
-  );
 }
 
 /** What this member of Staff can do now, going by who has the Conversation. */
@@ -204,7 +108,7 @@ function Actions({
           onClick={run({ path: "close", body: {} })}
           size="medium"
         >
-          Close
+          Close Conversation
         </Button>
       )}
       <Button
@@ -302,22 +206,6 @@ export function InboxConversation({
     view: staffView,
   });
 
-  const [FaqDrawer, , { closeDrawer, openDrawer }] = useDocumentDrawer({
-    collectionSlug: "faqs",
-  });
-
-  const [faq, setFaq] = useState<FaqDraft>();
-
-  /** Starts an FAQ from a reply and the question before it, for Staff to put in general words. */
-  function saveAsFaq(reply: ShownMessage) {
-    const question = messages
-      .slice(0, messages.indexOf(reply))
-      .findLast(({ metadata }) => metadata.author === "visitor");
-
-    setFaq({ question: question?.text ?? "", answer: reply.text });
-    openDrawer();
-  }
-
   useEffect(() => {
     if (isGone) {
       onGone();
@@ -335,35 +223,10 @@ export function InboxConversation({
         {isLost ? (
           <output className={styles.notice}>Connecting again…</output>
         ) : null}
-        <ScrollArea className={styles.scroll} stickToEnd>
-          <ScrollAreaViewport
-            aria-label="Messages"
-            className={styles.viewport}
-            render={<section />}
-          >
-            <ScrollAreaContent>
-              <ol aria-live="polite" className={styles.messages}>
-                {messages.map((message) => (
-                  <Message
-                    key={message.id}
-                    message={message}
-                    onSaveAsFaq={saveAsFaq}
-                  />
-                ))}
-              </ol>
-            </ScrollAreaContent>
-          </ScrollAreaViewport>
-        </ScrollArea>
+        <Transcript messages={messages} />
         <ReplyForm id={id} isMine={view.staff?.id === staff.id} />
       </section>
       <VisitorDetails adminRoute={adminRoute} visitor={view.visitor} />
-      <FaqDrawer
-        initialData={faq}
-        onSave={() => {
-          closeDrawer();
-        }}
-        redirectAfterCreate={false}
-      />
     </div>
   );
 }

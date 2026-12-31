@@ -4,7 +4,7 @@ A visitor, Staff and the Assistant write in the same Conversation, and a Takeove
 
 TanStack AI's own WebSocket helpers run one Assistant answer per visitor message and leave pushes from the server to the app. We keep `useChat` and `chat()` but put our own connection between them, which also carries Staff messages. It uses the WebSocket Hibernation API, so an idle chat isn't billed for running time.
 
-D1 only gets a summary for the Staff inbox: status, email address, Account and time of the last message. The messages aren't copied there, so there is one place to delete them from. A Conversation is deleted 90 days after its last message, or sooner by Staff.
+D1 only gets a summary for the lists Staff see: status, email address, Account and time of the last message. The messages aren't copied there, so there is one place to delete them from. A Conversation is deleted 90 days after its last message, or sooner by Staff.
 
 ## Consequences
 

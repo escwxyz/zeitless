@@ -27,7 +27,7 @@ export const ChatSettings: GlobalConfig = {
       type: "email",
       admin: {
         description:
-          "Gets an email when a visitor asks for a person and nobody has the inbox open.",
+          "Gets an email when a visitor asks for a person while no Staff are signed in here, or when nobody took over within 5 minutes.",
       },
     },
     {

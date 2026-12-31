@@ -1,19 +1,17 @@
-"use client";
-
-import { Button, SetStepNav } from "@payloadcms/ui";
+import { Button, Link, useConfig } from "@payloadcms/ui";
+import { XIcon } from "@phosphor-icons/react";
+import { formatAdminURL } from "payload/shared";
 import { useState } from "react";
 
 import type { StaffMember } from "@/modules/support/conversations/conversation.schema";
 
-import { canAskToNotify, notify } from "./alerts";
+import { canAskToNotify } from "./alerts";
 import { InboxConversation } from "./inbox-conversation.component";
 import { InboxList } from "./inbox-list.component";
-import type { InboxAlert } from "./inbox.schema";
-import { useInbox } from "./use-inbox";
+import type { InboxEntry } from "./inbox.schema";
+import type { InboxConnection } from "./use-inbox";
 
 import styles from "./inbox.module.css";
-
-const BREADCRUMB = [{ label: "Inbox" }];
 
 /** Offers notifications, which browsers only let a page ask for once someone presses a button. */
 function NotificationOffer() {
@@ -38,64 +36,63 @@ function NotificationOffer() {
   ) : null;
 }
 
-/** The inbox: every open Conversation in a list, and the chosen one beside it. */
-export function InboxView({
-  adminRoute,
-  initialId,
+/** The current Conversations in a list, and the chosen one beside it. */
+export function InboxPanel({
+  connection,
+  entries,
+  onClose,
+  onSelect,
+  selectedId,
   staff,
 }: {
-  adminRoute: string;
-  initialId: string | null;
+  connection: InboxConnection;
+  entries: InboxEntry[] | null;
+  onClose: () => void;
+  onSelect: (id: string | null) => void;
+  selectedId: string | null;
   staff: StaffMember;
 }) {
-  const [selectedId, setSelectedId] = useState(initialId);
-
-  function select(id: string | null) {
-    setSelectedId(id);
-    const url = new URL(window.location.href);
-
-    if (id === null) {
-      url.searchParams.delete("conversation");
-    } else {
-      url.searchParams.set("conversation", id);
-    }
-
-    window.history.replaceState(window.history.state, "", url);
-  }
-
-  const { entries, state } = useInbox((alert: InboxAlert) => {
-    const isForMe = alert.staffId === null || alert.staffId === staff.id;
-    const isInView = alert.conversationId === selectedId && document.hasFocus();
-
-    if (isForMe && !(isInView && alert.reason === "message")) {
-      notify(alert, () => {
-        select(alert.conversationId);
-      });
-    }
-  });
+  const { config } = useConfig();
+  const adminRoute = config.routes.admin;
 
   return (
-    <div className={styles.inbox} data-selected={selectedId !== null}>
-      <SetStepNav nav={BREADCRUMB} />
+    <div className={styles.content} data-selected={selectedId !== null}>
       <header className={styles.header}>
-        <h1>Inbox</h1>
+        <h2 className={styles.title}>Chat</h2>
         <NotificationOffer />
+        <Link
+          href={formatAdminURL({
+            adminRoute,
+            path: "/collections/conversations",
+          })}
+          onClick={onClose}
+        >
+          All Conversations
+        </Link>
+        <button
+          aria-label="Close chat"
+          className={styles.dismiss}
+          onClick={onClose}
+          type="button"
+        >
+          <XIcon aria-hidden="true" size={16} />
+        </button>
       </header>
-      {state === "connected" ? null : (
+      {connection === "connected" ? null : (
         <p className={styles.notice} role="alert">
-          {state === "lost"
+          {connection === "lost"
             ? "The connection was lost. Connecting again…"
             : "You are signed out. Reload the page to sign in."}
         </p>
       )}
       <div className={styles.columns}>
-        <nav aria-label="Conversations" className={styles.side}>
+        <nav aria-label="Current Conversations" className={styles.side}>
           {entries === null ? (
             <p className={styles.empty}>Loading…</p>
           ) : (
             <InboxList
               entries={entries}
-              onSelect={select}
+              onSelect={onSelect}
               selectedId={selectedId}
               staffId={staff.id}
             />
@@ -111,11 +108,11 @@ export function InboxView({
                   buttonStyle="secondary"
                   margin={false}
                   onClick={() => {
-                    select(null);
+                    onSelect(null);
                   }}
                   size="medium"
                 >
-                  All Conversations
+                  Back to the list
                 </Button>
               </div>
               <InboxConversation
@@ -123,7 +120,7 @@ export function InboxView({
                 id={selectedId}
                 key={selectedId}
                 onGone={() => {
-                  select(null);
+                  onSelect(null);
                 }}
                 staff={staff}
               />

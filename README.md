@@ -60,7 +60,7 @@ While `MAINTENANCE_MODE` in `wrangler.jsonc` is `"true"`, the deployed shop redi
 
 ### Chat
 
-Visitors can chat with Staff once **Settings > Chat** in the admin panel has "Let visitors start a chat" on, which it isn't at first. Turning it off again only stops new Conversations. Staff answer in the **Inbox**; set an address under Settings > Chat to get an email when a visitor asks for someone and nobody has the inbox open.
+Visitors can chat with Staff once **Settings > Chat** in the admin panel has "Let visitors start a chat" on, which it isn't at first. Turning it off again only stops new Conversations. Staff answer in the chat at the bottom right of every admin page, and count as there while they have any of those pages open. Set an address under Settings > Chat to get an email when a visitor asks for someone and nobody is there, or nobody took over within 5 minutes. **Support > Conversations** lists every chat of the last 90 days.
 
 `vp dev` has everything the chat with Staff needs. Emails appear in its console, including the link back to a Conversation.
 
@@ -74,7 +74,7 @@ It only runs in the deployed Worker, as Workers AI has no local version, and the
 
 ### What the Assistant knows
 
-It searches Pieces for sale, Articles, Brands, Legal Pages and the **FAQs** Staff write in the admin panel, or start from a reply in the Inbox with "Save as FAQ". Each save puts the document's ID on a Queue, whose consumer updates the Vectorize index. Every night the Worker compares the index with everything the shop publishes, which also catches Pieces that were sold or came back. To do that right away, run `bun run index:knowledge`.
+It searches Pieces for sale, Articles, Brands, Legal Pages and the **FAQs** Staff write in the admin panel, or start from a reply in the chat with "Save as FAQ". Each save puts the document's ID on a Queue, whose consumer updates the Vectorize index. Every night the Worker compares the index with everything the shop publishes, which also catches Pieces that were sold or came back. To do that right away, run `bun run index:knowledge`.
 
 `vp dev` and the tests have no Vectorize, so there the search goes by names only.
 

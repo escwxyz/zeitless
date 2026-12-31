@@ -2,16 +2,24 @@ import type { CollectionConfig } from "payload";
 
 import { isStaff, nobody } from "@/modules/system/auth/auth.access";
 
-import { CONVERSATION_STATUSES } from "./conversation.schema";
+import type { ConversationStatus } from "./conversation.schema";
 import { conversationEndpoints } from "./conversations.endpoint";
 
 /**
- * What the inbox lists: a summary of each Conversation, without its messages. The Conversation's
- * Durable Object writes it (ADR 0011), and Staff work with it in the inbox, not here.
+ * The record of all Conversations: a summary of each, which its Durable Object writes (ADR 0011).
+ * The messages come from there too. Staff answer in the chat that is on every admin page.
  */
 export const Conversations: CollectionConfig = {
   slug: "conversations",
-  admin: { hidden: true },
+  admin: {
+    group: "Support",
+    useAsTitle: "email",
+    defaultColumns: ["lastMessageAt", "email", "status", "staff"],
+    listSearchableFields: ["email"],
+    description:
+      "Every chat of the last 90 days. To answer one, open it in the chat at the bottom right.",
+  },
+  defaultSort: "-lastMessageAt",
   endpoints: conversationEndpoints,
   access: {
     read: isStaff,
@@ -36,24 +44,65 @@ export const Conversations: CollectionConfig = {
       required: true,
       unique: true,
       access: { read: () => false },
+      admin: { hidden: true },
+    },
+    {
+      name: "record",
+      type: "ui",
+      admin: {
+        components: {
+          Field:
+            "/modules/support/inbox/conversation-record.admin#ConversationRecord",
+        },
+        disabled: { column: true, filter: true, groupBy: true },
+      },
     },
     {
       name: "status",
       type: "select",
       required: true,
       index: true,
-      options: [...CONVERSATION_STATUSES],
+      options: [
+        { label: "With the Assistant", value: "assistant" },
+        { label: "Waiting for Staff", value: "waiting" },
+        { label: "With Staff", value: "staff" },
+        { label: "Closed", value: "closed" },
+      ] satisfies { label: string; value: ConversationStatus }[],
+      admin: { position: "sidebar" },
     },
     {
       name: "account",
       type: "relationship",
       relationTo: "customers",
       index: true,
+      admin: { position: "sidebar" },
     },
-    { name: "email", type: "email" },
-    { name: "staff", type: "relationship", relationTo: "users" },
-    { name: "waitingSince", type: "date" },
-    { name: "late", type: "checkbox", defaultValue: false, required: true },
-    { name: "lastMessageAt", type: "date", required: true, index: true },
+    { name: "email", type: "email", admin: { position: "sidebar" } },
+    {
+      name: "staff",
+      type: "relationship",
+      relationTo: "users",
+      admin: { position: "sidebar" },
+    },
+    {
+      name: "waitingSince",
+      type: "date",
+      admin: { position: "sidebar", date: { pickerAppearance: "dayAndTime" } },
+    },
+    {
+      name: "late",
+      type: "checkbox",
+      defaultValue: false,
+      required: true,
+      admin: { hidden: true },
+    },
+    {
+      name: "lastMessageAt",
+      label: "Last message",
+      type: "date",
+      required: true,
+      index: true,
+      admin: { position: "sidebar", date: { pickerAppearance: "dayAndTime" } },
+    },
   ],
 };

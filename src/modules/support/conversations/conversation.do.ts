@@ -132,7 +132,7 @@ const now = () => supportDeps().clock.now().getTime();
 async function isInboxStaffed(): Promise<boolean> {
   let isStaffed = false;
 
-  await attempt("ask who has the inbox open", async () => {
+  await attempt("ask who of the Staff is there", async () => {
     isStaffed = await theInbox().isStaffed();
   });
 
@@ -609,7 +609,8 @@ export class Conversation extends DurableObject<Env> {
     this.update({ late: true });
     await this.alertInbox("late");
 
-    if (!(await isInboxStaffed())) {
+    // Also when somebody seemed to be there: an admin page left open looks the same
+    if (this.is("waiting") || !(await isInboxStaffed())) {
       await this.emailStaff();
     }
   }
@@ -644,8 +645,11 @@ export class Conversation extends DurableObject<Env> {
       const { alertEmail } = await readChatSettings(await shopPayload());
 
       if (alertEmail !== null) {
-        const url = new URL("/admin/inbox", this.env.BETTER_AUTH_URL);
-        url.searchParams.set("conversation", state.id);
+        const url = new URL(
+          `/admin/collections/conversations/${state.id}`,
+          this.env.BETTER_AUTH_URL
+        );
+
         await supportDeps().notifications.send({
           kind: "staff-request",
           to: alertEmail,
