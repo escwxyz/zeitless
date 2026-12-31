@@ -60,9 +60,39 @@ interface MetaTag {
 
 const MAX_DESCRIPTION = 160;
 
+const BULLET = /^[-–—*•·]\s*/u;
+const INLINE_BULLET = /\s+[-–—*•·]\s+/u;
+const ENDS_IN_PUNCTUATION = /[.,;:!?]$/u;
+
+/** Text on one line. Lists, as Staff often write them, become "one, two, three". */
+export function plainLine(text: string): string {
+  let line = "";
+  let afterItem = false;
+
+  for (const raw of text.split(/\r?\n/u)) {
+    const trimmed = raw.trim();
+    const isItem = BULLET.test(trimmed);
+
+    // A list that already lost its line breaks still has its bullets
+    const parts = isItem
+      ? trimmed.replace(BULLET, "").split(INLINE_BULLET)
+      : [trimmed];
+
+    for (const part of parts.filter((item) => item !== "")) {
+      const inList = isItem || afterItem;
+      const separator = inList && !ENDS_IN_PUNCTUATION.test(line) ? ", " : " ";
+
+      line = line === "" ? part : `${line}${separator}${part}`;
+      afterItem = isItem;
+    }
+  }
+
+  return line.replaceAll(/\s+/gu, " ");
+}
+
 /** Text on one line, cut between words to what search engines show of a description. */
 export function metaDescription(text: string, max = MAX_DESCRIPTION): string {
-  const line = text.replaceAll(/\s+/gu, " ").trim();
+  const line = plainLine(text);
 
   if (line.length <= max) {
     return line;

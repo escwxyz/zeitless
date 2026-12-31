@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { pieceStructuredData } from "./piece-structured-data";
+import { pieceSeoTitle, pieceStructuredData } from "./piece-structured-data";
 import type { PieceView } from "./piece-view";
 
 const site = {
@@ -33,6 +33,16 @@ const piece: PieceView = {
   buyable: true,
   drop: null,
 };
+
+describe("A Piece's title for search engines", () => {
+  it("starts with its Brands, unless it already names them", () => {
+    expect(pieceSeoTitle("Goat Jacket", ["MOKOO"])).toBe("MOKOO Goat Jacket");
+    expect(pieceSeoTitle("Coat", ["Nike", "Sacai"])).toBe("Nike × Sacai Coat");
+    expect(pieceSeoTitle("Mokoo Goat Jacket", ["MOKOO"])).toBe(
+      "Mokoo Goat Jacket"
+    );
+  });
+});
 
 describe("A Piece's structured data", () => {
   it("offers an Available Piece at its Price in major units", () => {

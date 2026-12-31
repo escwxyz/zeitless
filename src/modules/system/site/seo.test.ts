@@ -123,4 +123,24 @@ describe("A description", () => {
     expect(cut).toMatch(/word…$/u);
     expect(cut.length).toBeLessThanOrEqual(160);
   });
+
+  it("reads a list as a sentence, without its bullets", () => {
+    const list = "two-way zippers, goat leather, slim fit";
+
+    expect(
+      metaDescription("- two-way zippers\n- goat leather\n\n- slim fit")
+    ).toBe(list);
+    expect(metaDescription("- two-way zippers - goat leather - slim fit")).toBe(
+      list
+    );
+    expect(metaDescription("Details:\n• wool\n• lined")).toBe(
+      "Details: wool, lined"
+    );
+  });
+
+  it("keeps dashes that aren't bullets", () => {
+    expect(metaDescription("A two-way zip - barely worn")).toBe(
+      "A two-way zip - barely worn"
+    );
+  });
 });

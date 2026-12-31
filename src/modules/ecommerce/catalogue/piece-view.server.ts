@@ -18,7 +18,7 @@ import type {
   PublicPiece,
 } from "./piece-view";
 
-async function namesById(
+export async function namesById(
   payload: BasePayload,
   collection: "brands" | "categories" | "styles",
   ids: string[]

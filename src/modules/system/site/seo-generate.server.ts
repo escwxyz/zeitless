@@ -9,9 +9,15 @@ import type { BasePayload } from "payload";
 import { z } from "zod";
 
 import { relationId } from "@/lib/relations";
-import { pieceSummary } from "@/modules/ecommerce/catalogue/piece-structured-data";
+import {
+  pieceSeoTitle,
+  pieceSummary,
+} from "@/modules/ecommerce/catalogue/piece-structured-data";
 import { PIECE_FIELDS } from "@/modules/ecommerce/catalogue/piece-view";
-import { pieceViews } from "@/modules/ecommerce/catalogue/piece-view.server";
+import {
+  namesById,
+  pieceViews,
+} from "@/modules/ecommerce/catalogue/piece-view.server";
 
 import { isSeoCollection, pagePath } from "./page-paths";
 import { metaDescription } from "./seo";
@@ -20,7 +26,8 @@ import { siteName } from "./site.server";
 /** The longest description the plugin's own counter calls good. */
 const GENERATED_DESCRIPTION = 150;
 
-const image = z.union([z.string(), z.object({ id: z.string() })]).nullish();
+const relation = z.union([z.string(), z.object({ id: z.string() })]);
+const image = relation.nullish();
 
 // The form as Staff see it, so any of it can still be missing
 const formDoc = z.object({
@@ -29,16 +36,38 @@ const formDoc = z.object({
   slug: z.string().nullish(),
   description: z.string().nullish(),
   excerpt: z.string().nullish(),
+  brands: z.array(relation).nullish(),
   photos: z.array(image).nullish(),
   image,
   cover: image,
 });
 
+/** The names of the Brands picked in the form, in their order there. */
+async function brandNames(
+  payload: BasePayload,
+  brands: z.infer<typeof formDoc>["brands"]
+): Promise<string[]> {
+  const ids = (brands ?? []).flatMap((brand) => relationId(brand) ?? []);
+  const names = await namesById(payload, "brands", ids);
+
+  return ids.flatMap((id) => names.get(id) ?? []);
+}
+
+/** Only a Piece has Brands: anything else is titled by its own name. */
 export const generateTitle: GenerateTitle = async ({ doc, req }) => {
-  const { name, title } = formDoc.safeParse(doc).data ?? {};
+  const { brands, name, title } = formDoc.safeParse(doc).data ?? {};
   const own = title ?? name ?? "";
 
-  return own === "" ? "" : `${own} · ${await siteName(req.payload)}`;
+  if (own === "") {
+    return "";
+  }
+
+  const [names, shop] = await Promise.all([
+    brandNames(req.payload, brands),
+    siteName(req.payload),
+  ]);
+
+  return `${pieceSeoTitle(own, names)} · ${shop}`;
 };
 
 /** What the storefront says of a saved Piece without a description. */
