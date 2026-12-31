@@ -3,6 +3,7 @@ export type HumanCheckAction =
   | "news-sign-up"
   | "drop-reminder"
   | "sign-in-code"
+  | "chat"
   | "withdrawal";
 
 export const HUMAN_CHECK_FAILED =

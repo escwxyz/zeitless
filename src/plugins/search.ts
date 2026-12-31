@@ -4,12 +4,12 @@ import { isStaff } from "@/modules/system/auth/auth.access";
 import { describeForSearch } from "@/modules/system/search/search.hook";
 
 /**
- * Keeps the `search` collection the storefront's search reads. It also holds Draft Pieces, so only
- * Staff may read it directly: Customers get its results through `searchSite`.
+ * Keeps the `search` collection the storefront's search reads. It also holds Draft Pieces and FAQs,
+ * so only Staff may read it directly: Customers get its results through `searchSite`.
  */
 export const configSearchPlugin = () =>
   searchPlugin({
-    collections: ["pieces", "brands", "articles"],
+    collections: ["pieces", "brands", "articles", "faqs"],
     beforeSync: describeForSearch,
     searchOverrides: {
       // Reindexing in the admin needs to update and delete
@@ -21,8 +21,7 @@ export const configSearchPlugin = () =>
           type: "textarea",
           admin: {
             readOnly: true,
-            description:
-              "The words this is found by. Reindex after renaming a Brand, Category or Style.",
+            description: "The words this is found by.",
           },
         },
       ],

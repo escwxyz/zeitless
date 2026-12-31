@@ -58,6 +58,26 @@ To add a secret, add it to `deploy.yml`, `.dev.vars.example` and `src/env.d.ts`.
 
 While `MAINTENANCE_MODE` in `wrangler.jsonc` is `"true"`, the deployed shop redirects every storefront page to `/maintenance`. `/admin`, `/api` and `/robots.txt` stay open, so Staff can keep preparing the shop. To open it, set the value to `"false"` and merge into `main`. `vp dev` ignores the setting: open `/maintenance` there to see the page.
 
+### Chat
+
+Visitors can chat with Staff once **Settings > Chat** in the admin panel has "Let visitors start a chat" on, which it isn't at first. Turning it off again only stops new Conversations. Staff answer in the **Inbox**; set an address under Settings > Chat to get an email when a visitor asks for someone and nobody has the inbox open.
+
+`vp dev` has everything the chat with Staff needs. Emails appear in its console, including the link back to a Conversation.
+
+### The Assistant
+
+An AI answers visitors before Staff do, once "Let the Assistant answer" is on under Settings > Chat, which it isn't at first. It is silent from the moment a visitor asks for a person or someone takes over, until Staff hand back or close the Conversation. The same page has its greeting and guidance on what matters at the moment. How it behaves is in `src/modules/support/assistant/instructions.ts`.
+
+It has to stay within what the Workers Paid plan includes ([ADR 0010](docs/adr/0010-assistant-runs-within-included-allowance.md)). The limits are in `assistant-limits.ts` next to it: 8,000 Neurons a day for the whole shop, 15 answers a day per Account or browser, and 30 per IP address. They start again at 00:00 UTC.
+
+It only runs in the deployed Worker, as Workers AI has no local version, and the tests use a scripted model. After changing the model or the instructions, ask it the questions in [#43](https://github.com/escwxyz/z/issues/43) again.
+
+### What the Assistant knows
+
+It searches Pieces for sale, Articles, Brands, Legal Pages and the **FAQs** Staff write in the admin panel, or start from a reply in the Inbox with "Save as FAQ". Each save puts the document's ID on a Queue, whose consumer updates the Vectorize index. Every night the Worker compares the index with everything the shop publishes, which also catches Pieces that were sold or came back. To do that right away, run `bun run index:knowledge`.
+
+`vp dev` and the tests have no Vectorize, so there the search goes by names only.
+
 ### Analytics and errors
 
 PostHog covers analytics, heatmaps and error tracking. `POSTHOG_PROJECT_TOKEN` in `wrangler.jsonc` turns it on, and an empty one turns it off.
@@ -72,14 +92,16 @@ Each deploy sends its source maps to PostHog, so errors there show the original 
 
 ### First-time setup
 
-1. Create the bucket and the queue:
+1. Create the bucket, the queues and the Assistant's index:
 
    ```bash
    bunx wrangler r2 bucket create zeitless-r2 --jurisdiction eu
    bunx wrangler queues create zeitless-emails
+   bunx wrangler queues create zeitless-indexing
+   bunx wrangler vectorize create zeitless-knowledge --dimensions=1024 --metric=cosine
    ```
 
-2. Create a Cloudflare API token from the **Edit Cloudflare Workers** template, and add the account permissions **D1: Edit** and **Queues: Edit**. Limit it to this account and the `zeitless.com` zone, then run `gh secret set CLOUDFLARE_API_TOKEN`.
+2. Create a Cloudflare API token from the **Edit Cloudflare Workers** template, and add the account permissions **D1: Edit** and **Queues: Edit**. Limit it to this account and the `zeitless.com` zone, then run `gh secret set CLOUDFLARE_API_TOKEN`. Cloudflare doesn't document whether a Worker that uses Workers AI and Vectorize needs more. If a deploy fails with an authentication error, add **Workers AI: Read** and **Vectorize: Edit**.
 3. In Google's OAuth client, allow `https://zeitless.com/api/auth/callback/google`.
 4. In Stripe, add a webhook endpoint for `https://zeitless.com/api/stripe/webhook` with the events `checkout.session.completed`, `checkout.session.expired`, `checkout.session.async_payment_succeeded` and `checkout.session.async_payment_failed`, then run `gh secret set STRIPE_WEBHOOK_SECRET` with that endpoint's signing secret and redeploy. Sandboxes and live mode each need their own endpoint, matching the mode of `STRIPE_SECRET_KEY`.
 5. Connect `assets.zeitless.com` to the `zeitless-r2` bucket, under the bucket's **Settings** > **Custom Domains**.
@@ -87,6 +109,16 @@ Each deploy sends its source maps to PostHog, so errors there show the original 
 7. In Resend, verify the domain of `EMAIL_FROM`, create an API key with **full access** (a sending-only key can't manage contacts), then run `gh secret set RESEND_API_KEY`. For the news, create a segment and run `gh variable set RESEND_SEGMENT_ID`, then create two **public** topics, Newsletter and Drop Announcements, that contacts are opted in to by default. That default can't be changed later.
 8. In Turnstile, create a widget for `zeitless.com`. Put its site key in `wrangler.jsonc` and run `gh secret set TURNSTILE_SECRET` with its secret.
 9. Right after the first deploy, open `https://zeitless.com/admin` and create the first admin. Until someone does, anyone can.
+10. Create the Assistant's gateway, `zeitless`, with Cloudflare's CLI (`bun add --global cf`, then `cf auth login`). It is separate from the account's other gateways, so nothing else uses up its requests per minute. Set `CLOUDFLARE_ACCOUNT_ID` first.
+
+    ```sh
+    cf ai-gateway gateways create --body '{"id":"zeitless","authentication":true,"collect_logs":false,"cache_ttl":0,"cache_invalidate_on_update":false,"rate_limiting_interval":60,"rate_limiting_limit":300,"rate_limiting_technique":"fixed","multiprovider_enabled":false}'
+    ```
+
+    It keeps no logs and caches nothing, as Conversations are private. With `multiprovider_enabled` off, the model only runs at Cloudflare. It needs no spending limit: the shop counts Neurons itself (ADR 0010).
+
+11. Run `bun run index:knowledge` to fill the Assistant's index with what is already in the database.
+12. Before turning the chat on under **Settings** > **Chat**, make sure the Privacy Policy covers it, and write FAQs for what the legal pages leave open, such as delivery times.
 
 ## Routing
 

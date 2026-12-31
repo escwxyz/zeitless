@@ -1,6 +1,7 @@
 import { getCommerce } from "@/modules/ecommerce/commerce/runtime.server";
 import { getDropAnnouncements } from "@/modules/marketing/drop-announcements/drop-announcements.server";
 import { getSubscribers } from "@/modules/marketing/subscribers/subscribers.server";
+import { knowledgeQueue } from "@/modules/support/knowledge/runtime.server";
 
 /** The commerce module's time-based moves, which read "now" from its clock. */
 async function moveCommerce(): Promise<void> {
@@ -13,8 +14,24 @@ async function sendDueAnnouncements(): Promise<void> {
   await announcements.runScheduledWork();
 }
 
-/** Every minute. One kind of work failing doesn't keep the others from finishing. */
-export const scheduled: ExportedHandlerScheduledHandler<Env> = async () => {
+// As in wrangler.jsonc
+const NIGHTLY = "17 2 * * *";
+
+/** Has the index's Queue compare it with everything the shop publishes. */
+async function checkKnowledge(): Promise<void> {
+  await knowledgeQueue().send({ kind: "check" });
+}
+
+/** Every minute, and once a night. One kind of work failing doesn't keep the others from finishing. */
+export const scheduled: ExportedHandlerScheduledHandler<Env> = async ({
+  cron,
+}) => {
+  if (cron === NIGHTLY) {
+    await checkKnowledge();
+
+    return;
+  }
+
   const work = [
     moveCommerce(),
     sendDueAnnouncements(),

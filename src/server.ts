@@ -3,14 +3,18 @@
 // services: the Durable Objects, the Cron trigger and the email Queue.
 import handler, { createServerEntry } from "@tanstack/react-start/server-entry";
 
+import { supportSocket } from "@/modules/support/support-sockets.server";
 import { maintenanceRedirect } from "@/modules/system/site/maintenance";
 import { workerHandlers } from "@/worker";
 import type { WorkerHandler } from "@/worker";
 
 // Wrangler binds each Durable Object by its class name, so this module must export it.
 export {
+  AssistantBudget,
   CheckoutRelease,
+  Conversation,
   CustomerCheckouts,
+  Inbox,
   PaymentSettlement,
   PieceHold,
 } from "@/worker/dos";
@@ -35,7 +39,7 @@ export default {
       });
     }
 
-    return await app.fetch(request);
+    return (await supportSocket(request)) ?? (await app.fetch(request));
   },
   ...workerHandlers,
 } satisfies WorkerHandler;

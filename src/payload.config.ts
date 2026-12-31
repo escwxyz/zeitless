@@ -23,6 +23,10 @@ import { Articles } from "@/modules/marketing/articles/articles.collection";
 import { DropAnnouncements } from "@/modules/marketing/drop-announcements/drop-announcements.collection";
 import { DropReminders } from "@/modules/marketing/drop-reminders/drop-reminders.collection";
 import { Subscribers } from "@/modules/marketing/subscribers/subscribers.collection";
+import { Conversations } from "@/modules/support/conversations/conversations.collection";
+import { Faqs } from "@/modules/support/faqs/faqs.collection";
+import { IndexedDocuments } from "@/modules/support/knowledge/indexed-documents.collection";
+import { ChatSettings } from "@/modules/support/settings/chat-settings.global";
 import { Accounts } from "@/modules/system/auth/accounts.collection";
 import { Customers } from "@/modules/system/auth/customers.collection";
 import { Sessions } from "@/modules/system/auth/sessions.collection";
@@ -51,7 +55,16 @@ export default buildConfig({
     },
     components: {
       beforeNav: ["/modules/system/site/brand.admin#AdminNavBrand"],
+      beforeNavLinks: ["/modules/support/inbox/inbox-link.admin#InboxLink"],
       graphics: { Logo: "/modules/system/site/brand.admin#AdminLogo" },
+      views: {
+        inbox: {
+          Component: "/modules/support/inbox/inbox.admin#Inbox",
+          path: "/inbox",
+          exact: true,
+          meta: { title: "Inbox" },
+        },
+      },
     },
     meta: {
       titleSuffix: `· ${DEFAULT_SITE.name}`,
@@ -110,6 +123,10 @@ export default buildConfig({
     DropAnnouncements,
     DropReminders,
     Subscribers,
+    // Support
+    Conversations,
+    Faqs,
+    IndexedDocuments,
     // Staff
     Users,
     // Customers and their sign-in
@@ -118,7 +135,7 @@ export default buildConfig({
     Accounts,
     Verifications,
   ],
-  globals: [SiteSettings, ...LegalPages],
+  globals: [SiteSettings, ChatSettings, ...LegalPages],
   // Deployed Workers refuse more PBKDF2 iterations than this. The local runtime doesn't, so
   // Payload's default of 600,000 only fails in production.
   auth: { passwordHashIterations: 100_000 },

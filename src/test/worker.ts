@@ -5,8 +5,11 @@ import { workerHandlers } from "@/worker";
 import type { WorkerHandler } from "@/worker";
 
 export {
+  AssistantBudget,
   CheckoutRelease,
+  Conversation,
   CustomerCheckouts,
+  Inbox,
   PaymentSettlement,
   PieceHold,
 } from "@/worker/dos";

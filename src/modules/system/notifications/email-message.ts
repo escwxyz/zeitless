@@ -99,6 +99,22 @@ export type EmailMessage =
       to: string;
       dropName: string;
       dropUrl: string;
+    }
+  | {
+      /** To Staff, when nobody has the inbox open. */
+      kind: "staff-request";
+      to: string;
+      url: string;
+    }
+  | {
+      /** To a visitor who left the chat before Staff answered. */
+      kind: "staff-reply";
+      to: string;
+      staffName: string;
+      messages: { id: string; text: string }[];
+      url: string;
+      /** Whether the link asks them to sign in. */
+      needsAccount: boolean;
     };
 
 /** What an email's template shows: its message, less who it goes to, and the shop's name. */

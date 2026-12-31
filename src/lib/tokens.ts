@@ -16,9 +16,13 @@ export function newToken(): string {
   return base64Url(crypto.getRandomValues(new Uint8Array(32)));
 }
 
+export async function sha256(text: string): Promise<string> {
+  return toHex(
+    await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text))
+  );
+}
+
 /** What is stored in place of a token, so a database leak doesn't leak the links. */
 export async function hashToken(token: string): Promise<string> {
-  return toHex(
-    await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token))
-  );
+  return await sha256(token);
 }

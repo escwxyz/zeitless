@@ -21,6 +21,9 @@ export const getShell = createServerFn({ method: "GET" }).handler(async () => {
     { shippedCountries },
     { asVisitor },
     { analyticsProject },
+    { readChatSettings },
+    { holdsChat },
+    { isSwitchedOn },
   ] = await Promise.all([
     import("cloudflare:workers"),
     import("./visitor-catalogue.server"),
@@ -33,11 +36,15 @@ export const getShell = createServerFn({ method: "GET" }).handler(async () => {
     import("@/modules/ecommerce/shipping/shipping-zones.server"),
     import("@/lib/visitor.access"),
     import("@/modules/system/analytics/analytics.server"),
+    import("@/modules/support/settings/chat-settings.server"),
+    import("@/modules/support/conversations/chat-request.server"),
+    import("@/modules/support/assistant/runtime.server"),
   ]);
 
-  const [shell, site, countries] = await Promise.all([
+  const [shell, site, chat, countries] = await Promise.all([
     visitorCatalogue().then(async (catalogue) => await catalogue.shell()),
     shopPayload().then(readSite),
+    shopPayload().then(readChatSettings),
     shopPayload().then(
       async (payload) => await shippedCountries(payload, asVisitor)
     ),
@@ -54,13 +61,19 @@ export const getShell = createServerFn({ method: "GET" }).handler(async () => {
     countries,
     // None for a visitor from a country the shop doesn't ship to, until they choose another
     destination:
-      destination === undefined
+      country === null || destination === undefined
         ? null
-        : { country: destination.value, name: destination.label },
+        : { country, name: destination.label },
     // The live shop's address in every environment, so a copy of the site never claims a page
     site: { ...site, url: env.SHOP_URL },
     consent: readConsent(),
     analyticsProject: analyticsProject(),
+    chat: {
+      enabled: chat.enabled,
+      greeting: chat.greeting,
+      hasAssistant: isSwitchedOn(chat),
+      held: holdsChat(),
+    },
     turnstileSiteKey: humanCheck.turnstileSiteKey(),
     readAt: new Date().toISOString(),
   };

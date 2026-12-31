@@ -44,24 +44,43 @@
     "RESEND_NEWSLETTER_TOPIC_ID": "37f6b864-8374-41ac-8288-42e170174912",
     "RESEND_DROP_TOPIC_ID": "fcb4e098-d4f1-46f8-9bcd-0fe5d9916e89",
   },
-  // Hold coordination per Piece and Customer, settlement per Checkout.
+  // The Assistant's model (ADR 0010). There is no local version, so `vp dev` and tests have none.
+  "ai": { "binding": "AI" },
+  // The Assistant's index of meanings (ADR 0010), for `@cf/qwen/qwen3-embedding-0.6b`. It has no
+  // local version either, so `vp dev` and tests search by names alone.
+  "vectorize": [{ "binding": "KNOWLEDGE", "index_name": "zeitless-knowledge" }],
+  // Hold coordination per Piece and Customer, settlement per Checkout, Conversations and
+  // their inbox, and the budget of the Assistant.
   "durable_objects": {
     "bindings": [
       { "name": "PIECE_HOLDS", "class_name": "PieceHold" },
       { "name": "CUSTOMER_CHECKOUTS", "class_name": "CustomerCheckouts" },
       { "name": "CHECKOUT_RELEASES", "class_name": "CheckoutRelease" },
       { "name": "PAYMENT_SETTLEMENTS", "class_name": "PaymentSettlement" },
+      { "name": "CONVERSATIONS", "class_name": "Conversation" },
+      { "name": "INBOX", "class_name": "Inbox" },
+      { "name": "ASSISTANT_BUDGET", "class_name": "AssistantBudget" },
     ],
   },
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["PieceHold", "CustomerCheckouts"] },
     { "tag": "v2", "new_sqlite_classes": ["PaymentSettlement"] },
     { "tag": "v3", "new_sqlite_classes": ["CheckoutRelease"] },
+    {
+      "tag": "v4",
+      "new_sqlite_classes": ["Conversation", "Inbox", "AssistantBudget"],
+    },
   ],
   // Emails are sent from a Queue, so a slow provider never blocks Checkout or a webhook. One consumer
   // at a time, which spaces out its emails, stays under Resend's limit of 10 requests a second.
+  // The index follows the admin through another one, whose one consumer never works on a document
+  // twice at once.
   "queues": {
-    "producers": [{ "binding": "EMAILS", "queue": "zeitless-emails" }],
+    "producers": [
+      { "binding": "EMAILS", "queue": "zeitless-emails" },
+      // Remote for `bun run index:knowledge`, as with D1 below
+      { "binding": "INDEXING", "queue": "zeitless-indexing", "remote": true },
+    ],
     "consumers": [
       {
         "queue": "zeitless-emails",
@@ -69,10 +88,17 @@
         "max_retries": 5,
         "max_concurrency": 1,
       },
+      {
+        "queue": "zeitless-indexing",
+        "max_batch_size": 20,
+        "max_retries": 5,
+        "max_concurrency": 1,
+      },
     ],
   },
-  // Every minute: close Cancellation Windows, release Drops and sweep Holds whose alarm failed
-  "triggers": { "crons": ["* * * * *"] },
+  // Every minute: close Cancellation Windows, release Drops and sweep Holds whose alarm failed.
+  // Every night: bring the Assistant's index up to date (NIGHTLY in src/worker/scheduled.ts).
+  "triggers": { "crons": ["* * * * *", "17 2 * * *"] },
   "d1_databases": [
     {
       "binding": "DATABASE",

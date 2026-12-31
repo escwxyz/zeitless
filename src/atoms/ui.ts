@@ -19,3 +19,8 @@ export interface CartFlight {
 }
 
 export const cartFlightsAtom = atom<CartFlight[]>([]);
+
+export const chatOpenAtom = atom(false);
+
+/** Set while this browser has a Conversation. A new number connects to it from scratch. */
+export const conversationAtom = atom<number | null>(null);

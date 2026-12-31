@@ -25,6 +25,12 @@ export const Customers: CollectionConfig = {
   hooks: {
     beforeDelete: [
       async ({ id, req }) => {
+        // Without their Account, whoever holds the token could open them
+        const { eraseConversations } =
+          await import("@/modules/support/conversations/conversation-access.server");
+
+        await eraseConversations(req.payload, String(id));
+
         await Promise.all(
           (["sessions", "accounts"] as const).map(async (collection) => {
             await req.payload.delete({
