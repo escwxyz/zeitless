@@ -42,6 +42,11 @@ describe("A Piece's title for search engines", () => {
       "Mokoo Goat Jacket"
     );
   });
+
+  it("only counts a Brand as named by its whole name", () => {
+    expect(pieceSeoTitle("Viscose Shirt", ["COS"])).toBe("COS Viscose Shirt");
+    expect(pieceSeoTitle("A.P.C. Jeans", ["A.P.C."])).toBe("A.P.C. Jeans");
+  });
 });
 
 describe("A Piece's structured data", () => {

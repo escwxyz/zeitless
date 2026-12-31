@@ -11,15 +11,23 @@ import type { PieceView } from "./piece-view";
 const availability = ({ buyable }: PieceView): ItemAvailability =>
   buyable ? "https://schema.org/InStock" : "https://schema.org/OutOfStock";
 
+/** The words of a name, spaced so that one name is only found in another as whole words. */
+const spacedWords = (text: string): string =>
+  ` ${text
+    .toLowerCase()
+    .split(/[^\p{L}\p{M}\p{N}]+/u)
+    .filter((word) => word !== "")
+    .join(" ")} `;
+
 /** A Piece's title after its Brands, leaving out a Brand the title already names. */
 export function pieceSeoTitle(
   title: string,
   brands: readonly string[]
 ): string {
-  const lowerTitle = title.toLowerCase();
+  const titleWords = spacedWords(title);
 
   const missing = brands.filter(
-    (brand) => !lowerTitle.includes(brand.toLowerCase())
+    (brand) => !titleWords.includes(spacedWords(brand))
   );
 
   return [missing.join(" × "), title].filter((part) => part !== "").join(" ");

@@ -142,5 +142,9 @@ describe("A description", () => {
     expect(metaDescription("A two-way zip - barely worn")).toBe(
       "A two-way zip - barely worn"
     );
+    expect(metaDescription("-10°C rated jacket")).toBe("-10°C rated jacket");
+    expect(metaDescription("- 10 pockets\n-lined\n•100% wool")).toBe(
+      "10 pockets, lined, 100% wool"
+    );
   });
 });

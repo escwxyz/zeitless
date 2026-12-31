@@ -60,7 +60,8 @@ interface MetaTag {
 
 const MAX_DESCRIPTION = 160;
 
-const BULLET = /^[-–—*•·]\s*/u;
+// A dash right before a number is a minus sign, as in "-10°C"
+const BULLET = /^(?:[*•·]|[-–—](?![\d.,]))\s*/u;
 const INLINE_BULLET = /\s+[-–—*•·]\s+/u;
 const ENDS_IN_PUNCTUATION = /[.,;:!?]$/u;
 
