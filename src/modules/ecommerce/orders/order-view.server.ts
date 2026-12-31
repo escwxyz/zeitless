@@ -7,14 +7,18 @@ import type { Order, OrdersSelect } from "@/payload-types";
 
 import { ORDER_STATE_LABELS } from "./order-state";
 import {
+  lastArrival,
   piecesIn,
   sentShipments,
   UNKNOWN_PIECE_TITLE,
 } from "./shipments.server";
+import { withdrawalsOf, withdrawalView } from "./withdrawal-view.server";
+import type { WithdrawalView } from "./withdrawal-view.server";
 
 /** What a Customer's view of an Order is made from: no Stripe IDs, no Staff notes. */
 export const ORDER_FIELDS = {
   orderNumber: true,
+  email: true,
   state: true,
   paidAt: true,
   cancellationWindowClosesAt: true,
@@ -30,6 +34,8 @@ export type CustomerOrder = Pick<Order, "id" | keyof typeof ORDER_FIELDS>;
 /** An Order as its Customer sees it: no Stripe IDs, no Costs. */
 export interface OrderView {
   orderNumber: string;
+  /** Where the shop writes to about this Order. */
+  email: string;
   state: Order["state"];
   stateLabel: string;
   paidAt: string;
@@ -51,6 +57,7 @@ export interface OrderView {
   }[];
   /** How many of the Order's Pieces are not in a sent Shipment yet. */
   piecesToSend: number;
+  withdrawal: WithdrawalView;
 }
 
 /**
@@ -76,7 +83,11 @@ export async function orderView(
 
   const byId = new Map(pieces.map((piece) => [piece.id, piece]));
 
-  const shipments = await sentShipments(payload, order.id);
+  const [shipments, withdrawals] = await Promise.all([
+    sentShipments(payload, order.id),
+    withdrawalsOf(payload, order.id),
+  ]);
+
   const sent = piecesIn(shipments);
 
   const money = (amount: number): Money => ({
@@ -86,6 +97,7 @@ export async function orderView(
 
   return {
     orderNumber: order.orderNumber,
+    email: order.email,
     state: order.state,
     stateLabel: ORDER_STATE_LABELS[order.state],
     paidAt: order.paidAt,
@@ -119,5 +131,15 @@ export async function orderView(
       deliveredAt: shipment.deliveredAt ?? null,
     })),
     piecesToSend: pieceIds.filter((id) => !sent.has(id)).length,
+    withdrawal: withdrawalView({
+      order,
+      pieces: pieceIds.map((id) => ({
+        id,
+        title: byId.get(id)?.title ?? UNKNOWN_PIECE_TITLE,
+      })),
+      withdrawals,
+      deliveredAt: lastArrival(shipments),
+      now,
+    }),
   };
 }

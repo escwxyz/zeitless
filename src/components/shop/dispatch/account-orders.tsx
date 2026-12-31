@@ -10,6 +10,7 @@ import {
 
 import { LocalTime } from "@/components/shop/local-time";
 import type { OrderView } from "@/modules/ecommerce/orders/order-view.server";
+import { withdrawFromOrder } from "@/modules/ecommerce/orders/orders.function";
 import { formatMoney } from "@/modules/ecommerce/pricing/money";
 
 import { OrderDispatch } from "./order-dispatch";
@@ -68,7 +69,18 @@ export function AccountOrders({
             </AccordionTrigger>
           </AccordionHeader>
           <AccordionPanel className="pt-2 pb-8">
-            <OrderDispatch order={order} readAt={readAt} />
+            <OrderDispatch
+              onWithdraw={async (input) =>
+                await withdrawFromOrder({
+                  data: {
+                    ...input,
+                    access: { by: "account", orderNumber: order.orderNumber },
+                  },
+                })
+              }
+              order={order}
+              readAt={readAt}
+            />
           </AccordionPanel>
         </AccordionItem>
       ))}

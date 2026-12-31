@@ -2,16 +2,14 @@ import { CheckIcon, CopyIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 
 import { LocalTime } from "@/components/shop/local-time";
-import { useServerNow } from "@/hooks/use-now";
 import { cn } from "@/lib/utils";
 import type { OrderView } from "@/modules/ecommerce/orders/order-view.server";
 
 import { CancellationWindow } from "./cancellation-window";
 import { Receipt } from "./order-receipt";
+import { OrderWithdrawal } from "./order-withdrawal";
 import { RouteLine } from "./route-line";
-
-const DAY_MS = 24 * 60 * 60 * 1000;
-const WITHDRAWAL_DAYS = 14;
+import type { Withdraw } from "./withdrawal-form";
 
 function TrackingNumber({
   number,
@@ -138,50 +136,16 @@ function Shipments({ order }: { order: OrderView }) {
   );
 }
 
-function Withdrawal({ order, readAt }: { order: OrderView; readAt: string }) {
-  const now = useServerNow(readAt, 60_000);
-
-  const delivered = Math.max(
-    0,
-    ...order.shipments.map(({ deliveredAt }) =>
-      deliveredAt === null ? 0 : Date.parse(deliveredAt)
-    )
-  );
-
-  if (order.state !== "delivered" || delivered === 0) {
-    return null;
-  }
-
-  const daysLeft = Math.max(
-    0,
-    WITHDRAWAL_DAYS - Math.floor((now - delivered) / DAY_MS)
-  );
-
-  return (
-    <aside className="border-hairline bg-surface-subtle flex flex-col gap-2 border p-5">
-      <p className="eyebrow text-ink">
-        Withdrawal ·{" "}
-        {daysLeft === 0
-          ? "Window closed"
-          : `${daysLeft} ${daysLeft === 1 ? "day" : "days"} remaining`}
-      </p>
-      <p className="text-ink-secondary text-sm leading-relaxed text-pretty">
-        You may exercise your statutory Withdrawal within {WITHDRAWAL_DAYS} days
-        of your last Shipment arriving by emailing us. Return postage is paid by
-        the Customer, and any loss in value is deducted.
-      </p>
-    </aside>
-  );
-}
-
 export function OrderDispatch({
   order,
   readAt,
   onCancel,
+  onWithdraw,
 }: {
   order: OrderView;
   readAt: string;
   onCancel?: () => Promise<string | null>;
+  onWithdraw: Withdraw;
 }) {
   return (
     <div className="grid gap-8 lg:grid-cols-12">
@@ -203,7 +167,7 @@ export function OrderDispatch({
           />
         )}
         <Shipments order={order} />
-        <Withdrawal order={order} readAt={readAt} />
+        <OrderWithdrawal onWithdraw={onWithdraw} order={order} />
       </div>
       <div className="lg:col-span-5">
         <Receipt order={order} />

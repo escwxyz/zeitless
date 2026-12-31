@@ -8,6 +8,8 @@ import OrderConfirmation from "@/emails/order-confirmation";
 import OrderShipped from "@/emails/order-shipped";
 import SignInCode from "@/emails/sign-in-code";
 import StaffPassword from "@/emails/staff-password";
+import StaffWithdrawal from "@/emails/staff-withdrawal";
+import WithdrawalReceived from "@/emails/withdrawal-received";
 import WithdrawalRecorded from "@/emails/withdrawal-recorded";
 
 import type { EmailMessage, RenderedEmail } from "./email-message";
@@ -38,6 +40,20 @@ function compose(message: EmailMessage, siteName: string): ComposedEmail {
       return {
         subject: `Order ${message.orderNumber} has shipped`,
         email: <OrderShipped {...message} siteName={siteName} />,
+      };
+    }
+
+    case "withdrawal-received": {
+      return {
+        subject: `We received your withdrawal from order ${message.orderNumber}`,
+        email: <WithdrawalReceived {...message} siteName={siteName} />,
+      };
+    }
+
+    case "staff-withdrawal": {
+      return {
+        subject: `Withdrawal from order ${message.orderNumber}`,
+        email: <StaffWithdrawal {...message} siteName={siteName} />,
       };
     }
 

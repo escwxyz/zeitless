@@ -60,8 +60,12 @@ export function createCommerce(deps: CommerceDeps) {
     sweepCheckouts,
   } = createCheckout(deps);
 
-  const { confirmDueOrders, resumeCancellations, ...orders } =
-    createOrderLifecycle(deps);
+  const {
+    announceWithdrawals,
+    confirmDueOrders,
+    resumeCancellations,
+    ...orders
+  } = createOrderLifecycle(deps);
 
   async function recordPayment(event: PaymentEvent): Promise<PaymentOutcome> {
     return event.type === "ignored"
@@ -72,7 +76,7 @@ export function createCommerce(deps: CommerceDeps) {
   /**
    * The time-based moves: releases Drops whose time has come, confirms Orders whose
    * Cancellation Window has closed, expires Checkouts whose Hold alarm hasn't fired, and finishes
-   * Checkout releases and cancellations that stopped part-way.
+   * Checkout releases, cancellations and emails about Withdrawals that stopped part-way.
    */
   async function runScheduledWork(): Promise<{
     dropsReleased: number;
@@ -80,6 +84,7 @@ export function createCommerce(deps: CommerceDeps) {
     checkoutsExpired: number;
     checkoutReleasesResumed: number;
     cancellationsResumed: number;
+    withdrawalsAnnounced: number;
   }> {
     const now = clock.now();
 
@@ -88,11 +93,13 @@ export function createCommerce(deps: CommerceDeps) {
       ordersConfirmed,
       { expired: checkoutsExpired, releasesResumed: checkoutReleasesResumed },
       cancellationsResumed,
+      withdrawalsAnnounced,
     ] = await Promise.all([
       releaseDueDrops(now),
       confirmDueOrders(now),
       sweepCheckouts(now),
       resumeCancellations(now),
+      announceWithdrawals(now),
     ]);
 
     return {
@@ -101,6 +108,7 @@ export function createCommerce(deps: CommerceDeps) {
       checkoutsExpired,
       checkoutReleasesResumed,
       cancellationsResumed,
+      withdrawalsAnnounced,
     };
   }
 

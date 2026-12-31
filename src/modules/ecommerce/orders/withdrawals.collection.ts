@@ -9,14 +9,21 @@ import { isAdmin, isStaff } from "@/modules/system/auth/auth.access";
 import { settleOnReceipt } from "./withdrawals.hook";
 import { checkWithdrawal } from "./withdrawals.validation";
 
-// A Customer's statutory return of Pieces from a Delivered Order. Staff record it; refunding
-// it and putting its Pieces back on sale belong to the commerce module.
+// A Customer's statutory return of Pieces. The Customer sends it on the website, or Staff record
+// one that reached them another way. Refunding it and putting its Pieces back on sale belong to
+// the commerce module.
 export const Withdrawals: CollectionConfig = {
   slug: "withdrawals",
   admin: {
     group: "Sales",
     useAsTitle: "id",
-    defaultColumns: ["order", "notifiedAt", "receivedAt", "refundAmount"],
+    defaultColumns: [
+      "order",
+      "customerName",
+      "notifiedAt",
+      "receivedAt",
+      "refundAmount",
+    ],
   },
   access: {
     read: isStaff,
@@ -36,7 +43,18 @@ export const Withdrawals: CollectionConfig = {
       relationTo: "orders",
       required: true,
       index: true,
-      filterOptions: { state: { equals: "delivered" } },
+      filterOptions: { state: { not_equals: "cancelled" } },
+    },
+    {
+      name: "customerName",
+      type: "text",
+      access: writtenByCommerce,
+      admin: {
+        readOnly: true,
+        condition: ({ customerName }) => (customerName ?? "") !== "",
+        description:
+          "Sent by the Customer on the website, under this name. If the Order hasn't left yet, cancel it instead of entering a return here.",
+      },
     },
     {
       type: "row",
@@ -119,6 +137,25 @@ export const Withdrawals: CollectionConfig = {
       type: "date",
       access: writtenByCommerce,
       admin: { readOnly: true, position: "sidebar" },
+    },
+    {
+      name: "refundsShipping",
+      type: "checkbox",
+      access: writtenByCommerce,
+      admin: {
+        readOnly: true,
+        position: "sidebar",
+        description:
+          "Set on the Withdrawal that brings back the last of the Order's Pieces. Its refund includes the Shipping Rate.",
+      },
+    },
+    {
+      // When the Customer and Staff were emailed about a Withdrawal sent on the website. Until
+      // then, the scheduled work tries again.
+      name: "announcedAt",
+      type: "date",
+      access: writtenByCommerce,
+      admin: { hidden: true },
     },
     { name: "note", type: "textarea" },
   ],

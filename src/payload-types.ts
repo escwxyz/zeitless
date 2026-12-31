@@ -1638,6 +1638,10 @@ export interface Withdrawal {
   id: string;
   order: string | Order;
   /**
+   * Sent by the Customer on the website, under this name. If the Order hasn't left yet, cancel it instead of entering a return here.
+   */
+  customerName?: string | null;
+  /**
    * When the Customer told us they are withdrawing.
    */
   notifiedAt: string;
@@ -1662,6 +1666,11 @@ export interface Withdrawal {
    */
   refundAmount?: number | null;
   refundedAt?: string | null;
+  /**
+   * Set on the Withdrawal that brings back the last of the Order's Pieces. Its refund includes the Shipping Rate.
+   */
+  refundsShipping?: boolean | null;
+  announcedAt?: string | null;
   note?: string | null;
   createdBy?: {
     relationTo: 'users';
@@ -2434,6 +2443,7 @@ export interface CheckoutsSelect<T extends boolean = true> {
  */
 export interface WithdrawalsSelect<T extends boolean = true> {
   order?: T;
+  customerName?: T;
   notifiedAt?: T;
   receivedAt?: T;
   pieces?:
@@ -2446,6 +2456,8 @@ export interface WithdrawalsSelect<T extends boolean = true> {
   deduction?: T;
   refundAmount?: T;
   refundedAt?: T;
+  refundsShipping?: T;
+  announcedAt?: T;
   note?: T;
   createdBy?: T;
   updatedBy?: T;

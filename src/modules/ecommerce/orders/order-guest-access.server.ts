@@ -41,5 +41,28 @@ export function createGuestAccess({ payload }: { payload: BasePayload }) {
     return docs[0] ?? null;
   }
 
-  return { attachGuestOrders, findOrderByLink };
+  /** The Order with this number, if it belongs to this email address or Account. */
+  async function findOrderByNumber(
+    orderNumber: string,
+    owner: { email: string } | { accountId: string }
+  ): Promise<Order | null> {
+    const { docs } = await payload.find({
+      collection: "orders",
+      where: {
+        and: [
+          { orderNumber: { equals: orderNumber.trim().toUpperCase() } },
+          "email" in owner
+            ? { email: { equals: normalizeEmail(owner.email) } }
+            : { account: { equals: owner.accountId } },
+        ],
+      },
+      depth: 0,
+      limit: 1,
+      ...asCommerce,
+    });
+
+    return docs[0] ?? null;
+  }
+
+  return { attachGuestOrders, findOrderByLink, findOrderByNumber };
 }

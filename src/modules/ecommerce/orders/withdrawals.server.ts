@@ -1,7 +1,6 @@
 import type { BasePayload } from "payload";
 
 import type { Clock } from "@/lib/clock";
-import { DAY_MS } from "@/lib/clock";
 import { relationId } from "@/lib/relations";
 import { findPieces } from "@/modules/ecommerce/catalogue/pieces.server";
 import { CommerceError } from "@/modules/ecommerce/commerce/commerce-error";
@@ -14,7 +13,7 @@ import type { Withdrawal } from "@/payload-types";
 
 import { findOrder } from "./orders.server";
 import { lastDeliveredAt } from "./shipments.server";
-import { WITHDRAWAL_DAYS } from "./withdrawal-period";
+import { isPastWithdrawal, WITHDRAWAL_DAYS } from "./withdrawal-period";
 
 export type PieceOutcome = "available" | "retired";
 
@@ -26,7 +25,7 @@ export interface WithdrawalInput {
   /** For loss in value, in cents of the Order's currency. */
   deduction?: number;
   /** What to refund, in cents of the Order's currency. Defaults to the returned Pieces' amounts, plus
-   * the Shipping Rate when every Piece comes back, less the deduction. */
+   * the Shipping Rate once every Piece has come back, less the deduction. */
   refundAmount?: number;
   note?: string;
 }
@@ -34,7 +33,7 @@ export interface WithdrawalInput {
 export interface WithdrawalDeps {
   payload: BasePayload;
   payments: Pick<PaymentPort, "refund">;
-  moves: Pick<StateMoves, "returnSoldPieces">;
+  moves: Pick<StateMoves, "claimShippingRefund" | "returnSoldPieces">;
   notifications: Notifications;
   clock: Clock;
 }
@@ -72,20 +71,20 @@ export function createWithdrawals({
     const returnedIds = new Set(returned.map(({ piece }) => piece));
     const deduction = withdrawal.deduction ?? 0;
 
-    const everything = order.lines.every(({ piece }) =>
-      returnedIds.has(relationId(piece)!)
-    );
+    const defaultRefund = async () => {
+      const refundsShipping = await moves.claimShippingRefund(withdrawal.id);
 
-    const refundAmount =
-      withdrawal.refundAmount ??
-      Math.max(
+      return Math.max(
         0,
         order.lines
           .filter(({ piece }) => returnedIds.has(relationId(piece)!))
           .reduce((sum, { amount }) => sum + amount, 0) +
-          (everything ? order.shippingAmount : 0) -
+          (refundsShipping ? order.shippingAmount : 0) -
           deduction
       );
+    };
+
+    const refundAmount = withdrawal.refundAmount ?? (await defaultRefund());
 
     const paymentIntentId = order.stripe?.paymentIntentId ?? "";
 
@@ -132,20 +131,20 @@ export function createWithdrawals({
     return settled;
   }
 
-  /** Records a Customer's Withdrawal from a Delivered Order, and settles it. */
+  /** Records a Customer's Withdrawal whose Pieces are back, and settles it. */
   async function recordWithdrawal(
     orderId: string,
     input: WithdrawalInput
   ): Promise<Withdrawal> {
     // Refuses an Order that doesn't exist
-    await findOrder(payload, orderId);
+    const order = await findOrder(payload, orderId);
     const notifiedAt = input.notifiedAt ?? clock.now();
     const deliveredAt = await lastDeliveredAt(payload, orderId);
 
     if (
+      order.state === "delivered" &&
       deliveredAt !== null &&
-      notifiedAt.getTime() - new Date(deliveredAt).getTime() >
-        WITHDRAWAL_DAYS * DAY_MS
+      isPastWithdrawal(deliveredAt, notifiedAt)
     ) {
       throw new CommerceError(
         "withdrawal-late",
@@ -158,7 +157,7 @@ export function createWithdrawals({
       data: {
         order: orderId,
         notifiedAt: notifiedAt.toISOString(),
-        receivedAt: input.receivedAt?.toISOString(),
+        receivedAt: (input.receivedAt ?? clock.now()).toISOString(),
         pieces: input.pieces.map(({ piece, outcome }) => ({ piece, outcome })),
         deduction: input.deduction,
         refundAmount: input.refundAmount,
