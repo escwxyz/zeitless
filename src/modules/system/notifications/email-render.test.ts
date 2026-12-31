@@ -9,6 +9,8 @@ import SignInCode from "@/emails/sign-in-code";
 import StaffPassword from "@/emails/staff-password";
 import StaffReply from "@/emails/staff-reply";
 import StaffRequest from "@/emails/staff-request";
+import StaffWithdrawal from "@/emails/staff-withdrawal";
+import WithdrawalReceived from "@/emails/withdrawal-received";
 import WithdrawalRecorded from "@/emails/withdrawal-recorded";
 
 import type { EmailMessage } from "./email-message";
@@ -22,6 +24,8 @@ const messages: EmailMessage[] = [
   { kind: "order-cancelled", to, ...OrderCancelled.PreviewProps },
   { kind: "order-shipped", to, ...OrderShipped.PreviewProps },
   { kind: "withdrawal-recorded", to, ...WithdrawalRecorded.PreviewProps },
+  { kind: "withdrawal-received", to, ...WithdrawalReceived.PreviewProps },
+  { kind: "staff-withdrawal", to, ...StaffWithdrawal.PreviewProps },
   { kind: "drop-reminder", to, ...DropReminder.PreviewProps },
   { kind: "sign-in-code", to, ...SignInCode.PreviewProps },
   { kind: "staff-password", to, ...StaffPassword.PreviewProps },
@@ -47,6 +51,8 @@ describe(renderEmail, () => {
       "Order Z270301-FGHJK is cancelled",
       "Order Z270301-ABCDE has shipped",
       "Your return for order Z270301-FGHJK",
+      "We received your withdrawal from order Z270301-FGHJK",
+      "Withdrawal from order Z270301-FGHJK",
       "Spring Drop is live",
       "482913 is your sign-in code",
       "Your Zeitless admin account",
@@ -108,6 +114,25 @@ describe(renderEmail, () => {
     expect(partial.text).toContain("Salomon XT-6");
     expect(partial.text).toMatch(/rest of your order will follow/u);
     expect(last.text).not.toMatch(/rest of your order will follow/u);
+  });
+
+  it("proves what a Customer withdrew from, and when", async () => {
+    const { html, text } = await renderEmail(
+      {
+        kind: "withdrawal-received",
+        to,
+        ...WithdrawalReceived.PreviewProps,
+      },
+      "Zeitless"
+    );
+
+    const { policyUrl } = WithdrawalReceived.PreviewProps;
+
+    expect(html).toContain(`href="${policyUrl}"`);
+    expect(text).toContain("Alex Example");
+    expect(text).toContain("Z270301-FGHJK");
+    expect(text).toContain("Stone Island Overshirt, Margiela Tabi Boots");
+    expect(text).toMatch(/Mar 9, 2027, 6:24\sPM UTC/u);
   });
 
   it("calls the shop what the site settings say", async () => {

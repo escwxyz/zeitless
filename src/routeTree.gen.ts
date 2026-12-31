@@ -20,6 +20,7 @@ import { Route as FrontendGuestRouteImport } from './app/_frontend/_guest'
 import { Route as FrontendArchiveRouteImport } from './app/_frontend/archive'
 import { Route as FrontendCartRouteImport } from './app/_frontend/cart'
 import { Route as FrontendShopRouteImport } from './app/_frontend/shop'
+import { Route as FrontendWithdrawRouteImport } from './app/_frontend/withdraw'
 import { Route as FrontendAuthedAccountRouteImport } from './app/_frontend/_authed/account'
 import { Route as FrontendGuestSignInRouteImport } from './app/_frontend/_guest/sign-in'
 import { Route as FrontendGuestSignUpRouteImport } from './app/_frontend/_guest/sign-up'
@@ -90,6 +91,11 @@ const FrontendCartRoute = FrontendCartRouteImport.update({
 const FrontendShopRoute = FrontendShopRouteImport.update({
   id: '/shop',
   path: '/shop',
+  getParentRoute: () => FrontendRoute,
+} as any)
+const FrontendWithdrawRoute = FrontendWithdrawRouteImport.update({
+  id: '/withdraw',
+  path: '/withdraw',
   getParentRoute: () => FrontendRoute,
 } as any)
 const FrontendAuthedAccountRoute = FrontendAuthedAccountRouteImport.update({
@@ -204,6 +210,7 @@ export interface FileRoutesByFullPath {
   '/archive': typeof FrontendArchiveRoute
   '/cart': typeof FrontendCartRoute
   '/shop': typeof FrontendShopRoute
+  '/withdraw': typeof FrontendWithdrawRoute
   '/account': typeof FrontendAuthedAccountRoute
   '/sign-in': typeof FrontendGuestSignInRoute
   '/sign-up': typeof FrontendGuestSignUpRoute
@@ -233,6 +240,7 @@ export interface FileRoutesByTo {
   '/archive': typeof FrontendArchiveRoute
   '/cart': typeof FrontendCartRoute
   '/shop': typeof FrontendShopRoute
+  '/withdraw': typeof FrontendWithdrawRoute
   '/account': typeof FrontendAuthedAccountRoute
   '/sign-in': typeof FrontendGuestSignInRoute
   '/sign-up': typeof FrontendGuestSignUpRoute
@@ -266,6 +274,7 @@ export interface FileRoutesById {
   '/_frontend/archive': typeof FrontendArchiveRoute
   '/_frontend/cart': typeof FrontendCartRoute
   '/_frontend/shop': typeof FrontendShopRoute
+  '/_frontend/withdraw': typeof FrontendWithdrawRoute
   '/_frontend/': typeof FrontendIndexRoute
   '/_frontend/_authed/account': typeof FrontendAuthedAccountRoute
   '/_frontend/_guest/sign-in': typeof FrontendGuestSignInRoute
@@ -298,6 +307,7 @@ export interface FileRouteTypes {
     | '/archive'
     | '/cart'
     | '/shop'
+    | '/withdraw'
     | '/account'
     | '/sign-in'
     | '/sign-up'
@@ -327,6 +337,7 @@ export interface FileRouteTypes {
     | '/archive'
     | '/cart'
     | '/shop'
+    | '/withdraw'
     | '/account'
     | '/sign-in'
     | '/sign-up'
@@ -359,6 +370,7 @@ export interface FileRouteTypes {
     | '/_frontend/archive'
     | '/_frontend/cart'
     | '/_frontend/shop'
+    | '/_frontend/withdraw'
     | '/_frontend/'
     | '/_frontend/_authed/account'
     | '/_frontend/_guest/sign-in'
@@ -469,6 +481,13 @@ declare module '@tanstack/react-router' {
       path: '/shop'
       fullPath: '/shop'
       preLoaderRoute: typeof FrontendShopRouteImport
+      parentRoute: typeof FrontendRoute
+    }
+    '/_frontend/withdraw': {
+      id: '/_frontend/withdraw'
+      path: '/withdraw'
+      fullPath: '/withdraw'
+      preLoaderRoute: typeof FrontendWithdrawRouteImport
       parentRoute: typeof FrontendRoute
     }
     '/_frontend/_authed/account': {
@@ -646,6 +665,7 @@ interface FrontendRouteChildren {
   FrontendArchiveRoute: typeof FrontendArchiveRoute
   FrontendCartRoute: typeof FrontendCartRoute
   FrontendShopRoute: typeof FrontendShopRoute
+  FrontendWithdrawRoute: typeof FrontendWithdrawRoute
   FrontendIndexRoute: typeof FrontendIndexRoute
   FrontendBrandsSlugRoute: typeof FrontendBrandsSlugRoute
   FrontendChatTokenRoute: typeof FrontendChatTokenRoute
@@ -667,6 +687,7 @@ const FrontendRouteChildren: FrontendRouteChildren = {
   FrontendArchiveRoute: FrontendArchiveRoute,
   FrontendCartRoute: FrontendCartRoute,
   FrontendShopRoute: FrontendShopRoute,
+  FrontendWithdrawRoute: FrontendWithdrawRoute,
   FrontendIndexRoute: FrontendIndexRoute,
   FrontendBrandsSlugRoute: FrontendBrandsSlugRoute,
   FrontendChatTokenRoute: FrontendChatTokenRoute,

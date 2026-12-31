@@ -466,10 +466,31 @@ describe("Orders", () => {
       expect(shop.emails).toHaveLength(emails);
     });
 
-    it("refuses a Withdrawal more than 14 days after delivery", async () => {
+    it("refunds the Shipping Rate with the last of several Withdrawals", async () => {
+      const pieces = [
+        await seedPiece(shop.payload, { price: 5000 }),
+        await seedPiece(shop.payload, { price: 3000 }),
+      ];
+
+      const order = await deliveredOrder(pieces.map(({ id }) => id));
+
+      const bringBack = async ({ id }: { id: string }) =>
+        await shop.commerce.recordWithdrawal(order.id, {
+          pieces: [{ piece: id, outcome: "available" }],
+        });
+
+      await expect(bringBack(pieces[0])).resolves.toMatchObject({
+        refundAmount: 5000,
+      });
+      await expect(bringBack(pieces[1])).resolves.toMatchObject({
+        refundAmount: 3500,
+      });
+    });
+
+    it("refuses a Withdrawal too long after delivery", async () => {
       const piece = await seedPiece(shop.payload);
       const order = await deliveredOrder([piece.id]);
-      shop.clock.advance(15 * DAY);
+      shop.clock.advance(20 * DAY);
 
       await expect(
         shop.commerce.recordWithdrawal(order.id, {

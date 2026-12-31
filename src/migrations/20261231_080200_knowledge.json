@@ -3656,6 +3656,13 @@
           "notNull": true,
           "autoincrement": false
         },
+        "customer_name": {
+          "name": "customer_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "notified_at": {
           "name": "notified_at",
           "type": "text",
@@ -3686,6 +3693,20 @@
         },
         "refunded_at": {
           "name": "refunded_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "refunds_shipping": {
+          "name": "refunds_shipping",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "announced_at": {
+          "name": "announced_at",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
@@ -9019,28 +9040,6 @@
           "notNull": false,
           "autoincrement": false
         },
-        "greeting": {
-          "name": "greeting",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "assistant": {
-          "name": "assistant",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": false
-        },
-        "guidance": {
-          "name": "guidance",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
         "updated_at": {
           "name": "updated_at",
           "type": "text",
@@ -9761,6 +9760,6 @@
   "internal": {
     "indexes": {}
   },
-  "id": "b8d84296-279e-4011-b64e-d30da5592560",
+  "id": "cbe5b080-c234-4305-8074-93004797d09b",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

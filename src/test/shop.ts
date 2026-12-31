@@ -197,6 +197,8 @@ export interface Shop {
     releasePieces: boolean;
     registerRelease: boolean;
     afterRelease: boolean;
+    /** The kind of email that can't be queued. */
+    email: EmailMessage["kind"] | null;
   };
   blockedHolds: Set<string>;
 }
@@ -211,11 +213,12 @@ export async function openShop(): Promise<Shop> {
   const emails: EmailMessage[] = [];
   const queue = queueNotifications(env.EMAILS);
 
-  const faults = {
+  const faults: Shop["faults"] = {
     releaseHolds: false,
     releasePieces: false,
     registerRelease: false,
     afterRelease: false,
+    email: null,
   };
 
   const blockedHolds = new Set<string>();
@@ -260,6 +263,10 @@ export async function openShop(): Promise<Shop> {
     },
     notifications: {
       async send(message) {
+        if (faults.email === message.kind) {
+          throw new Error("Queue failed");
+        }
+
         emails.push(message);
         await queue.send(message);
       },

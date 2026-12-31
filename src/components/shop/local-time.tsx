@@ -13,6 +13,12 @@ const FORMAT: Intl.DateTimeFormatOptions = {
   timeZoneName: "short",
 };
 
+const DATE: Intl.DateTimeFormatOptions = {
+  weekday: "short",
+  day: "2-digit",
+  month: "short",
+};
+
 /**
  * A moment in the visitor's own time zone. The server doesn't know it, so it renders UTC and the
  * browser swaps in local time after hydrating.
@@ -20,8 +26,10 @@ const FORMAT: Intl.DateTimeFormatOptions = {
 export function LocalTime({
   iso,
   className,
+  dateOnly = false,
 }: {
   iso: string;
+  dateOnly?: boolean;
   className?: string;
 }) {
   const local = useSyncExternalStore(
@@ -30,11 +38,13 @@ export function LocalTime({
     () => false
   );
 
+  const format = dateOnly ? DATE : FORMAT;
+
   return (
     <time className={className} dateTime={iso}>
       {new Date(iso).toLocaleString(
         "en-GB",
-        local ? FORMAT : { ...FORMAT, timeZone: "UTC" }
+        local ? format : { ...format, timeZone: "UTC" }
       )}
     </time>
   );

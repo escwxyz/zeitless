@@ -3656,6 +3656,13 @@
           "notNull": true,
           "autoincrement": false
         },
+        "customer_name": {
+          "name": "customer_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "notified_at": {
           "name": "notified_at",
           "type": "text",
@@ -3686,6 +3693,20 @@
         },
         "refunded_at": {
           "name": "refunded_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "refunds_shipping": {
+          "name": "refunds_shipping",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "announced_at": {
+          "name": "announced_at",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
@@ -6132,398 +6153,6 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
-    "conversations": {
-      "name": "conversations",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "token_hash": {
-          "name": "token_hash",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "status": {
-          "name": "status",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "account_id": {
-          "name": "account_id",
-          "type": "text(36)",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "email": {
-          "name": "email",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "staff_id": {
-          "name": "staff_id",
-          "type": "text(36)",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "waiting_since": {
-          "name": "waiting_since",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "late": {
-          "name": "late",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": false
-        },
-        "last_message_at": {
-          "name": "last_message_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
-        }
-      },
-      "indexes": {
-        "conversations_token_hash_idx": {
-          "name": "conversations_token_hash_idx",
-          "columns": [
-            "token_hash"
-          ],
-          "isUnique": true
-        },
-        "conversations_status_idx": {
-          "name": "conversations_status_idx",
-          "columns": [
-            "status"
-          ],
-          "isUnique": false
-        },
-        "conversations_account_idx": {
-          "name": "conversations_account_idx",
-          "columns": [
-            "account_id"
-          ],
-          "isUnique": false
-        },
-        "conversations_staff_idx": {
-          "name": "conversations_staff_idx",
-          "columns": [
-            "staff_id"
-          ],
-          "isUnique": false
-        },
-        "conversations_last_message_at_idx": {
-          "name": "conversations_last_message_at_idx",
-          "columns": [
-            "last_message_at"
-          ],
-          "isUnique": false
-        },
-        "conversations_updated_at_idx": {
-          "name": "conversations_updated_at_idx",
-          "columns": [
-            "updated_at"
-          ],
-          "isUnique": false
-        },
-        "conversations_created_at_idx": {
-          "name": "conversations_created_at_idx",
-          "columns": [
-            "created_at"
-          ],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {
-        "conversations_account_id_customers_id_fk": {
-          "name": "conversations_account_id_customers_id_fk",
-          "tableFrom": "conversations",
-          "tableTo": "customers",
-          "columnsFrom": [
-            "account_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "conversations_staff_id_users_id_fk": {
-          "name": "conversations_staff_id_users_id_fk",
-          "tableFrom": "conversations",
-          "tableTo": "users",
-          "columnsFrom": [
-            "staff_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
-    "faqs": {
-      "name": "faqs",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text(36)",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "question": {
-          "name": "question",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "answer": {
-          "name": "answer",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
-        }
-      },
-      "indexes": {
-        "faqs_updated_at_idx": {
-          "name": "faqs_updated_at_idx",
-          "columns": [
-            "updated_at"
-          ],
-          "isUnique": false
-        },
-        "faqs_created_at_idx": {
-          "name": "faqs_created_at_idx",
-          "columns": [
-            "created_at"
-          ],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
-    "faqs_rels": {
-      "name": "faqs_rels",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "integer",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "order": {
-          "name": "order",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "parent_id": {
-          "name": "parent_id",
-          "type": "text(36)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "path": {
-          "name": "path",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "users_id": {
-          "name": "users_id",
-          "type": "text(36)",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        }
-      },
-      "indexes": {
-        "faqs_rels_order_idx": {
-          "name": "faqs_rels_order_idx",
-          "columns": [
-            "order"
-          ],
-          "isUnique": false
-        },
-        "faqs_rels_parent_idx": {
-          "name": "faqs_rels_parent_idx",
-          "columns": [
-            "parent_id"
-          ],
-          "isUnique": false
-        },
-        "faqs_rels_path_idx": {
-          "name": "faqs_rels_path_idx",
-          "columns": [
-            "path"
-          ],
-          "isUnique": false
-        },
-        "faqs_rels_users_id_idx": {
-          "name": "faqs_rels_users_id_idx",
-          "columns": [
-            "users_id"
-          ],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {
-        "faqs_rels_parent_fk": {
-          "name": "faqs_rels_parent_fk",
-          "tableFrom": "faqs_rels",
-          "tableTo": "faqs",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "faqs_rels_users_fk": {
-          "name": "faqs_rels_users_fk",
-          "tableFrom": "faqs_rels",
-          "tableTo": "users",
-          "columnsFrom": [
-            "users_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
-    "indexed_documents": {
-      "name": "indexed_documents",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "fingerprint": {
-          "name": "fingerprint",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "passages": {
-          "name": "passages",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
-        }
-      },
-      "indexes": {
-        "indexed_documents_updated_at_idx": {
-          "name": "indexed_documents_updated_at_idx",
-          "columns": [
-            "updated_at"
-          ],
-          "isUnique": false
-        },
-        "indexed_documents_created_at_idx": {
-          "name": "indexed_documents_created_at_idx",
-          "columns": [
-            "created_at"
-          ],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
     "users_sessions": {
       "name": "users_sessions",
       "columns": {
@@ -7406,13 +7035,6 @@
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
-        },
-        "faqs_id": {
-          "name": "faqs_id",
-          "type": "text(36)",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
         }
       },
       "indexes": {
@@ -7455,13 +7077,6 @@
           "name": "search_rels_articles_id_idx",
           "columns": [
             "articles_id"
-          ],
-          "isUnique": false
-        },
-        "search_rels_faqs_id_idx": {
-          "name": "search_rels_faqs_id_idx",
-          "columns": [
-            "faqs_id"
           ],
           "isUnique": false
         }
@@ -7512,19 +7127,6 @@
           "tableTo": "articles",
           "columnsFrom": [
             "articles_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "search_rels_faqs_fk": {
-          "name": "search_rels_faqs_fk",
-          "tableFrom": "search_rels",
-          "tableTo": "faqs",
-          "columnsFrom": [
-            "faqs_id"
           ],
           "columnsTo": [
             "id"
@@ -7802,13 +7404,6 @@
           "notNull": false,
           "autoincrement": false
         },
-        "faqs_id": {
-          "name": "faqs_id",
-          "type": "text(36)",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
         "users_id": {
           "name": "users_id",
           "type": "text(36)",
@@ -8004,13 +7599,6 @@
           "name": "payload_locked_documents_rels_subscribers_id_idx",
           "columns": [
             "subscribers_id"
-          ],
-          "isUnique": false
-        },
-        "payload_locked_documents_rels_faqs_id_idx": {
-          "name": "payload_locked_documents_rels_faqs_id_idx",
-          "columns": [
-            "faqs_id"
           ],
           "isUnique": false
         },
@@ -8311,19 +7899,6 @@
           "tableTo": "subscribers",
           "columnsFrom": [
             "subscribers_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "payload_locked_documents_rels_faqs_fk": {
-          "name": "payload_locked_documents_rels_faqs_fk",
-          "tableFrom": "payload_locked_documents_rels",
-          "tableTo": "faqs",
-          "columnsFrom": [
-            "faqs_id"
           ],
           "columnsTo": [
             "id"
@@ -8994,153 +8569,6 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
-    "chat_settings": {
-      "name": "chat_settings",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text(36)",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "enabled": {
-          "name": "enabled",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": false
-        },
-        "alert_email": {
-          "name": "alert_email",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
-    "chat_settings_rels": {
-      "name": "chat_settings_rels",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "integer",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "order": {
-          "name": "order",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "parent_id": {
-          "name": "parent_id",
-          "type": "text(36)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "path": {
-          "name": "path",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "users_id": {
-          "name": "users_id",
-          "type": "text(36)",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        }
-      },
-      "indexes": {
-        "chat_settings_rels_order_idx": {
-          "name": "chat_settings_rels_order_idx",
-          "columns": [
-            "order"
-          ],
-          "isUnique": false
-        },
-        "chat_settings_rels_parent_idx": {
-          "name": "chat_settings_rels_parent_idx",
-          "columns": [
-            "parent_id"
-          ],
-          "isUnique": false
-        },
-        "chat_settings_rels_path_idx": {
-          "name": "chat_settings_rels_path_idx",
-          "columns": [
-            "path"
-          ],
-          "isUnique": false
-        },
-        "chat_settings_rels_users_id_idx": {
-          "name": "chat_settings_rels_users_id_idx",
-          "columns": [
-            "users_id"
-          ],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {
-        "chat_settings_rels_parent_fk": {
-          "name": "chat_settings_rels_parent_fk",
-          "tableFrom": "chat_settings_rels",
-          "tableTo": "chat_settings",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "chat_settings_rels_users_fk": {
-          "name": "chat_settings_rels_users_fk",
-          "tableFrom": "chat_settings_rels",
-          "tableTo": "users",
-          "columnsFrom": [
-            "users_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
     "imprint": {
       "name": "imprint",
       "columns": {
@@ -9739,6 +9167,6 @@
   "internal": {
     "indexes": {}
   },
-  "id": "cbe5b080-c234-4305-8074-93004797d09b",
+  "id": "bf54c0cd-bcf9-43f8-a5fa-c34580e842ce",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }
