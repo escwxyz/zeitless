@@ -47,6 +47,29 @@ export type EmailMessage =
       trackingUrl: string | null;
     }
   | {
+      /** The proof of receipt a Customer gets for a Withdrawal they sent on the website. */
+      kind: "withdrawal-received";
+      to: string;
+      orderNumber: string;
+      customerName: string;
+      pieces: string[];
+      receivedAt: string;
+      /** The Legal Page with the terms and the address to send Pieces back to. */
+      policyUrl: string;
+    }
+  | {
+      /** To Staff, about the same Withdrawal. */
+      kind: "staff-withdrawal";
+      to: string;
+      orderNumber: string;
+      customerName: string;
+      pieces: string[];
+      receivedAt: string;
+      /** Whether the whole Order has already left. */
+      sent: boolean;
+      url: string;
+    }
+  | {
       kind: "withdrawal-recorded";
       to: string;
       orderNumber: string;

@@ -290,7 +290,7 @@ describe("Shipments", () => {
       })
     ).resolves.toMatchObject({ refundAmount: 8500 });
 
-    shop.clock.advance(10 * DAY);
+    shop.clock.advance(15 * DAY);
 
     await expect(
       shop.commerce.recordWithdrawal(order.id, {

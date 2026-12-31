@@ -46,6 +46,13 @@ export async function shippedPieces(
   return piecesIn(await sentShipments(payload, orderId));
 }
 
+/** When the last of these Shipments reached the Customer, or `null` while none has. */
+export const lastArrival = (shipments: readonly Shipment[]): string | null =>
+  shipments
+    .flatMap(({ deliveredAt }) => deliveredAt ?? [])
+    .toSorted()
+    .at(-1) ?? null;
+
 /**
  * When the last of an Order's Shipments reached the Customer, which starts the Withdrawal
  * period, or `null` while none has.

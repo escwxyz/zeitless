@@ -5,6 +5,7 @@ import { OffTheLine } from "@/components/shop/off-the-line";
 import {
   cancelOrderByLink,
   getOrderByLink,
+  withdrawFromOrder,
 } from "@/modules/ecommerce/orders/orders.function";
 import { pageSeo } from "@/modules/system/site/seo";
 
@@ -31,6 +32,11 @@ function OrderPage() {
 
       <OrderDispatch
         onCancel={async () => await cancelOrderByLink({ data: { token } })}
+        onWithdraw={async (input) =>
+          await withdrawFromOrder({
+            data: { ...input, access: { by: "link", token } },
+          })
+        }
         order={order}
         readAt={readAt}
       />

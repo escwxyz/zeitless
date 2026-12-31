@@ -2,7 +2,8 @@
 export type HumanCheckAction =
   | "news-sign-up"
   | "drop-reminder"
-  | "sign-in-code";
+  | "sign-in-code"
+  | "withdrawal";
 
 export const HUMAN_CHECK_FAILED =
   "We couldn't check that you're human. Reload the page and try again.";

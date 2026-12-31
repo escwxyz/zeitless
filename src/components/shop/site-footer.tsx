@@ -123,6 +123,10 @@ export function SiteFooter() {
                 </li>
               )}
             </ul>
+            {/* The law wants this on every page, prominent and apart from the Legal Pages */}
+            <Link className="btn-secondary btn-sm mt-5 py-2" to="/withdraw">
+              Withdraw from contract
+            </Link>
           </nav>
         </div>
       </div>

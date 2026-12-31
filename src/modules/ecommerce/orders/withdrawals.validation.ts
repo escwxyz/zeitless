@@ -1,17 +1,21 @@
 import type { CollectionBeforeChangeHook, ValidationFieldError } from "payload";
 import { ValidationError } from "payload";
 
-import { DAY_MS } from "@/lib/clock";
 import { relationId } from "@/lib/relations";
 import type { Withdrawal } from "@/payload-types";
 
 import { lastDeliveredAt } from "./shipments.server";
-import { WITHDRAWAL_DAYS } from "./withdrawal-period";
+import { isPastWithdrawal, WITHDRAWAL_DAYS } from "./withdrawal-period";
+import { returnedPieces, withdrawalsOf } from "./withdrawal-view.server";
 
-// A Withdrawal belongs to a Delivered Order, covers only that Order's Pieces, and is notified
-// within 14 days of its last Shipment's delivery
+const isSet = (value: string | null | undefined) => (value ?? "") !== "";
+
+// A Withdrawal covers only its Order's Pieces, each once, and is notified within 14 days of the
+// last Shipment's delivery. Its Pieces can only come back once the whole Order has left: before
+// that, Staff cancel the Order.
 export const checkWithdrawal: CollectionBeforeChangeHook<Withdrawal> = async ({
   data,
+  operation,
   originalDoc,
   req,
 }) => {
@@ -33,10 +37,23 @@ export const checkWithdrawal: CollectionBeforeChangeHook<Withdrawal> = async ({
   if (order === null) {
     errors.push({ path: "order", message: "Choose the Order this is for." });
   } else {
-    if (order.state !== "delivered") {
+    if (operation === "create" && order.state === "cancelled") {
       errors.push({
         path: "order",
-        message: "Only a Delivered Order can have a Withdrawal.",
+        message: "A Cancelled Order is already refunded in full.",
+      });
+    }
+
+    if (
+      isSet(withdrawal.receivedAt) &&
+      !isSet(withdrawal.refundedAt) &&
+      order.state !== "shipped" &&
+      order.state !== "delivered"
+    ) {
+      errors.push({
+        path: "receivedAt",
+        message:
+          "Its Pieces can only come back once the whole Order was sent. Cancel the Order instead.",
       });
     }
 
@@ -44,10 +61,10 @@ export const checkWithdrawal: CollectionBeforeChangeHook<Withdrawal> = async ({
     const { notifiedAt } = withdrawal;
 
     if (
+      order.state === "delivered" &&
       deliveredAt !== null &&
       notifiedAt !== undefined &&
-      new Date(notifiedAt).getTime() - new Date(deliveredAt).getTime() >
-        WITHDRAWAL_DAYS * DAY_MS
+      isPastWithdrawal(deliveredAt, new Date(notifiedAt))
     ) {
       errors.push({
         path: "notifiedAt",
@@ -74,6 +91,19 @@ export const checkWithdrawal: CollectionBeforeChangeHook<Withdrawal> = async ({
       errors.push({
         path: "pieces",
         message: "Each Piece can be listed once.",
+      });
+    }
+
+    const others = await withdrawalsOf(req.payload, order.id);
+
+    const elsewhere = new Set(
+      others.filter(({ id }) => id !== originalDoc?.id).flatMap(returnedPieces)
+    );
+
+    if (returned.some((piece) => piece !== undefined && elsewhere.has(piece))) {
+      errors.push({
+        path: "pieces",
+        message: "Another Withdrawal of this Order already has this Piece.",
       });
     }
   }

@@ -5,6 +5,8 @@ import type { OrderFulfilmentDeps } from "./order-fulfilment.server";
 import { createGuestAccess } from "./order-guest-access.server";
 import { createShipments } from "./shipments.server";
 import type { ShipmentsDeps } from "./shipments.server";
+import { createWithdrawalRequests } from "./withdrawal-request.server";
+import type { WithdrawalRequestDeps } from "./withdrawal-request.server";
 import { createWithdrawals } from "./withdrawals.server";
 import type { WithdrawalDeps } from "./withdrawals.server";
 
@@ -13,7 +15,8 @@ export type { CancelledBy } from "./order-cancellation.server";
 export type OrderLifecycleDeps = OrderCancellationDeps &
   OrderFulfilmentDeps &
   ShipmentsDeps &
-  WithdrawalDeps;
+  WithdrawalDeps &
+  WithdrawalRequestDeps;
 
 /** Everything that happens to an Order after payment, up to its Withdrawal. */
 export function createOrderLifecycle(deps: OrderLifecycleDeps) {
@@ -23,5 +26,6 @@ export function createOrderLifecycle(deps: OrderLifecycleDeps) {
     ...createShipments(deps),
     ...createGuestAccess(deps),
     ...createWithdrawals(deps),
+    ...createWithdrawalRequests(deps),
   };
 }
