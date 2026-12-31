@@ -21,6 +21,8 @@
       "invocation_logs": true,
     },
   },
+  // Only PostHog needs them. Cloudflare refuses a Worker with more than 60 MiB of source maps.
+  "upload_source_maps": false,
   "routes": [{ "pattern": "zeitless.com", "custom_domain": true }],
   // `.dev.vars` overrides these in `vp dev`. Secrets come from GitHub Actions, which uploads them
   // with each deploy (.github/workflows/deploy.yml).
