@@ -147,19 +147,15 @@ const appConfig = defineConfig(
         // Vite doesn't minify server builds by default. Minifying the Worker halves its
         // size, which shortens upload and startup.
         minify: true,
+        // For readable errors in PostHog, which each deploy sends them to. "hidden", as
+        // `public/.assetsignore` keeps the browser's maps off the shop.
+        sourcemap: "hidden",
       },
       resolve,
       server: {
         port: 3000,
       },
       environments: {
-        client: {
-          build: {
-            // For readable errors in PostHog. "hidden", as `public/.assetsignore` keeps the maps
-            // off the shop, so browsers couldn't load them.
-            sourcemap: "hidden",
-          },
-        },
         rsc: {
           optimizeDeps: {
             // The RSC environment runs in workerd, where Payload only pre-bundles `payload/*`.

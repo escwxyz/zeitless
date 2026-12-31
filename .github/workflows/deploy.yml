@@ -76,7 +76,7 @@ jobs:
         run: vp run build
 
       # Marks each bundle with an ID and uploads its source map under it, so this has to run on the
-      # files that get deployed. The maps stay, as Wrangler uploads the Worker's to Cloudflare too.
+      # files that get deployed. Cloudflare doesn't get the maps (wrangler.jsonc).
       # Trouble at PostHog doesn't hold up a deploy.
       - name: Send source maps to PostHog
         continue-on-error: true
