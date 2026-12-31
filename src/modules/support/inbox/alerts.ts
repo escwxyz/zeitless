@@ -31,36 +31,41 @@ function chime() {
 export const canAskToNotify = () =>
   "Notification" in globalThis && Notification.permission === "default";
 
-const LAST_TOLD = "inbox-last-told";
+const TOLD = "inbox-alerts-told";
 
 /** The same alert again this soon is another page's copy, or the visitor writing on. */
 const SAME_WITHIN_MS = 3000;
 
-const told = z.object({ alert: z.string(), at: z.number() });
+/** When Staff were last told of each alert. */
+const toldAt = z.record(z.string(), z.number()).catch({});
+
+/** What to remember if Staff should be told of this alert now, or `null` if they just were. */
+export function claimAlert(
+  stored: string | null,
+  { conversationId, reason }: InboxAlert,
+  now: number
+): string | null {
+  const alert = `${conversationId} ${reason}`;
+
+  const recent = Object.entries(
+    toldAt.parse(JSON.parse(stored ?? "{}"))
+  ).filter(([, at]) => now - at <= SAME_WITHIN_MS);
+
+  return recent.some(([told]) => told === alert)
+    ? null
+    : JSON.stringify(Object.fromEntries([...recent, [alert, now]]));
+}
 
 /**
  * Every open admin page hears of an alert. This lets one of them tell Staff: the one they are
  * looking at, if there is one.
  */
-export function inOnePage(
-  { conversationId, reason }: InboxAlert,
-  tell: () => void
-): void {
-  const alert = `${conversationId} ${reason}`;
-
+export function inOnePage(alert: InboxAlert, tell: () => void): void {
   const claim = () => {
-    const last = told.safeParse(
-      JSON.parse(localStorage.getItem(LAST_TOLD) ?? "null")
-    );
+    const claimed = claimAlert(localStorage.getItem(TOLD), alert, Date.now());
 
-    if (
-      last.data?.alert !== alert ||
-      Date.now() - last.data.at > SAME_WITHIN_MS
-    ) {
-      localStorage.setItem(
-        LAST_TOLD,
-        JSON.stringify({ alert, at: Date.now() } satisfies z.infer<typeof told>)
-      );
+    if (claimed !== null) {
+      localStorage.setItem(TOLD, claimed);
       tell();
     }
   };
@@ -68,7 +73,7 @@ export function inOnePage(
   setTimeout(
     () => {
       // One page at a time, so two can't both find it untold
-      void navigator.locks.request(LAST_TOLD, claim);
+      void navigator.locks.request(TOLD, claim);
     },
     document.hasFocus() ? 0 : 200
   );
