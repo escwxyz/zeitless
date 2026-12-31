@@ -15,6 +15,9 @@ import {
 } from "./assistant-limits";
 import { ANSWER_NOW } from "./instructions";
 
+/** The Assistant's own in AI Gateway, which logs nothing (README). */
+const GATEWAY = "zeitless";
+
 /** A model that doesn't answer in this time won't, and the visitor waits for it. */
 const TIMEOUT_MS = 30_000;
 
@@ -91,7 +94,7 @@ function meteredModel(ai: ModelRunner, onNeurons: (neurons: number) => void) {
         // Stops the model too, not only the reading of its answer
         signal: init?.signal ?? undefined,
         // Conversations are private, so the gateway keeps nothing of them
-        gateway: { id: "default", collectLog: false, skipCache: true },
+        gateway: { id: GATEWAY, collectLog: false, skipCache: true },
       });
 
       // Turned away before it reached the model, such as for too many requests at once

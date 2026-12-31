@@ -109,9 +109,14 @@ Each deploy sends its source maps to PostHog, so errors there show the original 
 7. In Resend, verify the domain of `EMAIL_FROM`, create an API key with **full access** (a sending-only key can't manage contacts), then run `gh secret set RESEND_API_KEY`. For the news, create a segment and run `gh variable set RESEND_SEGMENT_ID`, then create two **public** topics, Newsletter and Drop Announcements, that contacts are opted in to by default. That default can't be changed later.
 8. In Turnstile, create a widget for `zeitless.com`. Put its site key in `wrangler.jsonc` and run `gh secret set TURNSTILE_SECRET` with its secret.
 9. Right after the first deploy, open `https://zeitless.com/admin` and create the first admin. Until someone does, anyone can.
-10. Set up the Assistant's gateway, under **AI** > **AI Gateway** > **default**. Cloudflare creates it with the first answer if it isn't there.
-    - Under **Settings**, turn off **Logs** and **Cache Responses**. The Assistant's own requests already ask for neither, as Conversations are private.
-    - Under **Policies**, add one for everyone and every model with **Allow until capped**, 0.11 USD and the time window **Daily**, then publish it. It backs up the shop's own limit (ADR 0010). Other projects that use this gateway count too.
+10. Create the Assistant's gateway, `zeitless`, with Cloudflare's CLI (`bun add --global cf`, then `cf auth login`). It is separate from the account's other gateways, so nothing else uses up its requests per minute. Set `CLOUDFLARE_ACCOUNT_ID` first.
+
+    ```sh
+    cf ai-gateway gateways create --body '{"id":"zeitless","authentication":true,"collect_logs":false,"cache_ttl":0,"cache_invalidate_on_update":false,"rate_limiting_interval":60,"rate_limiting_limit":300,"rate_limiting_technique":"fixed","multiprovider_enabled":false}'
+    ```
+
+    It keeps no logs and caches nothing, as Conversations are private. With `multiprovider_enabled` off, the model only runs at Cloudflare. It needs no spending limit: the shop counts Neurons itself (ADR 0010).
+
 11. Run `bun run index:knowledge` to fill the Assistant's index with what is already in the database.
 12. Before turning the chat on under **Settings** > **Chat**, make sure the Privacy Policy covers it, and write FAQs for what the legal pages leave open, such as delivery times.
 
