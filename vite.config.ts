@@ -116,6 +116,26 @@ const testConfig = defineConfig({
   },
   test: {
     setupFiles: ["./src/test/setup.ts"],
+    sharedViteServer: false,
+    projects: [
+      {
+        // Most files share a Worker: loading Payload takes seconds, and src/test/setup.ts
+        // empties the storage between files
+        test: {
+          name: "shared",
+          include: ["src/**/*.test.{ts,tsx}"],
+          exclude: ["src/**/*.isolated.test.{ts,tsx}"],
+          isolate: false,
+        },
+      },
+      {
+        // Files that need modules loaded afresh, as they mock one or change what it reads from `env`
+        test: {
+          name: "isolated",
+          include: ["src/**/*.isolated.test.{ts,tsx}"],
+        },
+      },
+    ],
   },
   plugins: [
     cloudflareTest({

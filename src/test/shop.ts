@@ -375,6 +375,11 @@ let listing:
   | Promise<{ photo: string; brand: string; category: string }>
   | undefined;
 
+/** For the setup, which empties the database between test files. */
+export function forgetListing(): void {
+  listing = undefined;
+}
+
 /** One photo, Brand and Category every seeded Piece is listed with. */
 async function listingDetails(payload: BasePayload) {
   listing ??= (async () => {
