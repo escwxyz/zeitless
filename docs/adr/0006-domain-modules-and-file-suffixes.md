@@ -48,7 +48,8 @@ The groups follow the sections of `CONTEXT.md` and the shop's admin groups: what
 | `.type.ts` | Types only |
 | `.admin.tsx` | Payload admin components, referenced by path from collections and `payload.config.ts` |
 | `.component.tsx` | Storefront components that belong to one module |
-| `.test.ts` | Tests |
+| `.test.ts` | Tests. The files share a Worker, and storage is emptied between them |
+| `.isolated.test.ts` | Tests that need a Worker of their own, as they mock a module or change what one reads from `env` when it loads. Slower to start |
 
 A file without a suffix is pure, environment-free domain code (`prices.ts`, `currencies.ts`, `piece-state.ts`) that both client and server may import.
 
