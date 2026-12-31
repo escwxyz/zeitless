@@ -5,7 +5,7 @@ import type { Money } from "@/modules/ecommerce/pricing/money";
 import { convertedPrice } from "@/modules/ecommerce/pricing/prices";
 import type { ShippingZone } from "@/payload-types";
 
-import { EU_COUNTRIES } from "./countries";
+import { COUNTRY_OPTIONS, EU_COUNTRIES } from "./countries";
 
 export const dutiesOnDelivery = (country: string) => !EU_COUNTRIES.has(country);
 
@@ -53,6 +53,34 @@ export async function shippingRates(
       carrier: carrier ?? null,
       rate: { amount: convertedPrice(shippingRate, currency, rate), currency },
     }));
+}
+
+/** The countries the shop ships to, by name, which is every country `shippingFor` has a zone for. */
+export async function shippedCountries(
+  payload: BasePayload,
+  access: { overrideAccess: boolean }
+) {
+  const { docs } = await payload.find({
+    collection: "shipping-zones",
+    select: { active: true, countries: true, restOfWorld: true },
+    depth: 0,
+    pagination: false,
+    ...access,
+  });
+
+  const zoneOf = new Map<string, Pick<ShippingZone, "active">>(
+    docs.flatMap((zone) =>
+      (zone.countries ?? []).map((code) => [code, zone] as const)
+    )
+  );
+
+  const restOfWorld = docs.find((zone) => zone.restOfWorld === true);
+
+  return COUNTRY_OPTIONS.filter(({ value }) => {
+    const zone = zoneOf.get(value) ?? restOfWorld;
+
+    return zone !== undefined && isActive(zone);
+  });
 }
 
 /** Resolve the destination alongside the Exchange Rate. Only Checkout needs the zone ID. */

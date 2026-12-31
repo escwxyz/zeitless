@@ -122,7 +122,7 @@ An Order is always in exactly one of these states:
 
 **Shipment**: One parcel carrying some of an Order's Pieces to the Customer, with the carrier and tracking number Staff enter once it is sent. An Order has one or more Shipments, and each of its Pieces travels in exactly one of them, so it never has more Shipments than Pieces. _Avoid_: Delivery, package, parcel
 
-**Destination**: The country a visitor wants Orders shipped to, which they can set before they buy. Until they do, it is the country their connection comes from. It starts off the Cart's country, and prices show in its currency until the visitor chooses one, which no change of Destination then alters; the Order's address decides the Shipping Rate. _Avoid_: Location, region
+**Destination**: The country a visitor wants Orders shipped to, which they can set before they buy. It is always a country the shop ships to. Until they choose one, it is the country their connection comes from, or none if the shop doesn't ship there. It starts off the Cart's country, and prices show in its currency until the visitor chooses one, which no change of Destination then alters; the Order's address decides the Shipping Rate. _Avoid_: Location, region
 
 Import duties and taxes outside the EU are paid by the Customer on arrival; the shop never collects them.
 

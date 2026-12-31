@@ -11,7 +11,9 @@ import {
 
 import { relationId } from "@/lib/relations";
 import { asVisitor } from "@/lib/visitor.access";
+import { COUNTRY_OPTIONS } from "@/modules/ecommerce/shipping/countries";
 import {
+  shippedCountries,
   shippingFor,
   shippingRates,
 } from "@/modules/ecommerce/shipping/shipping-zones.server";
@@ -64,6 +66,21 @@ async function setUsdRate(rate: number) {
     data: { rate },
     overrideAccess: true,
   });
+}
+
+async function setActive(id: string, active: boolean) {
+  await shop.payload.update({
+    collection: "shipping-zones",
+    id,
+    data: { active },
+    overrideAccess: true,
+  });
+}
+
+async function offeredCountries() {
+  const countries = await shippedCountries(shop.payload, asVisitor);
+
+  return countries.map(({ value }) => value);
 }
 
 /** Runs `end` while one storage write fails, as a transient failure after the Checkout ended. */
@@ -1227,6 +1244,36 @@ describe("Checkout", () => {
         ).resolves.not.toBeNull();
       } finally {
         await shop.payload.update({ ...zone, data: { active: true } });
+      }
+    });
+
+    it("offers exactly the countries it has an active zone for", async () => {
+      await expect(offeredCountries()).resolves.toStrictEqual(
+        COUNTRY_OPTIONS.map(({ value }) => value)
+      );
+
+      try {
+        await setActive(zones.uk.id, false);
+
+        const withoutUk = await offeredCountries();
+
+        expect(withoutUk).not.toContain("GB");
+        expect(withoutUk).toHaveLength(COUNTRY_OPTIONS.length - 1);
+
+        await setActive(zones.uk.id, true);
+        await setActive(zones.world.id, false);
+
+        // Austria, France, Germany, Netherlands, United Kingdom
+        await expect(offeredCountries()).resolves.toStrictEqual([
+          "AT",
+          "FR",
+          "DE",
+          "NL",
+          "GB",
+        ]);
+      } finally {
+        await setActive(zones.uk.id, true);
+        await setActive(zones.world.id, true);
       }
     });
 

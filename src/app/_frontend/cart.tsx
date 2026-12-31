@@ -15,18 +15,16 @@ import {
 import { CheckoutSummary } from "@/components/shop/cart/checkout-summary";
 import { useCart, useRemoveFromCart } from "@/hooks/use-cart";
 import { getCartPieces } from "@/modules/ecommerce/catalogue/catalogue.function";
-import {
-  getCountries,
-  getShippingQuote,
-} from "@/modules/ecommerce/shipping/shipping.function";
+import { getShippingQuote } from "@/modules/ecommerce/shipping/shipping.function";
 import { countryCode } from "@/modules/ecommerce/shipping/shipping.schema";
 import { pageSeo } from "@/modules/system/site/seo";
 
 const route = getRouteApi("/_frontend/cart");
+const layout = getRouteApi("/_frontend");
 
 function CartPage() {
-  const { countries, country, pieces, missing, currency, quote } =
-    route.useLoaderData();
+  const { country, pieces, missing, currency, quote } = route.useLoaderData();
+  const { countries } = layout.useLoaderData();
 
   const { currentUser } = route.useRouteContext();
   const navigate = route.useNavigate();
@@ -114,23 +112,23 @@ function CartPage() {
 export const Route = createFileRoute("/_frontend/cart")({
   ssr: false,
   validateSearch: z.object({
-    // Chosen for this Cart only. An unknown one falls back to the visitor's destination.
+    // Chosen for this Cart only. One the shop doesn't ship to falls back to the visitor's destination.
     country: countryCode.optional().catch(undefined),
   }),
   loaderDeps: ({ search }) => search,
   loader: async ({ deps, parentMatchPromise }) => {
     const ids = readStoredCart();
     const { loaderData: shell } = await parentMatchPromise;
-    const country = deps.country ?? shell?.destination?.country;
 
-    const [countries, cart, quote] = await Promise.all([
-      getCountries(),
+    const chosen = shell?.countries.find(({ value }) => value === deps.country);
+    const country = chosen?.value ?? shell?.destination?.country;
+
+    const [cart, quote] = await Promise.all([
       getCartPieces({ data: { ids } }),
       country === undefined ? null : getShippingQuote({ data: { country } }),
     ]);
 
     return {
-      countries,
       country,
       ...cart,
       missing: missingFrom(ids, cart.pieces),
