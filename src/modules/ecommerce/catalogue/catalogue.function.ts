@@ -61,9 +61,9 @@ export const getShell = createServerFn({ method: "GET" }).handler(async () => {
     countries,
     // None for a visitor from a country the shop doesn't ship to, until they choose another
     destination:
-      destination === undefined
+      country === null || destination === undefined
         ? null
-        : { country: destination.value, name: destination.label },
+        : { country, name: destination.label },
     // The live shop's address in every environment, so a copy of the site never claims a page
     site: { ...site, url: env.SHOP_URL },
     consent: readConsent(),
