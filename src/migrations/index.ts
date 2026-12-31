@@ -18,9 +18,10 @@ import * as migration_20261227_195001_search_keywords from './20261227_195001_se
 import * as migration_20261227_200000_shop_category_urls from './20261227_200000_shop_category_urls';
 import * as migration_20261229_220700_seo_meta from './20261229_220700_seo_meta';
 import * as migration_20261231_072423_withdrawals_from_customers from './20261231_072423_withdrawals_from_customers';
-import * as migration_20261231_080100_conversations from './20261231_080100_conversations';
-import * as migration_20261231_080200_knowledge from './20261231_080200_knowledge';
-import * as migration_20261231_080300_assistant from './20261231_080300_assistant';
+import * as migration_20261231_100722_shipping_zone_active from './20261231_100722_shipping_zone_active';
+import * as migration_20261231_110100_conversations from './20261231_110100_conversations';
+import * as migration_20261231_110200_knowledge from './20261231_110200_knowledge';
+import * as migration_20261231_110300_assistant from './20261231_110300_assistant';
 
 export const migrations = [
   {
@@ -124,18 +125,23 @@ export const migrations = [
     name: '20261231_072423_withdrawals_from_customers',
   },
   {
-    up: migration_20261231_080100_conversations.up,
-    down: migration_20261231_080100_conversations.down,
-    name: '20261231_080100_conversations',
+    up: migration_20261231_100722_shipping_zone_active.up,
+    down: migration_20261231_100722_shipping_zone_active.down,
+    name: '20261231_100722_shipping_zone_active',
   },
   {
-    up: migration_20261231_080200_knowledge.up,
-    down: migration_20261231_080200_knowledge.down,
-    name: '20261231_080200_knowledge',
+    up: migration_20261231_110100_conversations.up,
+    down: migration_20261231_110100_conversations.down,
+    name: '20261231_110100_conversations',
   },
   {
-    up: migration_20261231_080300_assistant.up,
-    down: migration_20261231_080300_assistant.down,
-    name: '20261231_080300_assistant'
+    up: migration_20261231_110200_knowledge.up,
+    down: migration_20261231_110200_knowledge.down,
+    name: '20261231_110200_knowledge',
+  },
+  {
+    up: migration_20261231_110300_assistant.up,
+    down: migration_20261231_110300_assistant.down,
+    name: '20261231_110300_assistant'
   },
 ];

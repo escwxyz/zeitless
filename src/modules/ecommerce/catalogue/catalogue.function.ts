@@ -18,7 +18,8 @@ export const getShell = createServerFn({ method: "GET" }).handler(async () => {
     { readConsent },
     { visitorCountry },
     { chosenCurrency },
-    { countryName },
+    { shippedCountries },
+    { asVisitor },
     { analyticsProject },
     { readChatSettings },
     { holdsChat },
@@ -32,28 +33,37 @@ export const getShell = createServerFn({ method: "GET" }).handler(async () => {
     import("@/modules/system/consent/consent.server"),
     import("@/modules/ecommerce/shipping/visitor-country.server"),
     import("@/modules/ecommerce/pricing/visitor-currency.server"),
-    import("@/modules/ecommerce/shipping/countries"),
+    import("@/modules/ecommerce/shipping/shipping-zones.server"),
+    import("@/lib/visitor.access"),
     import("@/modules/system/analytics/analytics.server"),
     import("@/modules/support/settings/chat-settings.server"),
     import("@/modules/support/conversations/chat-request.server"),
     import("@/modules/support/assistant/runtime.server"),
   ]);
 
-  const [shell, site, chat] = await Promise.all([
+  const [shell, site, chat, countries] = await Promise.all([
     visitorCatalogue().then(async (catalogue) => await catalogue.shell()),
     shopPayload().then(readSite),
     shopPayload().then(readChatSettings),
+    shopPayload().then(
+      async (payload) => await shippedCountries(payload, asVisitor)
+    ),
   ]);
 
   const country = visitorCountry();
+  const destination = countries.find(({ value }) => value === country);
 
   return {
     ...shell,
     // Otherwise it follows their country
     currencyChosen: chosenCurrency() === shell.currency,
     // Named here, as a browser may name a country differently from the server
+    countries,
+    // None for a visitor from a country the shop doesn't ship to, until they choose another
     destination:
-      country === null ? null : { country, name: countryName(country) },
+      destination === undefined
+        ? null
+        : { country: destination.value, name: destination.label },
     // The live shop's address in every environment, so a copy of the site never claims a page
     site: { ...site, url: env.SHOP_URL },
     consent: readConsent(),

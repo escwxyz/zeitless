@@ -36,7 +36,6 @@ import { defaultCurrency } from "@/modules/ecommerce/pricing/currencies";
 import type { Currency } from "@/modules/ecommerce/pricing/currencies";
 import { setCurrency } from "@/modules/ecommerce/pricing/currency.function";
 
-import { COUNTRY_OPTIONS } from "./countries";
 import { setDestination } from "./destination.function";
 
 const layout = getRouteApi("/_frontend");
@@ -47,19 +46,21 @@ const COUNTRY_KEYWORDS = new Map<string, string[]>([
   ["US", ["USA", "America"]],
 ]);
 
-const countryLabel = (code: string) =>
-  COUNTRY_OPTIONS.find(({ value }) => value === code)?.label ?? code;
-
 /** A button showing the chosen country, which opens a list to search. */
 function CountryChoice({
+  countries,
   value,
   onChange,
 }: {
+  countries: readonly { value: string; label: string }[];
   value: string | null;
   onChange: (value: string | null) => void;
 }) {
   const [button, setButton] = useState<HTMLButtonElement | null>(null);
   const [query, setQuery] = useState("");
+
+  const countryLabel = (code: string) =>
+    countries.find((option) => option.value === code)?.label ?? code;
 
   return (
     <Combobox
@@ -112,10 +113,10 @@ function CountryChoice({
           placeholder="Search countries"
         />
         <ComboboxEmpty className="text-ink-secondary text-sm not-empty:px-3.5 not-empty:py-4">
-          No country matches your search.
+          No country we ship to matches your search.
         </ComboboxEmpty>
         <ComboboxList className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-1">
-          {COUNTRY_OPTIONS.map((option) => (
+          {countries.map((option) => (
             <ComboboxItem
               key={option.value}
               keywords={COUNTRY_KEYWORDS.get(option.value)}
@@ -202,7 +203,10 @@ function DestinationForm({ onSaved }: { onSaved: () => void }) {
   const [failed, setFailed] = useState(false);
 
   const country =
-    newCountry ?? cartCountry ?? shell.destination?.country ?? null;
+    newCountry ??
+    shell.countries.find(({ value }) => value === cartCountry)?.value ??
+    shell.destination?.country ??
+    null;
 
   // What they will see once saved: a currency they never chose follows the country
   const currentCurrency =
@@ -246,7 +250,11 @@ function DestinationForm({ onSaved }: { onSaved: () => void }) {
         void save();
       }}
     >
-      <CountryChoice onChange={setNewCountry} value={country} />
+      <CountryChoice
+        countries={shell.countries}
+        onChange={setNewCountry}
+        value={country}
+      />
       <CurrencyChoice
         currencies={shell.currencies}
         onChange={setNewCurrency}
