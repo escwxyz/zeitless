@@ -1,8 +1,10 @@
 import type { BasePayload, RequestContext } from "payload";
 
+import { asVisitor } from "@/lib/visitor.access";
 import type { Currency } from "@/modules/ecommerce/pricing/currencies";
 import type { Money } from "@/modules/ecommerce/pricing/money";
 import { convertedPrice } from "@/modules/ecommerce/pricing/prices";
+import { AN_HOUR, keep } from "@/modules/system/kept-data/kept-data.server";
 import type { ShippingZone } from "@/payload-types";
 
 import { COUNTRY_OPTIONS, EU_COUNTRIES } from "./countries";
@@ -11,6 +13,29 @@ export const dutiesOnDelivery = (country: string) => !EU_COUNTRIES.has(country);
 
 /** Whether the shop ships to this zone. Staff can turn one off without deleting it. */
 const isActive = ({ active }: Pick<ShippingZone, "active">) => active !== false;
+
+// For showing rates and countries. Checkout reads its zone itself, with `shippingFor`.
+const keptZones = keep(
+  { of: ["shipping-zones"], atMost: AN_HOUR },
+  async (payload) => {
+    const { docs } = await payload.find({
+      collection: "shipping-zones",
+      select: {
+        name: true,
+        active: true,
+        carrier: true,
+        countries: true,
+        shippingRate: true,
+        restOfWorld: true,
+      },
+      depth: 0,
+      pagination: false,
+      ...asVisitor,
+    });
+
+    return docs;
+  }
+);
 
 /** What a Customer sees of a Shipping Zone before saying where they are. */
 export interface ShippingRateView {
@@ -23,24 +48,11 @@ export interface ShippingRateView {
 /** The rate of every Shipping Zone the shop ships to, cheapest first, with the rest of the world last. */
 export async function shippingRates(
   payload: BasePayload,
-  { currency, rate }: { currency: Currency; rate: number },
-  access: { overrideAccess: boolean; context?: RequestContext }
+  { currency, rate }: { currency: Currency; rate: number }
 ): Promise<ShippingRateView[]> {
-  const { docs } = await payload.find({
-    collection: "shipping-zones",
-    select: {
-      name: true,
-      active: true,
-      carrier: true,
-      shippingRate: true,
-      restOfWorld: true,
-    },
-    depth: 0,
-    pagination: false,
-    ...access,
-  });
+  const zones = await keptZones(payload);
 
-  return docs
+  return zones
     .filter(isActive)
     .toSorted(
       (a, b) =>
@@ -56,25 +68,16 @@ export async function shippingRates(
 }
 
 /** The countries the shop ships to, by name, which is every country `shippingFor` has a zone for. */
-export async function shippedCountries(
-  payload: BasePayload,
-  access: { overrideAccess: boolean }
-) {
-  const { docs } = await payload.find({
-    collection: "shipping-zones",
-    select: { active: true, countries: true, restOfWorld: true },
-    depth: 0,
-    pagination: false,
-    ...access,
-  });
+export async function shippedCountries(payload: BasePayload) {
+  const zones = await keptZones(payload);
 
   const zoneOf = new Map<string, Pick<ShippingZone, "active">>(
-    docs.flatMap((zone) =>
+    zones.flatMap((zone) =>
       (zone.countries ?? []).map((code) => [code, zone] as const)
     )
   );
 
-  const restOfWorld = docs.find((zone) => zone.restOfWorld === true);
+  const restOfWorld = zones.find((zone) => zone.restOfWorld === true);
 
   return COUNTRY_OPTIONS.filter(({ value }) => {
     const zone = zoneOf.get(value) ?? restOfWorld;

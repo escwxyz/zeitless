@@ -78,7 +78,7 @@ async function setActive(id: string, active: boolean) {
 }
 
 async function offeredCountries() {
-  const countries = await shippedCountries(shop.payload, asVisitor);
+  const countries = await shippedCountries(shop.payload);
 
   return countries.map(({ value }) => value);
 }
@@ -1201,11 +1201,10 @@ describe("Checkout", () => {
           )
         ).rejects.toMatchObject({ code: "no-shipping" });
 
-        const rates = await shippingRates(
-          shop.payload,
-          { currency: "EUR", rate: 1 },
-          asVisitor
-        );
+        const rates = await shippingRates(shop.payload, {
+          currency: "EUR",
+          rate: 1,
+        });
 
         expect(rates.map((rate) => rate.zone)).toStrictEqual([
           "Germany",

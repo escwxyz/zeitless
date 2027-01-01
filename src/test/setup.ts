@@ -6,6 +6,7 @@ import { overrideCommerceDeps } from "@/modules/ecommerce/commerce/runtime.serve
 import { overrideAssistant } from "@/modules/support/assistant/runtime.server";
 import { overrideKnowledgeDeps } from "@/modules/support/knowledge/runtime.server";
 import { overrideSupportDeps } from "@/modules/support/runtime.server";
+import { forgetKeptData } from "@/modules/system/kept-data/kept-data.server";
 import config from "@/payload.config";
 
 import { migrateTestDatabase } from "./migrations";
@@ -16,6 +17,7 @@ import { forgetListing } from "./shop";
 beforeAll(async () => {
   await reset();
   forgetListing();
+  forgetKeptData();
 
   await migrateTestDatabase(await getPayload({ config }));
 });

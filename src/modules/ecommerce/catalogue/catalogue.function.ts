@@ -19,9 +19,8 @@ export const getShell = createServerFn({ method: "GET" }).handler(async () => {
     { visitorCountry },
     { chosenCurrency },
     { shippedCountries },
-    { asVisitor },
     { analyticsProject },
-    { readChatSettings },
+    { keptChatSettings },
     { holdsChat },
     { isSwitchedOn },
   ] = await Promise.all([
@@ -34,7 +33,6 @@ export const getShell = createServerFn({ method: "GET" }).handler(async () => {
     import("@/modules/ecommerce/shipping/visitor-country.server"),
     import("@/modules/ecommerce/pricing/visitor-currency.server"),
     import("@/modules/ecommerce/shipping/shipping-zones.server"),
-    import("@/lib/visitor.access"),
     import("@/modules/system/analytics/analytics.server"),
     import("@/modules/support/settings/chat-settings.server"),
     import("@/modules/support/conversations/chat-request.server"),
@@ -44,10 +42,8 @@ export const getShell = createServerFn({ method: "GET" }).handler(async () => {
   const [shell, site, chat, countries] = await Promise.all([
     visitorCatalogue().then(async (catalogue) => await catalogue.shell()),
     shopPayload().then(readSite),
-    shopPayload().then(readChatSettings),
-    shopPayload().then(
-      async (payload) => await shippedCountries(payload, asVisitor)
-    ),
+    shopPayload().then(keptChatSettings),
+    shopPayload().then(shippedCountries),
   ]);
 
   const country = visitorCountry();

@@ -1,4 +1,4 @@
-import type { BasePayload, Where } from "payload";
+import type { BasePayload } from "payload";
 
 import { pageNotFound } from "@/lib/not-found";
 import { relationId } from "@/lib/relations";
@@ -11,12 +11,21 @@ import { readPageMeta } from "@/modules/system/site/page-meta.server";
 import { brandSlugs } from "./catalogue.schema";
 import type { CatalogueFilters } from "./catalogue.schema";
 import { categoryAndDescendants, categoryTree } from "./category-tree";
-import { ARCHIVED_PIECE_STATES, LISTED_PIECE_STATES } from "./piece-state";
+import {
+  countPieces,
+  findPieces,
+  pageOfPieces,
+  piecesById,
+} from "./piece-lists.server";
+import {
+  ARCHIVED_PIECE_STATES,
+  LISTED_PIECE_STATES,
+  PUBLIC_PIECE_STATES,
+} from "./piece-state";
 import { DROP_SUMMARY_FIELDS, PIECE_FIELDS } from "./piece-view";
 import type { DropSummary, PublicPiece } from "./piece-view";
 import { pieceViews } from "./piece-view.server";
-
-const PAGE_SIZE = 24;
+import { keptBrands, keptCategories, keptStyles } from "./taxonomy.server";
 
 /** How many other Pieces a Piece's page shows. */
 const RELATED_PIECES = 4;
@@ -44,54 +53,12 @@ const facet = (docs: readonly { slug: string; name: string }[]) =>
  * one exception: see `pieceViews`.
  */
 export function createCatalogue(payload: BasePayload, pricing: Pricing) {
-  async function pageOfPieces(
-    where: Where,
-    sort: "-createdAt" | "title",
-    page = 1
-  ) {
-    const { docs, totalPages, totalDocs } = await payload.find({
-      collection: "pieces",
-      where,
-      select: PIECE_FIELDS,
-      depth: 0,
-      // Publication timestamps and titles can tie across page boundaries.
-      sort: [sort, "id"],
-      limit: PAGE_SIZE,
-      page,
-      ...asVisitor,
-    });
-
-    return {
-      pieces: await pieceViews(payload, docs, pricing),
-      pagination: { page, totalPages, totalPieces: totalDocs },
-    };
-  }
-
   /** Every Brand, Category and Style, and the filter options they make. */
   async function readTaxonomy() {
-    const options = {
-      depth: 0,
-      pagination: false,
-      sort: "name",
-      ...asVisitor,
-    } as const;
-
     const [brands, categories, styles] = await Promise.all([
-      payload.find({
-        collection: "brands",
-        select: { name: true, slug: true },
-        ...options,
-      }),
-      payload.find({
-        collection: "categories",
-        select: { name: true, slug: true, parent: true },
-        ...options,
-      }),
-      payload.find({
-        collection: "styles",
-        select: { name: true, slug: true },
-        ...options,
-      }),
+      keptBrands(payload),
+      keptCategories(payload),
+      keptStyles(payload),
     ]);
 
     return {
@@ -99,9 +66,9 @@ export function createCatalogue(payload: BasePayload, pricing: Pricing) {
       categories,
       styles,
       facets: {
-        brands: facet(brands.docs),
-        categories: categoryTree(categories.docs),
-        styles: facet(styles.docs),
+        brands: facet(brands),
+        categories: categoryTree(categories),
+        styles: facet(styles),
       },
     };
   }
@@ -115,6 +82,7 @@ export function createCatalogue(payload: BasePayload, pricing: Pricing) {
       depth: 0,
       sort: "releaseAt",
       limit: 1,
+      pagination: false,
       ...asVisitor,
     });
 
@@ -132,17 +100,13 @@ export function createCatalogue(payload: BasePayload, pricing: Pricing) {
 
   /** What every page's header, footer, menu and filters show. */
   async function shell() {
-    const [{ facets }, { totalDocs }, drop] = await Promise.all([
+    const [{ facets }, piecesOnLine, drop] = await Promise.all([
       readTaxonomy(),
-      payload.count({
-        collection: "pieces",
-        where: { state: { equals: "available" } },
-        ...asVisitor,
-      }),
+      countPieces(payload, { states: ["available"] }),
       nextDrop(),
     ]);
 
-    return { piecesOnLine: totalDocs, nextDrop: drop, facets, ...pricing };
+    return { piecesOnLine, nextDrop: drop, facets, ...pricing };
   }
 
   async function browse(filters: CatalogueFilters) {
@@ -150,63 +114,49 @@ export function createCatalogue(payload: BasePayload, pricing: Pricing) {
 
     const selectedBrands = new Set(brandSlugs(filters.brand));
 
-    const brandIds = brands.docs
+    const brandIds = brands
       .filter(({ slug }) => selectedBrands.has(slug))
       .map(({ id }) => id);
 
-    // A Category includes every one under it
-    const categoryIds =
-      filters.category === undefined
-        ? undefined
-        : categoryAndDescendants(
-            categories.docs,
-            bySlug(categories.docs, filters.category) ?? ""
-          );
-
-    const visible =
-      filters.archive === true ? ARCHIVED_PIECE_STATES : LISTED_PIECE_STATES;
-
-    const results = await pageOfPieces(
+    const { docs, pagination } = await pageOfPieces(
+      payload,
       {
-        and: [
-          { state: { in: [...visible] } },
-          ...(selectedBrands.size === 0 ? [] : [{ brands: { in: brandIds } }]),
-          ...(categoryIds === undefined
-            ? []
-            : [{ category: { in: categoryIds } }]),
-          ...(filters.style === undefined
-            ? []
-            : [{ styles: { in: [bySlug(styles.docs, filters.style) ?? ""] } }]),
-          ...(filters.season === undefined
-            ? []
-            : [
-                {
-                  "season.year": {
-                    equals: Number(filters.season.slice(0, 4)),
-                  },
-                },
-                { "season.half": { equals: filters.season.slice(4) } },
-              ]),
-          ...(filters.era === undefined
-            ? []
-            : [{ era: { equals: filters.era } }]),
-          ...(filters.size === undefined
-            ? []
-            : [{ sizeLabel: { equals: filters.size } }]),
-          ...(filters.condition === undefined
-            ? []
-            : [{ condition: { equals: filters.condition } }]),
-          ...(filters.fit === undefined
-            ? []
-            : [{ fit: { equals: filters.fit } }]),
-        ],
+        states:
+          filters.archive === true
+            ? ARCHIVED_PIECE_STATES
+            : LISTED_PIECE_STATES,
+        brandIds: selectedBrands.size === 0 ? undefined : brandIds,
+        // An unknown Category or Style matches nothing. A Category includes every one under it.
+        categoryIds:
+          filters.category === undefined
+            ? undefined
+            : categoryAndDescendants(
+                categories,
+                bySlug(categories, filters.category) ?? ""
+              ),
+        styleId:
+          filters.style === undefined
+            ? undefined
+            : (bySlug(styles, filters.style) ?? ""),
+        season:
+          filters.season === undefined
+            ? undefined
+            : {
+                year: Number(filters.season.slice(0, 4)),
+                half: filters.season.slice(4),
+              },
+        era: filters.era,
+        size: filters.size,
+        condition: filters.condition,
+        fit: filters.fit,
       },
-      "-createdAt",
+      "newest",
       filters.page
     );
 
     return {
-      ...results,
+      pieces: await pieceViews(payload, docs, pricing),
+      pagination,
       ...pricing,
       facets,
     };
@@ -224,6 +174,7 @@ export function createCatalogue(payload: BasePayload, pricing: Pricing) {
       },
       depth: 0,
       limit: 1,
+      pagination: false,
       ...asVisitor,
     });
 
@@ -233,8 +184,13 @@ export function createCatalogue(payload: BasePayload, pricing: Pricing) {
       pageNotFound();
     }
 
-    const [results, meta] = await Promise.all([
-      pageOfPieces({ drop: { equals: drop.id } }, "title", page),
+    const [{ docs: pieces, pagination }, meta] = await Promise.all([
+      pageOfPieces(
+        payload,
+        { states: PUBLIC_PIECE_STATES, dropId: drop.id },
+        "title",
+        page
+      ),
       readPageMeta(payload, drop.meta),
     ]);
 
@@ -248,7 +204,8 @@ export function createCatalogue(payload: BasePayload, pricing: Pricing) {
         dropLimit: drop.dropLimit ?? null,
       },
       meta,
-      ...results,
+      pieces: await pieceViews(payload, pieces, pricing),
+      pagination,
       ...pricing,
     };
   }
@@ -260,36 +217,17 @@ export function createCatalogue(payload: BasePayload, pricing: Pricing) {
   async function moreLike({ id, styles }: PublicPiece) {
     const styleId = relationId(styles?.[0]);
 
-    const [{ docs }, style] = await Promise.all([
-      payload.find({
-        collection: "pieces",
-        where: {
-          and: [
-            { id: { not_equals: id } },
-            { state: { in: [...LISTED_PIECE_STATES] } },
-            ...(styleId === undefined ? [] : [{ styles: { in: [styleId] } }]),
-          ],
-        },
-        select: PIECE_FIELDS,
-        depth: 0,
-        sort: ["-createdAt", "id"],
-        limit: RELATED_PIECES,
-        ...asVisitor,
-      }),
-      styleId === undefined
-        ? null
-        : payload.findByID({
-            collection: "styles",
-            id: styleId,
-            select: { slug: true },
-            depth: 0,
-            disableErrors: true,
-            ...asVisitor,
-          }),
+    const [docs, known] = await Promise.all([
+      findPieces(
+        payload,
+        { states: LISTED_PIECE_STATES, styleId, exceptId: id },
+        { order: "newest", limit: RELATED_PIECES }
+      ),
+      keptStyles(payload),
     ]);
 
     return {
-      style: style?.slug,
+      style: known.find((style) => style.id === styleId)?.slug,
       pieces: await pieceViews(payload, docs, pricing),
     };
   }
@@ -298,19 +236,9 @@ export function createCatalogue(payload: BasePayload, pricing: Pricing) {
   async function categoryOf({ category }: PublicPiece) {
     const id = relationId(category);
 
-    const doc =
-      id === undefined
-        ? null
-        : await payload.findByID({
-            collection: "categories",
-            id,
-            select: { slug: true },
-            depth: 0,
-            disableErrors: true,
-            ...asVisitor,
-          });
+    const categories = await keptCategories(payload);
 
-    return doc?.slug;
+    return categories.find((doc) => doc.id === id)?.slug;
   }
 
   async function piece(slug: string) {
@@ -320,6 +248,7 @@ export function createCatalogue(payload: BasePayload, pricing: Pricing) {
       select: { ...PIECE_FIELDS, meta: true },
       depth: 0,
       limit: 1,
+      pagination: false,
       ...asVisitor,
     });
 
@@ -333,7 +262,7 @@ export function createCatalogue(payload: BasePayload, pricing: Pricing) {
       pieceViews(payload, [doc], pricing),
       categoryOf(doc),
       moreLike(doc),
-      shippingRates(payload, pricing, asVisitor),
+      shippingRates(payload, pricing),
       readPageMeta(payload, doc.meta),
     ]);
 
@@ -347,54 +276,36 @@ export function createCatalogue(payload: BasePayload, pricing: Pricing) {
     };
   }
 
-  async function piecesById(ids: string[]) {
-    if (ids.length === 0) {
-      return [];
-    }
-
-    const { docs } = await payload.find({
-      collection: "pieces",
-      where: { id: { in: ids } },
-      select: PIECE_FIELDS,
-      depth: 0,
-      sort: ["-createdAt", "id"],
-      pagination: false,
-      ...asVisitor,
-    });
-
-    return docs;
-  }
-
   async function cart(ids: string[]) {
     return {
-      pieces: await pieceViews(payload, await piecesById(ids), pricing),
+      pieces: await pieceViews(
+        payload,
+        await piecesById(payload, ids),
+        pricing
+      ),
       ...pricing,
     };
   }
 
   async function home() {
-    const [story, { docs }] = await Promise.all([
+    const [story, docs] = await Promise.all([
       createJournal(payload, pricing).coverStory(),
-      payload.find({
-        collection: "pieces",
-        where: {
-          and: [
-            { state: { equals: "available" } },
-            { photos: { exists: true } },
-          ],
-        },
-        select: PIECE_FIELDS,
-        depth: 0,
-        sort: ["-createdAt", "id"],
-        limit: HOME_PIECES,
-        ...asVisitor,
-      }),
+      findPieces(
+        payload,
+        { states: ["available"] },
+        { order: "newest", limit: HOME_PIECES }
+      ),
     ]);
 
     // Resolve shared photos, prices and Brands once, even when the Article features new arrivals.
     const ids = story?.pieceIds ?? [];
     const latest = new Set(docs.map(({ id }) => id));
-    const others = await piecesById(ids.filter((id) => !latest.has(id)));
+
+    const others = await piecesById(
+      payload,
+      ids.filter((id) => !latest.has(id))
+    );
+
     const views = await pieceViews(payload, [...docs, ...others], pricing);
     const byId = new Map(views.map((view) => [view.id, view]));
     const mentioned = ids.flatMap((id) => byId.get(id) ?? []);

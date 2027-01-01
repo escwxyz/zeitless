@@ -26,6 +26,7 @@ export async function readBrand(payload: BasePayload, slug: string) {
     },
     depth: 1,
     limit: 1,
+    pagination: false,
     ...asVisitor,
   });
 
