@@ -1,49 +1,36 @@
 import { describe, expect, it } from "vite-plus/test";
 
+import { blankAddress } from "@/modules/ecommerce/shipping/address.schema";
+
 import { deliverySchema } from "./checkout.schema";
 
 const delivery = {
   email: "jo@example.com",
-  name: " Jo ",
-  line1: "1 Main St",
-  line2: "",
-  postalCode: "",
-  city: "Dublin",
-  region: "",
-  country: "IE",
+  shippingAddress: {
+    ...blankAddress("IE"),
+    name: "Jo",
+    line1: "1 Main St",
+    city: "Dublin",
+  },
+  invoiceAddress: null,
 };
 
-const problems = (input: typeof delivery) =>
-  deliverySchema.safeParse(input).error?.issues.map(({ path }) => path[0]);
-
 describe("Delivery details", () => {
-  it("trims text and leaves out what is empty", () => {
-    expect(deliverySchema.parse(delivery)).toStrictEqual({
-      email: "jo@example.com",
-      name: "Jo",
-      line1: "1 Main St",
-      line2: undefined,
-      postalCode: undefined,
-      city: "Dublin",
-      region: undefined,
-      country: "IE",
+  it("needs no invoice address when it is the shipping address", () => {
+    expect(deliverySchema.safeParse(delivery).success).toBeTruthy();
+  });
+
+  it("checks an invoice address of its own", () => {
+    const { error } = deliverySchema.safeParse({
+      ...delivery,
+      invoiceAddress: blankAddress("FR"),
     });
-  });
 
-  it("asks for a postal code and region only where addresses need them", () => {
-    expect(problems({ ...delivery, country: "DE" })).toStrictEqual([
-      "postalCode",
-    ]);
-    expect(problems({ ...delivery, country: "US" })).toStrictEqual([
-      "postalCode",
-      "region",
-    ]);
-  });
-
-  it("refuses blank text and an unknown country", () => {
-    expect(problems({ ...delivery, name: "  ", country: "XX" })).toStrictEqual([
-      "name",
-      "country",
+    expect(error?.issues.map(({ path }) => path.join("."))).toStrictEqual([
+      "invoiceAddress.name",
+      "invoiceAddress.line1",
+      "invoiceAddress.city",
+      "invoiceAddress.postalCode",
     ]);
   });
 });

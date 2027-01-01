@@ -15,6 +15,7 @@ import {
 import { CheckoutSummary } from "@/components/shop/cart/checkout-summary";
 import { useCart, useRemoveFromCart } from "@/hooks/use-cart";
 import { getCartPieces } from "@/modules/ecommerce/catalogue/catalogue.function";
+import { getAccountAddresses } from "@/modules/ecommerce/shipping/account-addresses.function";
 import { getShippingQuote } from "@/modules/ecommerce/shipping/shipping.function";
 import { countryCode } from "@/modules/ecommerce/shipping/shipping.schema";
 import { pageSeo } from "@/modules/system/site/seo";
@@ -23,7 +24,9 @@ const route = getRouteApi("/_frontend/cart");
 const layout = getRouteApi("/_frontend");
 
 function CartPage() {
-  const { country, pieces, missing, currency, quote } = route.useLoaderData();
+  const { addresses, country, pieces, missing, currency, quote } =
+    route.useLoaderData();
+
   const { countries } = layout.useLoaderData();
 
   const { currentUser } = route.useRouteContext();
@@ -90,6 +93,7 @@ function CartPage() {
           <CartLineItems onRemove={remove} pieces={buyable} />
           <CheckoutSummary
             accountEmail={currentUser?.email}
+            addresses={addresses}
             buyable={buyable}
             countries={countries}
             country={country ?? ""}
@@ -112,16 +116,23 @@ function CartPage() {
 export const Route = createFileRoute("/_frontend/cart")({
   ssr: false,
   validateSearch: z.object({
-    // Chosen for this Cart only. One the shop doesn't ship to falls back to the visitor's destination.
+    // Chosen for this Cart only. One the shop doesn't ship to falls back to the Account's address,
+    // then to the visitor's destination.
     country: countryCode.optional().catch(undefined),
   }),
   loaderDeps: ({ search }) => search,
-  loader: async ({ deps, parentMatchPromise }) => {
+  loader: async ({ context, deps, parentMatchPromise }) => {
     const ids = readStoredCart();
-    const { loaderData: shell } = await parentMatchPromise;
 
-    const chosen = shell?.countries.find(({ value }) => value === deps.country);
-    const country = chosen?.value ?? shell?.destination?.country;
+    const [{ loaderData: shell }, addresses] = await Promise.all([
+      parentMatchPromise,
+      context.currentUser === null ? null : getAccountAddresses(),
+    ]);
+
+    const country =
+      [deps.country, addresses?.shippingAddress?.country].find(
+        (code) => shell?.countries.some(({ value }) => value === code) === true
+      ) ?? shell?.destination?.country;
 
     const [cart, quote] = await Promise.all([
       getCartPieces({ data: { ids } }),
@@ -129,6 +140,7 @@ export const Route = createFileRoute("/_frontend/cart")({
     ]);
 
     return {
+      addresses,
       country,
       ...cart,
       missing: missingFrom(ids, cart.pieces),

@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 
+import { AddressLines } from "@/components/shop/address/address-lines";
 import { LocalTime } from "@/components/shop/local-time";
 import type { OrderView } from "@/modules/ecommerce/orders/order-view.server";
 import { formatMoney } from "@/modules/ecommerce/pricing/money";
@@ -54,29 +55,22 @@ export function Receipt({ order }: { order: OrderView }) {
   );
 }
 
-const regions = new Intl.DisplayNames(["en"], { type: "region" });
-
-function ShippingAddress({
-  address,
-}: {
-  address: OrderView["shippingAddress"];
-}) {
-  const lines = [
-    address.name,
-    address.line1,
-    address.line2,
-    [address.postalCode, address.city, address.region]
-      .filter((part) => part !== null && part !== undefined && part !== "")
-      .join(" "),
-    regions.of(address.country),
-  ].filter((line) => line !== null && line !== undefined && line !== "");
-
+/** Where the Order ships to and who it is invoiced to. */
+export function OrderAddresses({ order }: { order: OrderView }) {
   return (
-    <section className="border-hairline bg-surface-elevated flex flex-col gap-3 border p-6">
-      <h3 className="eyebrow text-ink">Ships To</h3>
-      <address className="text-ink-secondary text-sm leading-relaxed whitespace-pre-line not-italic">
-        {lines.join("\n")}
-      </address>
+    <section className="border-hairline bg-surface-elevated grid gap-6 border p-6 sm:grid-cols-2">
+      <div className="flex flex-col gap-3">
+        <h3 className="eyebrow text-ink">Ships To</h3>
+        <AddressLines address={order.shippingAddress} />
+      </div>
+      <div className="flex flex-col gap-3">
+        <h3 className="eyebrow text-ink">Invoiced To</h3>
+        {order.invoiceAddress === null ? (
+          <p className="text-ink-secondary text-sm">Same as shipping</p>
+        ) : (
+          <AddressLines address={order.invoiceAddress} />
+        )}
+      </div>
     </section>
   );
 }
@@ -87,7 +81,7 @@ export function OrderReceipt({ order }: { order: OrderView }) {
     <div className="flex w-full flex-col gap-4">
       <h2 className="meta-mono text-ink">Order {order.orderNumber}</h2>
       <Receipt order={order} />
-      <ShippingAddress address={order.shippingAddress} />
+      <OrderAddresses order={order} />
     </div>
   );
 }

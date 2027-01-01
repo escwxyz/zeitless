@@ -10,6 +10,7 @@ import type {
 } from "@/modules/ecommerce/payments/payment.port";
 import { isCountryCode } from "@/modules/ecommerce/shipping/countries";
 import { dutiesOnDelivery } from "@/modules/ecommerce/shipping/shipping-zones.server";
+import { storedAddress } from "@/modules/ecommerce/shipping/stored-address";
 import type { Notifications } from "@/modules/system/notifications/email.queue";
 import type { Checkout, Order } from "@/payload-types";
 
@@ -152,6 +153,7 @@ export function createOrderIntake({
         shippingAmount: checkout.shippingAmount,
         total: checkout.total,
         shippingAddress: orderAddress(checkout, event.shippingAddress),
+        invoiceAddress: storedAddress(checkout.invoiceAddress) ?? undefined,
         stripe: {
           checkoutSessionId: event.sessionId,
           paymentIntentId: event.paymentIntentId,

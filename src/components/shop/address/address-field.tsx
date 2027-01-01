@@ -1,17 +1,19 @@
 import { CaretDownIcon } from "@phosphor-icons/react";
+import { useId } from "react";
 import { z } from "zod";
 
-import { useFieldContext } from "./delivery-form-context";
+import { useFieldContext } from "./address-form-context";
 
 const fieldError = z.object({ message: z.string() });
 
 /** The field's state as its input and error message show it. */
-function useDeliveryField() {
+function useAddressField() {
   const field = useFieldContext<string>();
 
   const error = fieldError.safeParse(field.state.meta.errors[0]).data;
 
-  const id = `checkout-${field.name}`;
+  // The Account can have both of its address forms open
+  const id = useId();
 
   return { field, id, error: error?.message };
 }
@@ -32,7 +34,7 @@ export function TextField({
   React.ComponentProps<"input">,
   "autoComplete" | "placeholder" | "readOnly" | "required" | "type"
 >) {
-  const { field, id, error } = useDeliveryField();
+  const { field, id, error } = useAddressField();
   const hintId = hint === undefined ? undefined : `${id}-hint`;
   const errorId = error === undefined ? undefined : `${id}-error`;
 
@@ -72,20 +74,26 @@ export function TextField({
 }
 
 export function CountryField({
+  autoComplete,
   countries,
+  label,
 }: {
+  autoComplete: string;
   countries: readonly { value: string; label: string }[];
+  label: string;
 }) {
-  const { field, id } = useDeliveryField();
+  const { error, field, id } = useAddressField();
 
   return (
     <div className="flex flex-col gap-1.5">
       <label className="eyebrow text-ink-muted" htmlFor={id}>
-        Destination Country
+        {label}
       </label>
       <span className="relative">
         <select
-          autoComplete="shipping country"
+          aria-describedby={error === undefined ? undefined : `${id}-error`}
+          aria-invalid={error !== undefined}
+          autoComplete={autoComplete}
           className="editorial-input appearance-none pr-10"
           id={id}
           name={field.name}
@@ -99,9 +107,9 @@ export function CountryField({
           <option disabled value="">
             Choose a country
           </option>
-          {countries.map(({ value, label }) => (
-            <option key={value} value={value}>
-              {label}
+          {countries.map((country) => (
+            <option key={country.value} value={country.value}>
+              {country.label}
             </option>
           ))}
         </select>
@@ -110,6 +118,11 @@ export function CountryField({
           className="text-ink-muted pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2"
         />
       </span>
+      {error === undefined ? null : (
+        <span className="text-accent text-xs" id={`${id}-error`}>
+          {error}
+        </span>
+      )}
     </div>
   );
 }

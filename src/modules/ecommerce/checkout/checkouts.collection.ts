@@ -1,6 +1,7 @@
 import type { CollectionConfig } from "payload";
 
 import { chargedAmountField } from "@/modules/ecommerce/commerce/commerce.field";
+import { optionalAddressField } from "@/modules/ecommerce/shipping/address.field";
 import { COUNTRY_OPTIONS } from "@/modules/ecommerce/shipping/countries";
 import { isStaff, nobody } from "@/modules/system/auth/auth.access";
 
@@ -142,6 +143,13 @@ export const Checkouts: CollectionConfig = {
         },
       ],
     },
+    optionalAddressField({
+      name: "invoiceAddress",
+      admin: {
+        readOnly: true,
+        description: "Empty when it is the shipping address.",
+      },
+    }),
     {
       // A hash of the token in the link that abandons this Checkout from Stripe's page
       name: "abandonTokenHash",

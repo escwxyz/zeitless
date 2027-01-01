@@ -25,6 +25,7 @@ import * as migration_20261231_110300_assistant from './20261231_110300_assistan
 import * as migration_20270101_131138_checkout_release_index from './20270101_131138_checkout_release_index';
 import * as migration_20270101_131140_data_versions from './20270101_131140_data_versions';
 import * as migration_20270101_133541_measurement_names from './20270101_133541_measurement_names';
+import * as migration_20270101_145759_customer_addresses from './20270101_145759_customer_addresses';
 
 export const migrations = [
   {
@@ -160,6 +161,11 @@ export const migrations = [
   {
     up: migration_20270101_133541_measurement_names.up,
     down: migration_20270101_133541_measurement_names.down,
-    name: '20270101_133541_measurement_names'
+    name: '20270101_133541_measurement_names',
+  },
+  {
+    up: migration_20270101_145759_customer_addresses.up,
+    down: migration_20270101_145759_customer_addresses.down,
+    name: '20270101_145759_customer_addresses'
   },
 ];
