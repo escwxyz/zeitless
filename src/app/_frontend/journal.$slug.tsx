@@ -98,8 +98,8 @@ export const Route = createFileRoute("/_frontend/journal/$slug")({
   loaderDeps: ({ search }) => search,
   loader: async ({ deps, params }) =>
     await getArticle({ data: { slug: params.slug, preview: deps.preview } }),
-  // Pieces in it can sell; Checkout checks every Piece again, so a short delay is harmless
-  staleTime: 30_000,
+  // Pieces in it can sell, but their own pages and Checkout check again
+  staleTime: 5 * 60_000,
   component: ArticlePage,
   // Set here so a missing one keeps the header and footer
   notFoundComponent: OffTheLine,

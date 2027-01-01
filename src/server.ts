@@ -4,6 +4,7 @@
 import handler, { createServerEntry } from "@tanstack/react-start/server-entry";
 
 import { supportSocket } from "@/modules/support/support-sockets.server";
+import { inOneRequest } from "@/modules/system/kept-data/kept-data.server";
 import { maintenanceRedirect } from "@/modules/system/site/maintenance";
 import { workerHandlers } from "@/worker";
 import type { WorkerHandler } from "@/worker";
@@ -20,7 +21,8 @@ export {
 } from "@/worker/dos";
 
 const app = createServerEntry({
-  fetch: async (request, opts) => await handler.fetch(request, opts),
+  fetch: async (request, opts) =>
+    await inOneRequest(async () => await handler.fetch(request, opts)),
 });
 
 export default {

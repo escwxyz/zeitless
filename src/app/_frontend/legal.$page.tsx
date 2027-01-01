@@ -30,6 +30,7 @@ function LegalPage() {
 export const Route = createFileRoute("/_frontend/legal/$page")({
   loader: async ({ params }) =>
     await getLegalPage({ data: { slug: params.page } }),
+  staleTime: 5 * 60_000,
   component: LegalPage,
   // Set here so a missing one keeps the header and footer
   notFoundComponent: OffTheLine,

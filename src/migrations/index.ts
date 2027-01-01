@@ -22,6 +22,8 @@ import * as migration_20261231_100722_shipping_zone_active from './20261231_1007
 import * as migration_20261231_110100_conversations from './20261231_110100_conversations';
 import * as migration_20261231_110200_knowledge from './20261231_110200_knowledge';
 import * as migration_20261231_110300_assistant from './20261231_110300_assistant';
+import * as migration_20270101_131138_checkout_release_index from './20270101_131138_checkout_release_index';
+import * as migration_20270101_131140_data_versions from './20270101_131140_data_versions';
 
 export const migrations = [
   {
@@ -142,6 +144,16 @@ export const migrations = [
   {
     up: migration_20261231_110300_assistant.up,
     down: migration_20261231_110300_assistant.down,
-    name: '20261231_110300_assistant'
+    name: '20261231_110300_assistant',
+  },
+  {
+    up: migration_20270101_131138_checkout_release_index.up,
+    down: migration_20270101_131138_checkout_release_index.down,
+    name: '20270101_131138_checkout_release_index',
+  },
+  {
+    up: migration_20270101_131140_data_versions.up,
+    down: migration_20270101_131140_data_versions.down,
+    name: '20270101_131140_data_versions'
   },
 ];

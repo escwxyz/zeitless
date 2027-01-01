@@ -29,6 +29,9 @@ export const Checkouts: CollectionConfig = {
     delete: nobody,
   },
   versions: false,
+  // Every minute the shop looks for the few that ended without being released, among every Checkout
+  // there ever was
+  indexes: [{ fields: ["releasedAt", "updatedAt"] }],
   fields: [
     {
       // Chosen by the commerce module, which names the Checkout to the Customer's coordinator

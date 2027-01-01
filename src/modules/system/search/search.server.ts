@@ -2,8 +2,11 @@ import type { BasePayload, Where } from "payload";
 
 import { relationId } from "@/lib/relations";
 import { asVisitor } from "@/lib/visitor.access";
+import {
+  findPieces as newestPieces,
+  piecesById,
+} from "@/modules/ecommerce/catalogue/piece-lists.server";
 import { LISTED_PIECE_STATES } from "@/modules/ecommerce/catalogue/piece-state";
-import { PIECE_FIELDS } from "@/modules/ecommerce/catalogue/piece-view";
 import type { PublicPiece } from "@/modules/ecommerce/catalogue/piece-view";
 import { pieceViews } from "@/modules/ecommerce/catalogue/piece-view.server";
 import type { Currency } from "@/modules/ecommerce/pricing/currencies";
@@ -36,7 +39,7 @@ export function createSearch(
     words: readonly string[],
     page = 1
   ) {
-    const { docs, hasNextPage } = await payload.find({
+    const { docs } = await payload.find({
       collection: "search",
       where: {
         and: [
@@ -50,27 +53,15 @@ export function createSearch(
       sort: ["-priority", "-createdAt", "id"],
       limit: BATCH,
       page,
+      // Counting would read every match again
+      pagination: false,
       overrideAccess: true,
     });
 
     return {
       ids: docs.flatMap(({ doc }) => relationId(doc.value) ?? []),
-      hasNextPage,
+      mayHaveMore: docs.length === BATCH,
     };
-  }
-
-  async function listedPieces(where: Where, limit: number) {
-    const { docs } = await payload.find({
-      collection: "pieces",
-      where: { and: [{ state: { in: [...LISTED_PIECE_STATES] } }, where] },
-      select: PIECE_FIELDS,
-      depth: 0,
-      sort: ["-createdAt", "id"],
-      limit,
-      ...asVisitor,
-    });
-
-    return docs;
   }
 
   /** Reads on until there are enough, as many matches may be Sold. */
@@ -79,17 +70,19 @@ export function createSearch(
     wanted = MAX_PIECES,
     page = 1
   ): Promise<PublicPiece[]> {
-    const { ids, hasNextPage } = await matches("pieces", words, page);
+    const { ids, mayHaveMore } = await matches("pieces", words, page);
 
     if (ids.length === 0) {
       return [];
     }
 
-    const docs = await listedPieces({ id: { in: ids } }, BATCH);
+    const docs = await piecesById(payload, ids);
 
-    const found = ids.flatMap((id) => docs.find((doc) => doc.id === id) ?? []);
+    const found = docs.filter(({ state }) =>
+      LISTED_PIECE_STATES.includes(state)
+    );
 
-    return hasNextPage && found.length < wanted
+    return mayHaveMore && found.length < wanted
       ? [
           ...found,
           ...(await findPieces(words, wanted - found.length, page + 1)),
@@ -109,6 +102,7 @@ export function createSearch(
       depth: 0,
       sort: "name",
       limit: MAX_BRANDS,
+      pagination: false,
       ...asVisitor,
     });
 
@@ -123,6 +117,7 @@ export function createSearch(
       depth: 0,
       sort: ["-publishedAt", "id"],
       limit: MAX_ARTICLES,
+      pagination: false,
       ...asVisitor,
     });
 
@@ -132,7 +127,11 @@ export function createSearch(
   /** The newest Pieces, their Brands and the newest Articles. */
   async function suggestions() {
     const [pieces, articles] = await Promise.all([
-      listedPieces({}, SUGGESTED_PIECES),
+      newestPieces(
+        payload,
+        { states: LISTED_PIECE_STATES },
+        { order: "newest", limit: SUGGESTED_PIECES }
+      ),
       readArticles({}),
     ]);
 

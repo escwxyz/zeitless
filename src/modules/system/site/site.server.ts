@@ -2,6 +2,7 @@ import type { BasePayload } from "payload";
 
 import { pageNotFound } from "@/lib/not-found";
 import { asVisitor } from "@/lib/visitor.access";
+import { AN_HOUR, keep } from "@/modules/system/kept-data/kept-data.server";
 
 import { LEGAL_PAGES } from "./legal-pages";
 import type { LegalPageSlug } from "./legal-pages";
@@ -40,11 +41,22 @@ export async function writtenLegalPages(payload: BasePayload) {
   );
 }
 
+const keptSettings = keep(
+  { of: ["site-settings"], atMost: AN_HOUR },
+  async (payload) =>
+    await payload.findGlobal({ slug: "site-settings", ...asVisitor })
+);
+
+const keptLegalLinks = keep(
+  { of: ["legal-pages"], atMost: AN_HOUR },
+  writtenLegalPages
+);
+
 /** What every storefront page says about the shop, and the Legal Pages it links to. */
 export async function readSite(payload: BasePayload) {
   const [settings, legalPages] = await Promise.all([
-    payload.findGlobal({ slug: "site-settings", ...asVisitor }),
-    writtenLegalPages(payload),
+    keptSettings(payload),
+    keptLegalLinks(payload),
   ]);
 
   const { name, tagline, description, footerText, contactEmail } = settings;
@@ -60,16 +72,19 @@ export async function readSite(payload: BasePayload) {
 }
 
 /** One Legal Page, or a 404 while it hasn't been written. */
-export async function readLegalPage(payload: BasePayload, slug: LegalPageSlug) {
-  const { title, content, updatedAt } = await payload.findGlobal({
-    slug,
-    depth: 0,
-    ...asVisitor,
-  });
+export const readLegalPage = keep(
+  { of: ["legal-pages"], atMost: AN_HOUR, entries: LEGAL_PAGES.length },
+  async (payload, slug: LegalPageSlug) => {
+    const { title, content, updatedAt } = await payload.findGlobal({
+      slug,
+      depth: 0,
+      ...asVisitor,
+    });
 
-  if (!isWritten(updatedAt)) {
-    pageNotFound();
+    if (!isWritten(updatedAt)) {
+      pageNotFound();
+    }
+
+    return { title, content, updatedAt };
   }
-
-  return { title, content, updatedAt };
-}
+);

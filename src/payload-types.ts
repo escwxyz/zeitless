@@ -278,6 +278,7 @@ export interface Config {
     'privacy-policy': PrivacyPolicy;
     terms: Term;
     'withdrawal-policy': WithdrawalPolicy;
+    'data-versions': DataVersion;
   };
   globalsSelect: {
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
@@ -286,6 +287,7 @@ export interface Config {
     'privacy-policy': PrivacyPolicySelect<false> | PrivacyPolicySelect<true>;
     terms: TermsSelect<false> | TermsSelect<true>;
     'withdrawal-policy': WithdrawalPolicySelect<false> | WithdrawalPolicySelect<true>;
+    'data-versions': DataVersionsSelect<false> | DataVersionsSelect<true>;
   };
   locale: null;
   widgets: {
@@ -3023,6 +3025,33 @@ export interface WithdrawalPolicy {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "data-versions".
+ */
+export interface DataVersion {
+  id: string;
+  brands: number;
+  categories: number;
+  styles: number;
+  articles: number;
+  article_categories: number;
+  exchange_rates: number;
+  shipping_zones: number;
+  site_settings: number;
+  chat_settings: number;
+  legal_pages: number;
+  createdBy?: {
+    relationTo: 'users';
+    value: string | User;
+  } | null;
+  updatedBy?: {
+    relationTo: 'users';
+    value: string | User;
+  } | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "site-settings_select".
  */
 export interface SiteSettingsSelect<T extends boolean = true> {
@@ -3099,6 +3128,27 @@ export interface TermsSelect<T extends boolean = true> {
 export interface WithdrawalPolicySelect<T extends boolean = true> {
   title?: T;
   content?: T;
+  createdBy?: T;
+  updatedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "data-versions_select".
+ */
+export interface DataVersionsSelect<T extends boolean = true> {
+  brands?: T;
+  categories?: T;
+  styles?: T;
+  articles?: T;
+  article_categories?: T;
+  exchange_rates?: T;
+  shipping_zones?: T;
+  site_settings?: T;
+  chat_settings?: T;
+  legal_pages?: T;
   createdBy?: T;
   updatedBy?: T;
   updatedAt?: T;

@@ -17,27 +17,12 @@ import type {
   PieceView,
   PublicPiece,
 } from "./piece-view";
-
-export async function namesById(
-  payload: BasePayload,
-  collection: "brands" | "categories" | "styles",
-  ids: string[]
-): Promise<Map<string, string>> {
-  if (ids.length === 0) {
-    return new Map();
-  }
-
-  const { docs } = await payload.find({
-    collection,
-    where: { id: { in: ids } },
-    select: { name: true },
-    depth: 0,
-    pagination: false,
-    ...asVisitor,
-  });
-
-  return new Map(docs.map(({ id, name }) => [id, name]));
-}
+import {
+  keptBrands,
+  keptCategories,
+  keptStyles,
+  namesOf,
+} from "./taxonomy.server";
 
 /** Read Staff-only history only for priced Pieces already visible to the visitor. */
 async function previousPricesById(
@@ -75,9 +60,9 @@ async function lookups(
   const [previousPrices, brands, categories, styles, photos, drops] =
     await Promise.all([
       previousPricesById(payload, pieces),
-      namesById(payload, "brands", ids.brands),
-      namesById(payload, "categories", ids.categories),
-      namesById(payload, "styles", ids.styles),
+      keptBrands(payload),
+      keptCategories(payload),
+      keptStyles(payload),
       ids.photos.length === 0
         ? { docs: [] }
         : payload.find({
@@ -101,9 +86,9 @@ async function lookups(
 
   return {
     previousPrices,
-    brands,
-    categories,
-    styles,
+    brands: namesOf(brands),
+    categories: namesOf(categories),
+    styles: namesOf(styles),
     photos: new Map(
       photos.docs.flatMap(({ id, url, alt }) =>
         url === null || url === undefined ? [] : [[id, { url, alt }]]
@@ -125,6 +110,10 @@ export async function pieceViews(
   docs: readonly PublicPiece[],
   { currency, rate }: { currency: Currency; rate: number }
 ): Promise<PieceView[]> {
+  if (docs.length === 0) {
+    return [];
+  }
+
   const found = await lookups(payload, docs);
 
   return docs.map((piece) => pieceView(piece, found, currency, rate));

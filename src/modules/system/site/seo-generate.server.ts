@@ -14,10 +14,11 @@ import {
   pieceSummary,
 } from "@/modules/ecommerce/catalogue/piece-structured-data";
 import { PIECE_FIELDS } from "@/modules/ecommerce/catalogue/piece-view";
+import { pieceViews } from "@/modules/ecommerce/catalogue/piece-view.server";
 import {
-  namesById,
-  pieceViews,
-} from "@/modules/ecommerce/catalogue/piece-view.server";
+  keptBrands,
+  namesOf,
+} from "@/modules/ecommerce/catalogue/taxonomy.server";
 
 import { isSeoCollection, pagePath } from "./page-paths";
 import { metaDescription } from "./seo";
@@ -48,7 +49,7 @@ async function brandNames(
   brands: z.infer<typeof formDoc>["brands"]
 ): Promise<string[]> {
   const ids = (brands ?? []).flatMap((brand) => relationId(brand) ?? []);
-  const names = await namesById(payload, "brands", ids);
+  const names = namesOf(await keptBrands(payload));
 
   return ids.flatMap((id) => names.get(id) ?? []);
 }
