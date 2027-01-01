@@ -40,8 +40,9 @@
     // The Turnstile widget on the forms that send emails. Its secret is TURNSTILE_SECRET.
     "TURNSTILE_SITE_KEY": "0x4AAAAAAHEF5k2g6GVXVMbe",
     // PostHog, on EU Cloud. The token is public, like a site key. Empty turns PostHog off.
+    // The host is PostHog's managed reverse proxy, which fewer ad blockers stop.
     "POSTHOG_PROJECT_TOKEN": "phc_kKRUY4H3gxG625SaZ5qqmfY8LXaf9RyEKDyETNv6KJtc",
-    "POSTHOG_HOST": "https://eu.i.posthog.com",
+    "POSTHOG_HOST": "https://t.zeitless.com",
     // The Resend topics readers can opt out of one by one
     "RESEND_NEWSLETTER_TOPIC_ID": "37f6b864-8374-41ac-8288-42e170174912",
     "RESEND_DROP_TOPIC_ID": "fcb4e098-d4f1-46f8-9bcd-0fe5d9916e89",

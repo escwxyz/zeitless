@@ -69,6 +69,8 @@ export async function startAnalytics(
   if (posthog === undefined) {
     client.init(token, {
       api_host: host,
+      // The host is a proxy, so links to PostHog and its toolbar need the real address
+      ui_host: "https://eu.posthog.com",
       defaults: "2026-08-30",
       before_send: hidePrivateLinks,
       // Clicks there come with the text of what was clicked, which can be personal
