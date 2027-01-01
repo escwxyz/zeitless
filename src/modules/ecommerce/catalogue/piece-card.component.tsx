@@ -1,6 +1,7 @@
 import { CheckIcon, PlusIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 
+import { ProtectedImage } from "@/components/shop/protected-image";
 import { useAddToCart } from "@/hooks/use-add-to-cart";
 import { imageSrcSet, imageUrl } from "@/lib/image-url";
 import { cn } from "@/lib/utils";
@@ -52,6 +53,56 @@ function StateBadge({ piece }: { piece: PieceView }) {
   return null;
 }
 
+/**
+ * Puts a Piece in the Cart from its card. It can be tapped a little beyond its edge. `iconOnly`
+ * drops the label on phones, where two cards share the width.
+ */
+function QuickAdd({
+  piece,
+  iconOnly,
+}: {
+  piece: PieceView;
+  iconOnly: boolean;
+}) {
+  const { addToCart, has } = useAddToCart();
+  const inCart = has(piece.id);
+  const labelClass = iconOnly ? "max-md:hidden" : undefined;
+
+  return (
+    <button
+      aria-label={
+        inCart
+          ? `${piece.title} is in your Cart`
+          : `Add ${piece.title} to your Cart`
+      }
+      className={cn(
+        "eyebrow piece-card-action absolute right-2 bottom-2 z-10 inline-flex min-h-9 items-center justify-center gap-1.5 border px-3 before:absolute before:-inset-1.5 sm:right-3 sm:bottom-3",
+        iconOnly && "max-md:w-9 max-md:px-0",
+        inCart
+          ? "border-ink bg-ink text-surface-elevated"
+          : "border-hairline-strong bg-surface-elevated/95 text-ink hover:border-ink hover:bg-ink hover:text-surface-elevated fine:translate-y-1 fine:opacity-0 fine:group-focus-within:translate-y-0 fine:group-focus-within:opacity-100 fine:group-hover:translate-y-0 fine:group-hover:opacity-100"
+      )}
+      disabled={inCart}
+      onClick={(event) => {
+        addToCart(piece.id, piece.photos[0]?.url, event.currentTarget);
+      }}
+      type="button"
+    >
+      {inCart ? (
+        <>
+          <CheckIcon aria-hidden="true" className="size-3.5" weight="bold" />
+          <span className={labelClass}>In Cart</span>
+        </>
+      ) : (
+        <>
+          <PlusIcon aria-hidden="true" className="size-3.5" weight="bold" />
+          <span className={labelClass}>Cart</span>
+        </>
+      )}
+    </button>
+  );
+}
+
 export function PieceCard({
   piece,
   number,
@@ -66,8 +117,6 @@ export function PieceCard({
   sizes?: string;
 }) {
   const [photo, next] = piece.photos;
-  const { addToCart, has } = useAddToCart();
-  const inCart = has(piece.id);
   const gone = piece.price === null;
   const when = piece.season ?? piece.era;
 
@@ -82,13 +131,14 @@ export function PieceCard({
           viewTransition
         >
           {photo === undefined ? null : (
-            <img
+            <ProtectedImage
               alt={photo.alt}
               className={cn(
-                "vt-piece piece-card-media fine:group-hover:scale-102 absolute inset-0 size-full object-cover",
+                "vt-piece piece-card-media fine:group-hover:scale-102 size-full object-cover",
                 next !== undefined && "fine:group-hover:opacity-0",
                 gone && "opacity-80 grayscale"
               )}
+              frameClassName="absolute inset-0"
               fetchPriority={priority ? "high" : undefined}
               loading={priority ? undefined : "lazy"}
               sizes={
@@ -103,9 +153,10 @@ export function PieceCard({
             />
           )}
           {next === undefined ? null : (
-            <img
+            <ProtectedImage
               alt=""
-              className="fine:group-hover:opacity-100 absolute inset-0 size-full object-cover opacity-0 transition-opacity duration-300 ease-out"
+              className="fine:group-hover:opacity-100 size-full object-cover opacity-0 transition-opacity duration-300 ease-out"
+              frameClassName="absolute inset-0"
               loading="lazy"
               src={imageUrl(next.url, editorial ? 960 : 640)}
             />
@@ -117,44 +168,7 @@ export function PieceCard({
         </div>
 
         {piece.buyable ? (
-          <button
-            aria-label={
-              inCart
-                ? `${piece.title} is in your Cart`
-                : `Add ${piece.title} to your Cart`
-            }
-            className={cn(
-              "eyebrow piece-card-action absolute right-2 bottom-2 z-10 inline-flex min-h-10 items-center gap-1.5 border px-2.5 sm:right-3 sm:bottom-3 sm:min-h-9 sm:px-3",
-              inCart
-                ? "border-ink bg-ink text-surface-elevated"
-                : "border-hairline-strong bg-surface-elevated/95 text-ink hover:border-ink hover:bg-ink hover:text-surface-elevated fine:translate-y-1 fine:opacity-0 fine:group-focus-within:translate-y-0 fine:group-focus-within:opacity-100 fine:group-hover:translate-y-0 fine:group-hover:opacity-100"
-            )}
-            disabled={inCart}
-            onClick={(event) => {
-              addToCart(piece.id, photo?.url, event.currentTarget);
-            }}
-            type="button"
-          >
-            {inCart ? (
-              <>
-                <CheckIcon
-                  aria-hidden="true"
-                  className="size-3.5"
-                  weight="bold"
-                />
-                In Cart
-              </>
-            ) : (
-              <>
-                <PlusIcon
-                  aria-hidden="true"
-                  className="size-3.5"
-                  weight="bold"
-                />
-                Cart
-              </>
-            )}
-          </button>
+          <QuickAdd iconOnly={!editorial} piece={piece} />
         ) : null}
       </div>
 

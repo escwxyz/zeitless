@@ -2,6 +2,7 @@ import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 
+import { ProtectedImage } from "@/components/shop/protected-image";
 import { imageUrl } from "@/lib/image-url";
 import type { getBrand } from "@/modules/ecommerce/catalogue/catalogue.function";
 
@@ -42,9 +43,10 @@ export function BrandIntro({
       </Link>
       <div className="flex max-w-full items-center gap-8">
         {brand.image ? (
-          <img
+          <ProtectedImage
             alt={brand.image.alt}
-            className="hidden size-32 shrink-0 object-contain md:block"
+            className="size-full object-contain"
+            frameClassName="hidden size-32 shrink-0 md:block"
             src={imageUrl(brand.image.url, 320)}
           />
         ) : null}

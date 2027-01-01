@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 
+import { ProtectedImage } from "@/components/shop/protected-image";
 import { imageSrcSet, imageUrl } from "@/lib/image-url";
 import { relationId } from "@/lib/relations";
 import { cn } from "@/lib/utils";
@@ -110,9 +111,10 @@ export function Photo({
 
   return (
     <figure className={cn("flex flex-col gap-3", wide && "article-wide")}>
-      <img
+      <ProtectedImage
         alt={photo.alt}
         className="bg-surface-subtle h-auto w-full"
+        frameClassName="w-full"
         height={photo.height ?? undefined}
         loading="lazy"
         sizes={

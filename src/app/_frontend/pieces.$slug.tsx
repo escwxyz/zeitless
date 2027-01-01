@@ -3,13 +3,11 @@ import { createFileRoute, getRouteApi, Link } from "@tanstack/react-router";
 import { useRef } from "react";
 
 import { CategoryLink } from "@/components/shop/category-list";
+import { FollowingAction } from "@/components/shop/field-tag/following-action";
 import { PhotoStage } from "@/components/shop/field-tag/photo-stage";
-import {
-  FollowingAction,
-  PieceSpec,
-  StickyMobileBar,
-} from "@/components/shop/field-tag/piece-spec";
+import { PieceSpec } from "@/components/shop/field-tag/piece-spec";
 import { RelatedPieces } from "@/components/shop/field-tag/related-pieces";
+import { StickyMobileBar } from "@/components/shop/field-tag/sticky-mobile-bar";
 import { OffTheLine } from "@/components/shop/off-the-line";
 import { getPiece } from "@/modules/ecommerce/catalogue/catalogue.function";
 import { categoryPath } from "@/modules/ecommerce/catalogue/category-tree";
@@ -84,7 +82,8 @@ function PieceDetailPage() {
       </div>
 
       <RelatedPieces pieces={more.pieces} styleValue={more.style} />
-      <StickyMobileBar actionRef={actionRef} piece={piece} />
+      {/* The key hides it again when a related Piece opens on this same page */}
+      <StickyMobileBar actionRef={actionRef} key={piece.id} piece={piece} />
     </main>
   );
 }

@@ -1,5 +1,7 @@
+import { CheckIcon, PlusIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 
+import { ProtectedImage } from "@/components/shop/protected-image";
 import { useAddToCart } from "@/hooks/use-add-to-cart";
 import { imageUrl } from "@/lib/image-url";
 import { cn } from "@/lib/utils";
@@ -37,7 +39,7 @@ function IndexTable({
                 viewTransition
               >
                 {photo === undefined ? null : (
-                  <img
+                  <ProtectedImage
                     alt={photo.alt}
                     className="size-full object-cover"
                     loading="lazy"
@@ -66,8 +68,13 @@ function IndexTable({
                 <PiecePrice className="text-sm" piece={piece} />
                 {piece.buyable ? (
                   <button
+                    aria-label={
+                      inCart
+                        ? `${piece.title} is in your Cart`
+                        : `Add ${piece.title} to your Cart`
+                    }
                     className={cn(
-                      "eyebrow inline-flex min-h-10 items-center border px-3 transition-colors",
+                      "relative inline-flex size-9 min-h-9 items-center justify-center border transition-colors before:absolute before:-inset-1.5",
                       inCart
                         ? "border-ink bg-ink text-surface-elevated"
                         : "border-hairline-strong text-ink"
@@ -78,7 +85,19 @@ function IndexTable({
                     }}
                     type="button"
                   >
-                    {inCart ? "In Cart" : "Add"}
+                    {inCart ? (
+                      <CheckIcon
+                        aria-hidden="true"
+                        className="size-4"
+                        weight="bold"
+                      />
+                    ) : (
+                      <PlusIcon
+                        aria-hidden="true"
+                        className="size-4"
+                        weight="bold"
+                      />
+                    )}
                   </button>
                 ) : (
                   <span className="eyebrow text-accent">
@@ -148,9 +167,10 @@ function IndexTable({
                       viewTransition
                     >
                       {photo === undefined ? null : (
-                        <img
+                        <ProtectedImage
                           alt=""
-                          className="aspect-piece bg-surface-subtle w-9 shrink-0 object-cover"
+                          className="size-full object-cover"
+                          frameClassName="aspect-piece bg-surface-subtle w-9 shrink-0"
                           loading="lazy"
                           src={imageUrl(photo.url, 320)}
                         />

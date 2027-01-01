@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 
+import { ProtectedImage } from "@/components/shop/protected-image";
 import { imageUrl } from "@/lib/image-url";
 import { PieceCard } from "@/modules/ecommerce/catalogue/piece-card.component";
 import type { PieceView } from "@/modules/ecommerce/catalogue/piece-view";
@@ -43,9 +44,10 @@ function ArchiveRow({
           viewTransition
         >
           {photo === undefined ? null : (
-            <img
+            <ProtectedImage
               alt=""
-              className="aspect-piece bg-surface-subtle fine:hidden w-9 shrink-0 object-cover grayscale"
+              className="size-full object-cover grayscale"
+              frameClassName="aspect-piece bg-surface-subtle fine:hidden w-9 shrink-0"
               loading="lazy"
               src={imageUrl(photo.url, 320)}
             />
@@ -137,7 +139,7 @@ export function ArchiveLedger({
                 viewTransition
               >
                 {photo === undefined ? null : (
-                  <img
+                  <ProtectedImage
                     alt=""
                     className="size-full object-cover opacity-85 grayscale"
                     loading="lazy"

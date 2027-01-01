@@ -63,10 +63,10 @@ export function CookieBanner() {
           We couldn&apos;t save your choice. Try again in a moment.
         </p>
       ) : null}
-      {/* Refusing has to be as easy as accepting, so both buttons look the same */}
+      {/* Refusing has to be as easy as accepting: same size, same place, one press */}
       <div className="grid grid-cols-2 gap-2">
         <Button
-          className="btn-primary px-3"
+          className="btn-secondary px-3"
           disabled={pending}
           onClick={() => {
             void choose(REFUSE_ALL);

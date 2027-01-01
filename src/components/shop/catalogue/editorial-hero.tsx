@@ -2,6 +2,7 @@ import { ArrowRightIcon, ArrowUpRightIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 import { useSyncExternalStore } from "react";
 
+import { ProtectedImage } from "@/components/shop/protected-image";
 import { ArchivalCanvas } from "@/components/shop/shaders/archival-canvas";
 import { imageSrcSet, imageUrl } from "@/lib/image-url";
 import { PiecePrice } from "@/modules/ecommerce/catalogue/piece-price.component";
@@ -28,9 +29,10 @@ function CoverCaption({ piece }: { piece: PieceView }) {
   return (
     <div className="cover-caption">
       {detail === undefined ? null : (
-        <img
+        <ProtectedImage
           alt={detail.alt}
-          className="aspect-square w-20 object-cover sm:w-24 lg:mb-4 lg:w-full"
+          className="size-full object-cover"
+          frameClassName="aspect-square w-20 sm:w-24 lg:mb-4 lg:w-full"
           sizes="(min-width: 1024px) 24vw, (min-width: 640px) 36vw, 80px"
           src={imageUrl(detail.url, 640)}
           srcSet={imageSrcSet(detail.url)}
@@ -69,16 +71,18 @@ function CoverFeature({
   if (!piece || !photo) {
     return (
       <div className="cover-feature">
-        <img
+        <ProtectedImage
           alt="An olive waxed jacket worn over a white T-shirt"
           className="cover-photo"
+          frameClassName="w-full"
           fetchPriority="high"
           src="/editorial/field-jacket.webp"
         />
         <div className="cover-caption">
-          <img
+          <ProtectedImage
             alt="Corduroy collar and brass press stud"
-            className="aspect-square w-20 lg:mb-4 lg:w-full"
+            className="size-full object-cover"
+            frameClassName="aspect-square w-20 lg:mb-4 lg:w-full"
             src="/editorial/corduroy.webp"
           />
           <div>
@@ -109,9 +113,10 @@ function CoverFeature({
       to="/pieces/$slug"
       viewTransition
     >
-      <img
+      <ProtectedImage
         alt={photo.alt}
         className="cover-photo vt-piece"
+        frameClassName="w-full"
         fetchPriority="high"
         sizes="(min-width: 1024px) 36vw, (min-width: 640px) 60vw, 92vw"
         src={imageUrl(photo.url, 960)}
