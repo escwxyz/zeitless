@@ -18,9 +18,14 @@ import {
 
 const PROJECT = { token: "phc_test", host: "https://t.shop.test" };
 
+const refuse = () => {
+  throw new DOMException("Denied", "SecurityError");
+};
+
 describe("The shop's own events", () => {
   const send = vi.spyOn(posthog, "capture");
   const identify = vi.spyOn(posthog, "identify");
+  const optOut = vi.spyOn(posthog, "opt_out_capturing");
   const captured = () => send.mock.calls.map(([event]) => event);
 
   beforeEach(() => {
@@ -37,7 +42,7 @@ describe("The shop's own events", () => {
     vi.spyOn(posthog, "init").mockReturnValue(posthog);
     vi.spyOn(posthog, "has_opted_out_capturing").mockReturnValue(false);
     vi.spyOn(posthog, "_isIdentified").mockReturnValue(false);
-    vi.spyOn(posthog, "opt_out_capturing").mockReturnValue();
+    optOut.mockReset().mockReturnValue();
     vi.spyOn(posthog, "set_config").mockReturnValue();
     send.mockReset().mockReturnValue(undefined);
     identify.mockReset().mockReturnValue();
@@ -93,8 +98,26 @@ describe("The shop's own events", () => {
     captureOnce("Z-1", "checkout:order_create", total);
     captureOnce("Z-1", "checkout:order_create", total);
     captureOnce("Z-2", "checkout:order_create", total);
+    captureOnce("Z-1", "checkout:order_create", total);
 
     expect(captured()).toHaveLength(2);
+  });
+
+  it("go on without session storage, which a browser can refuse", async () => {
+    vi.stubGlobal("sessionStorage", {
+      getItem: refuse,
+      removeItem: refuse,
+      setItem: refuse,
+    });
+
+    await startAnalytics(PROJECT, null);
+    noteSignIn("google");
+    captureOnce("3", "checkout:payment_cancel", {});
+    await startAnalytics(PROJECT, { id: "customer", isNew: false });
+
+    expect(captured()).toStrictEqual(["checkout:payment_cancel"]);
+    expect(stopAnalytics).not.toThrow();
+    expect(optOut).toHaveBeenCalledWith();
   });
 
   it("report a sign-in once the Customer is signed in", async () => {

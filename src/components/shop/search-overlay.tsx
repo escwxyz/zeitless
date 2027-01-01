@@ -84,49 +84,55 @@ function useSearchEvents(
   query: string
 ) {
   const capturedRef = useRef("");
+  // Results of an earlier query stay while the next one loads
+  const isCurrent = results?.query === query;
 
   const captureQuery = useCallback(() => {
-    // Results of an earlier query stay while the next one loads
-    if (
-      results === null ||
-      results.query !== query ||
-      capturedRef.current === query
-    ) {
+    if (results === null || capturedRef.current === results.query) {
       return;
     }
 
-    capturedRef.current = query;
+    const { articles, brands, pieces, query: searched } = results;
+    capturedRef.current = searched;
 
-    if (query === "") {
+    if (searched === "") {
       return;
     }
-
-    const { articles, brands, pieces } = results;
 
     capture("search:query_submit", {
-      search_query: query,
+      search_query: searched,
       piece_count: pieces.length,
       brand_count: brands.length,
       article_count: articles.length,
       has_results: pieces.length + brands.length + articles.length > 0,
     });
-  }, [query, results]);
+  }, [results]);
 
   useEffect(() => {
-    const timer = setTimeout(captureQuery, SETTLED_MS);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    if (isCurrent) {
+      timer = setTimeout(captureQuery, SETTLED_MS);
+    }
 
     return () => {
       clearTimeout(timer);
     };
-  }, [captureQuery]);
+  }, [captureQuery, isCurrent]);
 
   return (
     type: AnalyticsEvents["search:result_click"]["result_type"],
     slug: string
   ) => {
-    captureQuery();
+    // Categories are filtered in the browser, so unlike the rest they never lag behind the query
+    const isFromResults = type !== "category";
+
+    if (isFromResults || isCurrent) {
+      captureQuery();
+    }
+
     capture("search:result_click", {
-      search_query: query,
+      search_query: isFromResults ? (results?.query ?? query) : query,
       result_type: type,
       result_slug: slug,
     });

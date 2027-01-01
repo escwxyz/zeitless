@@ -29,6 +29,18 @@ let waiting: ((client: PostHog) => void)[] = [];
 const SIGN_IN_KEY = "analytics:sign-in";
 const CAPTURED_KEY = "analytics:captured";
 
+/** Uses session storage, which a browser can refuse. The shop works on without it. */
+function withStorage<Result>(
+  action: (storage: Storage) => Result,
+  otherwise: Result
+): Result {
+  try {
+    return action(sessionStorage);
+  } catch {
+    return otherwise;
+  }
+}
+
 function hidePrivateLinks(event: CaptureResult | null): CaptureResult | null {
   if (event === null) {
     return null;
@@ -91,10 +103,21 @@ export function captureOnce<Name extends keyof AnalyticsEvents>(
   event: Name,
   properties: AnalyticsEvents[Name]
 ) {
-  const captured = `${event} ${key}`;
+  if (!allowed) {
+    return;
+  }
 
-  if (allowed && sessionStorage.getItem(CAPTURED_KEY) !== captured) {
-    sessionStorage.setItem(CAPTURED_KEY, captured);
+  const entry = `${event} ${key}`;
+
+  const captured = withStorage(
+    (storage) => storage.getItem(CAPTURED_KEY)?.split("\n") ?? [],
+    []
+  );
+
+  if (!captured.includes(entry)) {
+    withStorage((storage) => {
+      storage.setItem(CAPTURED_KEY, [...captured, entry].join("\n"));
+    }, undefined);
     capture(event, properties);
   }
 }
@@ -105,13 +128,19 @@ export function captureOnce<Name extends keyof AnalyticsEvents>(
  */
 export function noteSignIn(method: SignInMethod) {
   if (allowed) {
-    sessionStorage.setItem(SIGN_IN_KEY, method);
+    withStorage((storage) => {
+      storage.setItem(SIGN_IN_KEY, method);
+    }, undefined);
   }
 }
 
 function captureSignIn({ isNew }: AnalyticsCustomer) {
-  const method = sessionStorage.getItem(SIGN_IN_KEY);
-  sessionStorage.removeItem(SIGN_IN_KEY);
+  const method = withStorage((storage) => {
+    const noted = storage.getItem(SIGN_IN_KEY);
+    storage.removeItem(SIGN_IN_KEY);
+
+    return noted;
+  }, null);
 
   if (method === "email" || method === "google") {
     capture("account:sign_in", {
@@ -126,10 +155,12 @@ export function stopAnalytics() {
   allowed = false;
   running = false;
   waiting = [];
-  sessionStorage.removeItem(SIGN_IN_KEY);
-  sessionStorage.removeItem(CAPTURED_KEY);
   posthog?.opt_out_capturing();
   posthog?.set_config({ disable_persistence: true });
+  withStorage((storage) => {
+    storage.removeItem(SIGN_IN_KEY);
+    storage.removeItem(CAPTURED_KEY);
+  }, undefined);
 }
 
 /**
