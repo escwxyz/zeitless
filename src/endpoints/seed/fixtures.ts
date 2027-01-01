@@ -71,6 +71,22 @@ export const MOCK_STYLES = [
   "Archive",
 ];
 
+export const MOCK_MEASUREMENT_NAMES = [
+  "Pit to pit",
+  "Length",
+  "Shoulder",
+  "Sleeve",
+  "Waist",
+  "Hip",
+  "Inseam",
+  "Rise",
+  "Leg opening",
+  "Insole",
+  "Width",
+  "Height",
+  "Depth",
+];
+
 const top = (
   pit: number,
   length: number,

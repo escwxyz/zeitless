@@ -24,6 +24,7 @@ import * as migration_20261231_110200_knowledge from './20261231_110200_knowledg
 import * as migration_20261231_110300_assistant from './20261231_110300_assistant';
 import * as migration_20270101_131138_checkout_release_index from './20270101_131138_checkout_release_index';
 import * as migration_20270101_131140_data_versions from './20270101_131140_data_versions';
+import * as migration_20270101_133541_measurement_names from './20270101_133541_measurement_names';
 
 export const migrations = [
   {
@@ -154,6 +155,11 @@ export const migrations = [
   {
     up: migration_20270101_131140_data_versions.up,
     down: migration_20270101_131140_data_versions.down,
-    name: '20270101_131140_data_versions'
+    name: '20270101_131140_data_versions',
+  },
+  {
+    up: migration_20270101_133541_measurement_names.up,
+    down: migration_20270101_133541_measurement_names.down,
+    name: '20270101_133541_measurement_names'
   },
 ];

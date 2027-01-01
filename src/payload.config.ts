@@ -8,6 +8,7 @@ import { buildConfig } from "payload";
 
 import { Brands } from "@/modules/ecommerce/catalogue/brands.collection";
 import { Categories } from "@/modules/ecommerce/catalogue/categories.collection";
+import { MeasurementNames } from "@/modules/ecommerce/catalogue/measurement-names.collection";
 import { Pieces } from "@/modules/ecommerce/catalogue/pieces.collection";
 import { Styles } from "@/modules/ecommerce/catalogue/styles.collection";
 import { Checkouts } from "@/modules/ecommerce/checkout/checkouts.collection";
@@ -98,6 +99,7 @@ export default buildConfig({
     Brands,
     Categories,
     Styles,
+    MeasurementNames,
     Images,
     Videos,
     // Sales

@@ -194,6 +194,7 @@ export interface Config {
     brands: Brand;
     categories: Category;
     styles: Style;
+    'measurement-names': MeasurementName;
     images: Image;
     videos: Video;
     orders: Order;
@@ -238,6 +239,7 @@ export interface Config {
     brands: BrandsSelect<false> | BrandsSelect<true>;
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
     styles: StylesSelect<false> | StylesSelect<true>;
+    'measurement-names': MeasurementNamesSelect<false> | MeasurementNamesSelect<true>;
     images: ImagesSelect<false> | ImagesSelect<true>;
     videos: VideosSelect<false> | VideosSelect<true>;
     orders: OrdersSelect<false> | OrdersSelect<true>;
@@ -357,17 +359,7 @@ export interface Piece {
   conditionNote?: string | null;
   measurements?:
     | {
-        name:
-          | 'Pit to pit'
-          | 'Length'
-          | 'Shoulder'
-          | 'Sleeve'
-          | 'Waist'
-          | 'Hip'
-          | 'Inseam'
-          | 'Rise'
-          | 'Leg opening'
-          | 'Insole';
+        name: string | MeasurementName;
         cm: number;
         id?: string | null;
       }[]
@@ -499,6 +491,27 @@ export interface User {
     | null;
   password?: string | null;
   collection: 'users';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "measurement-names".
+ */
+export interface MeasurementName {
+  id: string;
+  /**
+   * For example Pit to pit. A new name shows on every Piece that uses it.
+   */
+  name: string;
+  createdBy?: {
+    relationTo: 'users';
+    value: string | User;
+  } | null;
+  updatedBy?: {
+    relationTo: 'users';
+    value: string | User;
+  } | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2056,6 +2069,10 @@ export interface PayloadLockedDocument {
         value: string | Style;
       } | null)
     | ({
+        relationTo: 'measurement-names';
+        value: string | MeasurementName;
+      } | null)
+    | ({
         relationTo: 'images';
         value: string | Image;
       } | null)
@@ -2322,6 +2339,17 @@ export interface CategoriesSelect<T extends boolean = true> {
 export interface StylesSelect<T extends boolean = true> {
   name?: T;
   slug?: T;
+  createdBy?: T;
+  updatedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "measurement-names_select".
+ */
+export interface MeasurementNamesSelect<T extends boolean = true> {
+  name?: T;
   createdBy?: T;
   updatedBy?: T;
   updatedAt?: T;
@@ -3032,6 +3060,7 @@ export interface DataVersion {
   brands: number;
   categories: number;
   styles: number;
+  measurement_names: number;
   articles: number;
   article_categories: number;
   exchange_rates: number;
@@ -3142,6 +3171,7 @@ export interface DataVersionsSelect<T extends boolean = true> {
   brands?: T;
   categories?: T;
   styles?: T;
+  measurement_names?: T;
   articles?: T;
   article_categories?: T;
   exchange_rates?: T;
@@ -3188,6 +3218,7 @@ export interface CollectionQueryWidget {
       | 'brands'
       | 'categories'
       | 'styles'
+      | 'measurement-names'
       | 'images'
       | 'videos'
       | 'orders'
@@ -3236,6 +3267,7 @@ export interface ActivityWidget {
           | 'brands'
           | 'categories'
           | 'styles'
+          | 'measurement-names'
           | 'images'
           | 'videos'
           | 'orders'

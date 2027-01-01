@@ -50,6 +50,20 @@ export const keptStyles = keep(
   }
 );
 
+/** Every Measurement Name. */
+export const keptMeasurementNames = keep(
+  { of: ["measurement-names"], atMost: AN_HOUR },
+  async (payload) => {
+    const { docs } = await payload.find({
+      collection: "measurement-names",
+      select: { name: true },
+      ...EVERY_ONE_BY_NAME,
+    });
+
+    return docs;
+  }
+);
+
 /** What to call each of them, by ID. */
 export const namesOf = (
   docs: readonly { id: string; name: string }[]

@@ -54,6 +54,7 @@ export interface PieceLookups {
   brands: ReadonlyMap<string, string>;
   categories: ReadonlyMap<string, string>;
   styles: ReadonlyMap<string, string>;
+  measurementNames: ReadonlyMap<string, string>;
   photos: ReadonlyMap<string, { url: string; alt: string }>;
   drops: ReadonlyMap<string, DropSummary>;
 }
@@ -179,10 +180,11 @@ export function pieceView(
       piece.fit === null || piece.fit === undefined
         ? null
         : FIT_LABELS[piece.fit],
-    measurements: (piece.measurements ?? []).map(({ name, cm }) => ({
-      name,
-      cm,
-    })),
+    measurements: (piece.measurements ?? []).flatMap(({ name: nameId, cm }) => {
+      const name = lookups.measurementNames.get(relationId(nameId)!);
+
+      return name === undefined ? [] : [{ name, cm }];
+    }),
     description: piece.description ?? null,
     price: money(piece.price),
     previousPrice: money(lookups.previousPrices.get(piece.id)),
