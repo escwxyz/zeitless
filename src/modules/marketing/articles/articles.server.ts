@@ -66,28 +66,41 @@ const linksTo = (
   docs: readonly { id: string; slug: string }[]
 ) => docs.map(({ id, slug }): [string, LinkedPage] => [id, { to, slug }]);
 
+// Payload writes the IDs into the query itself, and D1 refuses one over 100 KB
+const PHOTOS_PER_QUERY = 500;
+
 async function photosById(
   payload: BasePayload,
   ids: readonly string[]
 ): Promise<Map<string, ArticlePhoto>> {
-  if (ids.length === 0) {
-    return new Map();
-  }
+  const batches = Array.from(
+    { length: Math.ceil(ids.length / PHOTOS_PER_QUERY) },
+    (_, index) =>
+      ids.slice(index * PHOTOS_PER_QUERY, (index + 1) * PHOTOS_PER_QUERY)
+  );
 
-  const { docs } = await payload.find({
-    collection: "images",
-    where: { id: { in: [...ids] } },
-    depth: 0,
-    pagination: false,
-    ...asVisitor,
-  });
+  const found = await Promise.all(
+    batches.map(async (batch) => {
+      const { docs } = await payload.find({
+        collection: "images",
+        where: { id: { in: batch } },
+        depth: 0,
+        pagination: false,
+        ...asVisitor,
+      });
+
+      return docs;
+    })
+  );
 
   return new Map(
-    docs.flatMap(({ id, url, alt, width, height }) =>
-      url === null || url === undefined
-        ? []
-        : [[id, { url, alt, width: width ?? null, height: height ?? null }]]
-    )
+    found
+      .flat()
+      .flatMap(({ id, url, alt, width, height }) =>
+        url === null || url === undefined
+          ? []
+          : [[id, { url, alt, width: width ?? null, height: height ?? null }]]
+      )
   );
 }
 

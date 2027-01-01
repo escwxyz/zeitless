@@ -1,3 +1,4 @@
+import { env } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 
 import {
@@ -11,6 +12,7 @@ import {
 } from "@/endpoints/seed/articles";
 import { relationId } from "@/lib/relations";
 import { asVisitor } from "@/lib/visitor.access";
+import { raiseVersion } from "@/modules/system/kept-data/data-versions.hook";
 import type { Article } from "@/payload-types";
 import { DAY, openShop, seedDrop, seedPiece } from "@/test/shop";
 import type { Shop } from "@/test/shop";
@@ -201,5 +203,30 @@ describe("The Journal", () => {
       [open.id]: { to: "/journal/$slug", slug: "open" },
     });
     expect(references.photos[cover].alt).toBe("A Piece");
+  });
+
+  it("lists thousands of Articles, each with its own cover", async () => {
+    const count = 3000;
+    const numbers = `WITH RECURSIVE seq(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM seq WHERE n < ${count})`;
+    // As long as a real ID
+    const id = "printf('00000000-0000-4000-8000-%012d', n)";
+
+    await env.DATABASE.batch([
+      env.DATABASE.prepare(
+        `${numbers} INSERT INTO images (id, alt, filename, url)
+         SELECT ${id}, 'Cover ' || n, 'cover-' || n || '.webp', '/cover-' || n || '.webp' FROM seq`
+      ),
+      env.DATABASE.prepare(
+        `${numbers} INSERT INTO articles (id, slug, title, excerpt, cover_id, published_at, _status)
+         SELECT 'many-' || n, 'many-' || n, 'Many', 'One of many.', ${id}, '2020-01-01T00:00:00.000Z', 'published' FROM seq`
+      ),
+    ]);
+    await raiseVersion("articles")();
+
+    const { articles, pagination } = await journal.browse({ page: 200 });
+
+    expect(pagination.total).toBeGreaterThan(count);
+    expect(articles).toHaveLength(12);
+    expect(articles.every((article) => article.cover !== null)).toBeTruthy();
   });
 });
