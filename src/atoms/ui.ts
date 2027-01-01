@@ -20,6 +20,18 @@ export interface CartFlight {
 
 export const cartFlightsAtom = atom<CartFlight[]>([]);
 
+/** Whether something in `Panels` is open or moving, so its code can't wait any longer. */
+export const panelWantedAtom = atom(
+  (get) =>
+    get(cartOpenAtom) ||
+    get(filterOpenAtom) ||
+    get(searchOpenAtom) ||
+    get(menuOpenAtom) ||
+    get(cookieSettingsOpenAtom) ||
+    get(destinationOpenAtom) ||
+    get(cartFlightsAtom).length > 0
+);
+
 export const chatOpenAtom = atom(false);
 
 /** Set while this browser has a Conversation. A new number connects to it from scratch. */
