@@ -1,6 +1,7 @@
 import { GoogleLogoIcon } from "@phosphor-icons/react/dist/ssr/GoogleLogo";
 
 import { useFormSubmit } from "@/hooks/use-form-submit";
+import { noteSignIn } from "@/modules/system/analytics/analytics";
 
 import { googleErrorMessage, startGoogleSignIn } from "./google-sign-in";
 
@@ -13,16 +14,17 @@ export function GoogleSignIn({
   error?: string;
   redirect?: string;
 }) {
-  const { error, onSubmit, pending } = useFormSubmit(
-    async () =>
-      await startGoogleSignIn({
-        callbackURL: redirect ?? "/account",
-        errorCallbackURL:
-          redirect === undefined
-            ? "/sign-in"
-            : `/sign-in?${new URLSearchParams({ redirect }).toString()}`,
-      })
-  );
+  const { error, onSubmit, pending } = useFormSubmit(async () => {
+    noteSignIn("google");
+
+    return await startGoogleSignIn({
+      callbackURL: redirect ?? "/account",
+      errorCallbackURL:
+        redirect === undefined
+          ? "/sign-in"
+          : `/sign-in?${new URLSearchParams({ redirect }).toString()}`,
+    });
+  });
 
   const message =
     error ?? (errorCode === undefined ? null : googleErrorMessage(errorCode));

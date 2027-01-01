@@ -1,6 +1,6 @@
 import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { createFileRoute, getRouteApi, Link } from "@tanstack/react-router";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 
 import { CategoryLink } from "@/components/shop/category-list";
 import { FollowingAction } from "@/components/shop/field-tag/following-action";
@@ -16,6 +16,8 @@ import {
   pieceStructuredData,
   pieceSummary,
 } from "@/modules/ecommerce/catalogue/piece-structured-data";
+import { capture } from "@/modules/system/analytics/analytics";
+import { pieceProperties } from "@/modules/system/analytics/analytics-events";
 import { pageSeo } from "@/modules/system/site/seo";
 
 const route = getRouteApi("/_frontend/pieces/$slug");
@@ -29,6 +31,15 @@ function PieceDetailPage() {
   const categories = categoryPath(facets.categories, category);
   const actionRef = useRef<HTMLDivElement>(null);
   const specRef = useRef<HTMLDivElement>(null);
+  const viewedRef = useRef<string>(null);
+
+  // Loading the same Piece again, such as for another currency, isn't another view
+  useEffect(() => {
+    if (viewedRef.current !== piece.id) {
+      viewedRef.current = piece.id;
+      capture("catalogue:piece_view", pieceProperties(piece));
+    }
+  }, [piece]);
 
   return (
     <main className="flex flex-col gap-16 pb-12 md:gap-20" id="main">

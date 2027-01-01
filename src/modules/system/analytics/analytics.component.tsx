@@ -13,6 +13,7 @@ export function Analytics() {
   const { currentUser } = layout.useRouteContext();
   const { analytics } = useConsent();
   const customerId = currentUser?.id ?? null;
+  const isNew = currentUser?.isNew ?? false;
 
   useEffect(() => {
     if (!analytics || analyticsProject === null) {
@@ -21,8 +22,11 @@ export function Analytics() {
       return;
     }
 
-    void startAnalytics(analyticsProject, customerId);
-  }, [analytics, analyticsProject, customerId]);
+    void startAnalytics(
+      analyticsProject,
+      customerId === null ? null : { id: customerId, isNew }
+    );
+  }, [analytics, analyticsProject, customerId, isNew]);
 
   return null;
 }

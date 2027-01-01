@@ -5,6 +5,8 @@ import { ProtectedImage } from "@/components/shop/protected-image";
 import { imageUrl } from "@/lib/image-url";
 import { PiecePrice } from "@/modules/ecommerce/catalogue/piece-price.component";
 import type { PieceView } from "@/modules/ecommerce/catalogue/piece-view";
+import { capture } from "@/modules/system/analytics/analytics";
+import { pieceProperties } from "@/modules/system/analytics/analytics-events";
 
 export function UnavailableBanner({
   pieces,
@@ -80,6 +82,7 @@ export function CartLineItems({
               aria-label={`Remove ${piece.title}`}
               className="eyebrow text-ink-muted hover:text-ink inline-flex min-h-9 items-center gap-1 transition-colors"
               onClick={() => {
+                capture("cart:piece_remove", pieceProperties(piece));
                 onRemove(piece.id);
               }}
               type="button"

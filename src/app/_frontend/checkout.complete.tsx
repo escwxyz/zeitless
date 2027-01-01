@@ -12,6 +12,8 @@ import { OrderReceipt } from "@/components/shop/dispatch/order-receipt";
 import { useEmptyCart } from "@/hooks/use-cart";
 import { confirmCheckout } from "@/modules/ecommerce/checkout/checkout.function";
 import type { CheckoutConfirmation } from "@/modules/ecommerce/checkout/checkout.function";
+import { captureOnce } from "@/modules/system/analytics/analytics";
+import { totalProperties } from "@/modules/system/analytics/analytics-events";
 import { pageSeo } from "@/modules/system/site/seo";
 
 const route = getRouteApi("/_frontend/checkout/complete");
@@ -108,6 +110,18 @@ function CheckoutCompletePage() {
       emptyCart();
     }
   }, [emptyCart, kind]);
+
+  useEffect(() => {
+    if (confirmation.kind === "paid") {
+      const { lines, orderNumber, total } = confirmation.order;
+
+      captureOnce(
+        orderNumber,
+        "checkout:order_create",
+        totalProperties(total, lines.length)
+      );
+    }
+  }, [confirmation]);
 
   return (
     <main

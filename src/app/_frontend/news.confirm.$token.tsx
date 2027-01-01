@@ -2,6 +2,7 @@ import { createFileRoute, getRouteApi, Link } from "@tanstack/react-router";
 import { useState, useTransition } from "react";
 
 import { confirmNewsSignUp } from "@/modules/marketing/subscribers/subscribers.function";
+import { capture } from "@/modules/system/analytics/analytics";
 import { pageSeo } from "@/modules/system/site/seo";
 
 const route = getRouteApi("/_frontend/news/confirm/$token");
@@ -42,6 +43,10 @@ function ConfirmNewsPage() {
       try {
         const confirmed = await confirmNewsSignUp({ data: { token } });
         next = confirmed ? "confirmed" : "expired";
+
+        if (confirmed) {
+          capture("newsletter:sign_up_confirm", {});
+        }
       } catch {
         // Stays "failed", with the button to try again
       }

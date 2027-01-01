@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useFormSubmit } from "@/hooks/use-form-submit";
 import { parseReminderForm } from "@/modules/marketing/drop-reminders/drop-reminder.schema";
 import { remindMeOfDrop } from "@/modules/marketing/drop-reminders/drop-reminders.function";
+import { capture } from "@/modules/system/analytics/analytics";
 import { useHumanCheck } from "@/modules/system/human-check/use-human-check.component";
 
 export function DropReminderForm({ dropId }: { dropId: string }) {
@@ -28,6 +29,10 @@ export function DropReminderForm({ dropId }: { dropId: string }) {
     );
 
     setOnList(failure === null);
+
+    if (failure === null) {
+      capture("drop:reminder_create", { drop_id: dropId });
+    }
 
     return failure;
   });

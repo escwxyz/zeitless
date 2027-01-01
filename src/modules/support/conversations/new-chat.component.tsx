@@ -1,6 +1,7 @@
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { useState } from "react";
 
+import { capture } from "@/modules/system/analytics/analytics";
 import { useHumanCheck } from "@/modules/system/human-check/use-human-check.component";
 
 import { startChat } from "./conversation.function";
@@ -47,6 +48,9 @@ export function NewChat({
     setError(failure);
 
     if (failure === null) {
+      capture("chat:conversation_start", {
+        has_assistant: chat.hasAssistant,
+      });
       onStarted();
     }
 

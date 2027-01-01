@@ -1,11 +1,20 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { z } from "zod";
 
 import { abandonCheckout } from "@/modules/ecommerce/checkout/checkout.function";
+import { captureOnce } from "@/modules/system/analytics/analytics";
 import { pageSeo } from "@/modules/system/site/seo";
 
 function CheckoutCancelledPage() {
   const released = Route.useLoaderData();
+  const { checkout } = Route.useSearch();
+
+  useEffect(() => {
+    if (released && checkout !== undefined) {
+      captureOnce(checkout, "checkout:payment_cancel", {});
+    }
+  }, [checkout, released]);
 
   return (
     <main

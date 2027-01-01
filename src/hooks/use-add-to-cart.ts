@@ -3,6 +3,9 @@ import { useCallback } from "react";
 
 import { cartFlightsAtom } from "@/atoms/ui";
 import { useCart } from "@/hooks/use-cart";
+import type { PieceView } from "@/modules/ecommerce/catalogue/piece-view";
+import { capture } from "@/modules/system/analytics/analytics";
+import { pieceProperties } from "@/modules/system/analytics/analytics-events";
 
 let flightIds = 0;
 
@@ -16,8 +19,10 @@ export function useAddToCart() {
   const { add } = cart;
 
   const addToCart = useCallback(
-    (pieceId: string, photo: string | undefined, source?: Element | null) => {
-      add(pieceId);
+    (piece: PieceView, source?: Element | null) => {
+      const photo = piece.photos[0]?.url;
+      add(piece.id);
+      capture("cart:piece_add", pieceProperties(piece));
 
       if (
         photo === undefined ||

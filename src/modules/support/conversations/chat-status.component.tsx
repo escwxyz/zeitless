@@ -2,6 +2,8 @@ import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { z } from "zod";
 
+import { capture } from "@/modules/system/analytics/analytics";
+
 import { ASK_FOR_STAFF } from "./conversation.schema";
 import type { VisitorAction, VisitorView } from "./conversation.schema";
 
@@ -204,7 +206,9 @@ export function ChatStatus({
           <button
             className={linkClass}
             onClick={() => {
-              act({ type: "request-staff" });
+              if (act({ type: "request-staff" })) {
+                capture("chat:staff_request", {});
+              }
             }}
             type="button"
           >

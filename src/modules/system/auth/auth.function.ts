@@ -1,5 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
 
+import { MINUTE_MS } from "@/lib/clock";
+
+// Long enough to come back from Google
+const NEW_FOR_MS = 10 * MINUTE_MS;
+
 /** The signed-in Customer, as much of them as the storefront shows, or `null`. */
 export const getCurrentUser = createServerFn({ method: "GET" }).handler(
   async () => {
@@ -17,9 +22,16 @@ export const getCurrentUser = createServerFn({ method: "GET" }).handler(
         return null;
       }
 
-      const { id, name, email, emailVerified } = session.user;
+      const { createdAt, id, name, email, emailVerified } = session.user;
 
-      return { id, name, email, emailVerified };
+      return {
+        id,
+        name,
+        email,
+        emailVerified,
+        /** Whether they opened their Account just now. */
+        isNew: Date.now() - createdAt.getTime() < NEW_FOR_MS,
+      };
     } catch (error) {
       // Every storefront page asks. Browsing must work even when signing in doesn't.
       console.error("Could not read the session", error);

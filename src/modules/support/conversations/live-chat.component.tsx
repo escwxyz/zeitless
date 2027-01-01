@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 
 import { SOCKETS } from "@/modules/support/support-sockets";
+import { capture } from "@/modules/system/analytics/analytics";
 
 import { ChatStatus } from "./chat-status.component";
 import { visitorView } from "./conversation.schema";
@@ -74,6 +75,9 @@ export function LiveChat({
         {view?.asksForEmail === true ? null : (
           <MessageForm
             onSend={async (text) => {
+              capture("chat:message_send", {
+                conversation_status: view?.status ?? null,
+              });
               // Its end is the end of the answer, which the field doesn't wait for
               void sendMessage(text, { body: place() });
 

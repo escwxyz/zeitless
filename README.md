@@ -82,7 +82,9 @@ It searches Pieces for sale, Articles, Brands, Legal Pages and the **FAQs** Staf
 
 PostHog covers analytics, heatmaps and error tracking. `POSTHOG_PROJECT_TOKEN` in `wrangler.jsonc` turns it on, and an empty one turns it off.
 
-In the browser, PostHog only loads once a visitor allows analytics cookies, and it stops and deletes its cookies when they change their mind. The secrets in Order, sign-up and Checkout links are removed from every event, so add new kinds of private links to `src/modules/system/analytics/private-urls.ts`. The Worker reports its own errors without anything about the visitor, so those need no consent.
+In the browser, PostHog only loads once a visitor allows analytics cookies, and it stops and deletes its cookies when they change their mind. The shop's own events, such as adding to the Cart or starting a chat, are listed with their properties in `src/modules/system/analytics/analytics-events.ts`. Send one with `capture`, which does nothing without consent. They never hold an email address, a name or what someone wrote in the chat, but they do hold what was searched for.
+
+The secrets in Order, sign-up and Checkout links are removed from every event, so add new kinds of private links to `src/modules/system/analytics/private-urls.ts`. The Worker reports its own errors without anything about the visitor, so those need no consent.
 
 Each deploy sends its source maps to PostHog, so errors there show the original code. `public/.assetsignore` keeps the browser's maps off the shop. A failed upload doesn't stop the deploy.
 
