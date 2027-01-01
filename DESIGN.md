@@ -123,7 +123,8 @@ For the featured Piece, use a portrait as photo one, a detail as photo two and a
 
 - **Cart Slide-Over (`CartPanel`):** `@ui-sdk/react/drawer` from right edge, real-time availability check, honest "Nothing is reserved until you check out" notice, Shipping Rate and total for the visitor's destination, and Checkout CTA.
 - **Checkout Prep (`/cart`), Sign In / Sign Up:** Accessible forms using `@ui-sdk/react/field`, `:user-invalid` styling with ARIA sync, transparent Shipping Zone quotes, the same globe button as the header to open `DestinationDialog`, and German Margin Scheme / non-EU duties copy.
-- **Order Dispatch (`/orders/$token`) & Account (`/account`):** Clean horizontal step-route timeline, Cancellation Window timer, Shipment cards with copyable tracking numbers, printed cotton-rag Receipt card, and `@ui-sdk/react/accordion` Order list.
+- **Account (`/account/*`):** A sidebar with the Customer's name and the pages Orders, Addresses and Sign-in & Security beside the page itself. Below `lg` it becomes a row of tabs above it. Each Order has its own page with the same content as its private link. Addresses are edited in place.
+- **Order Dispatch (`/orders/$token`):** Clean horizontal step-route timeline, Cancellation Window timer, Shipment cards with copyable tracking numbers, printed cotton-rag Receipt card, and the shipping and invoice addresses.
 
 ---
 

@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import type { OrderView } from "@/modules/ecommerce/orders/order-view.server";
 
 import { CancellationWindow } from "./cancellation-window";
-import { Receipt } from "./order-receipt";
+import { OrderAddresses, Receipt } from "./order-receipt";
 import { OrderWithdrawal } from "./order-withdrawal";
 import { RouteLine } from "./route-line";
 import type { Withdraw } from "./withdrawal-form";
@@ -144,33 +144,36 @@ export function OrderDispatch({
 }: {
   order: OrderView;
   readAt: string;
-  onCancel?: () => Promise<string | null>;
+  onCancel: () => Promise<string | null>;
   onWithdraw: Withdraw;
 }) {
   return (
-    <div className="grid gap-8 lg:grid-cols-12">
-      <div className="flex flex-col gap-7 lg:col-span-7">
-        <div className="border-hairline bg-surface-elevated border px-5 py-6 sm:px-8">
-          <RouteLine order={order} />
+    <div className="@container">
+      <div className="grid gap-8 @4xl:grid-cols-12">
+        <div className="flex flex-col gap-7 @4xl:col-span-7">
+          <div className="border-hairline bg-surface-elevated border px-5 py-6 sm:px-8">
+            <RouteLine order={order} />
+          </div>
+          {order.state === "cancelled" ? (
+            <p className="text-ink-secondary text-sm leading-relaxed">
+              This Order was cancelled before dispatch. A full refund is issued
+              to your original payment method; your bank may take a few business
+              days to reflect it.
+            </p>
+          ) : (
+            <CancellationWindow
+              onCancel={onCancel}
+              order={order}
+              readAt={readAt}
+            />
+          )}
+          <Shipments order={order} />
+          <OrderWithdrawal onWithdraw={onWithdraw} order={order} />
         </div>
-        {order.state === "cancelled" ? (
-          <p className="text-ink-secondary text-sm leading-relaxed">
-            This Order was cancelled before dispatch. A full refund is issued to
-            your original payment method; your bank may take a few business days
-            to reflect it.
-          </p>
-        ) : (
-          <CancellationWindow
-            onCancel={onCancel}
-            order={order}
-            readAt={readAt}
-          />
-        )}
-        <Shipments order={order} />
-        <OrderWithdrawal onWithdraw={onWithdraw} order={order} />
-      </div>
-      <div className="lg:col-span-5">
-        <Receipt order={order} />
+        <div className="flex flex-col gap-4 @4xl:col-span-5">
+          <Receipt order={order} />
+          <OrderAddresses order={order} />
+        </div>
       </div>
     </div>
   );

@@ -40,7 +40,12 @@ import { Route as PayloadAdminSplatRouteImport } from './app/_payload/admin.$'
 import { Route as PayloadApiSplatRouteImport } from './app/_payload/api.$'
 import { Route as ApiAuthSplatRouteImport } from './app/api.auth.$'
 import { Route as ApiStripeWebhookRouteImport } from './app/api.stripe.webhook'
+import { Route as FrontendAuthedAccountIndexRouteImport } from './app/_frontend/_authed/account.index'
+import { Route as FrontendAuthedAccountAddressesRouteImport } from './app/_frontend/_authed/account.addresses'
+import { Route as FrontendAuthedAccountSecurityRouteImport } from './app/_frontend/_authed/account.security'
 import { Route as FrontendNewsConfirmTokenRouteImport } from './app/_frontend/news.confirm.$token'
+import { Route as FrontendAuthedAccountOrdersIndexRouteImport } from './app/_frontend/_authed/account.orders.index'
+import { Route as FrontendAuthedAccountOrdersOrderNumberRouteImport } from './app/_frontend/_authed/account.orders.$orderNumber'
 
 const FrontendRoute = FrontendRouteImport.update({
   id: '/_frontend',
@@ -195,11 +200,41 @@ const ApiStripeWebhookRoute = ApiStripeWebhookRouteImport.update({
   path: '/api/stripe/webhook',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FrontendAuthedAccountIndexRoute =
+  FrontendAuthedAccountIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => FrontendAuthedAccountRoute,
+  } as any)
+const FrontendAuthedAccountAddressesRoute =
+  FrontendAuthedAccountAddressesRouteImport.update({
+    id: '/addresses',
+    path: '/addresses',
+    getParentRoute: () => FrontendAuthedAccountRoute,
+  } as any)
+const FrontendAuthedAccountSecurityRoute =
+  FrontendAuthedAccountSecurityRouteImport.update({
+    id: '/security',
+    path: '/security',
+    getParentRoute: () => FrontendAuthedAccountRoute,
+  } as any)
 const FrontendNewsConfirmTokenRoute =
   FrontendNewsConfirmTokenRouteImport.update({
     id: '/news/confirm/$token',
     path: '/news/confirm/$token',
     getParentRoute: () => FrontendRoute,
+  } as any)
+const FrontendAuthedAccountOrdersIndexRoute =
+  FrontendAuthedAccountOrdersIndexRouteImport.update({
+    id: '/orders/',
+    path: '/orders/',
+    getParentRoute: () => FrontendAuthedAccountRoute,
+  } as any)
+const FrontendAuthedAccountOrdersOrderNumberRoute =
+  FrontendAuthedAccountOrdersOrderNumberRouteImport.update({
+    id: '/orders/$orderNumber',
+    path: '/orders/$orderNumber',
+    getParentRoute: () => FrontendAuthedAccountRoute,
   } as any)
 
 export interface FileRoutesByFullPath {
@@ -211,7 +246,7 @@ export interface FileRoutesByFullPath {
   '/cart': typeof FrontendCartRoute
   '/shop': typeof FrontendShopRoute
   '/withdraw': typeof FrontendWithdrawRoute
-  '/account': typeof FrontendAuthedAccountRoute
+  '/account': typeof FrontendAuthedAccountRouteWithChildren
   '/sign-in': typeof FrontendGuestSignInRoute
   '/sign-up': typeof FrontendGuestSignUpRoute
   '/brands/$slug': typeof FrontendBrandsSlugRoute
@@ -230,7 +265,12 @@ export interface FileRoutesByFullPath {
   '/brands/': typeof FrontendBrandsIndexRoute
   '/journal/': typeof FrontendJournalIndexRoute
   '/admin/': typeof PayloadAdminIndexRoute
+  '/account/addresses': typeof FrontendAuthedAccountAddressesRoute
+  '/account/security': typeof FrontendAuthedAccountSecurityRoute
   '/news/confirm/$token': typeof FrontendNewsConfirmTokenRoute
+  '/account/': typeof FrontendAuthedAccountIndexRoute
+  '/account/orders/$orderNumber': typeof FrontendAuthedAccountOrdersOrderNumberRoute
+  '/account/orders/': typeof FrontendAuthedAccountOrdersIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof FrontendIndexRoute
@@ -241,7 +281,6 @@ export interface FileRoutesByTo {
   '/cart': typeof FrontendCartRoute
   '/shop': typeof FrontendShopRoute
   '/withdraw': typeof FrontendWithdrawRoute
-  '/account': typeof FrontendAuthedAccountRoute
   '/sign-in': typeof FrontendGuestSignInRoute
   '/sign-up': typeof FrontendGuestSignUpRoute
   '/brands/$slug': typeof FrontendBrandsSlugRoute
@@ -260,7 +299,12 @@ export interface FileRoutesByTo {
   '/brands': typeof FrontendBrandsIndexRoute
   '/journal': typeof FrontendJournalIndexRoute
   '/admin': typeof PayloadAdminIndexRoute
+  '/account/addresses': typeof FrontendAuthedAccountAddressesRoute
+  '/account/security': typeof FrontendAuthedAccountSecurityRoute
   '/news/confirm/$token': typeof FrontendNewsConfirmTokenRoute
+  '/account': typeof FrontendAuthedAccountIndexRoute
+  '/account/orders/$orderNumber': typeof FrontendAuthedAccountOrdersOrderNumberRoute
+  '/account/orders': typeof FrontendAuthedAccountOrdersIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -276,7 +320,7 @@ export interface FileRoutesById {
   '/_frontend/shop': typeof FrontendShopRoute
   '/_frontend/withdraw': typeof FrontendWithdrawRoute
   '/_frontend/': typeof FrontendIndexRoute
-  '/_frontend/_authed/account': typeof FrontendAuthedAccountRoute
+  '/_frontend/_authed/account': typeof FrontendAuthedAccountRouteWithChildren
   '/_frontend/_guest/sign-in': typeof FrontendGuestSignInRoute
   '/_frontend/_guest/sign-up': typeof FrontendGuestSignUpRoute
   '/_frontend/brands/$slug': typeof FrontendBrandsSlugRoute
@@ -295,7 +339,12 @@ export interface FileRoutesById {
   '/_frontend/brands/': typeof FrontendBrandsIndexRoute
   '/_frontend/journal/': typeof FrontendJournalIndexRoute
   '/_payload/admin/': typeof PayloadAdminIndexRoute
+  '/_frontend/_authed/account/addresses': typeof FrontendAuthedAccountAddressesRoute
+  '/_frontend/_authed/account/security': typeof FrontendAuthedAccountSecurityRoute
   '/_frontend/news/confirm/$token': typeof FrontendNewsConfirmTokenRoute
+  '/_frontend/_authed/account/': typeof FrontendAuthedAccountIndexRoute
+  '/_frontend/_authed/account/orders/$orderNumber': typeof FrontendAuthedAccountOrdersOrderNumberRoute
+  '/_frontend/_authed/account/orders/': typeof FrontendAuthedAccountOrdersIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -327,7 +376,12 @@ export interface FileRouteTypes {
     | '/brands/'
     | '/journal/'
     | '/admin/'
+    | '/account/addresses'
+    | '/account/security'
     | '/news/confirm/$token'
+    | '/account/'
+    | '/account/orders/$orderNumber'
+    | '/account/orders/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -338,7 +392,6 @@ export interface FileRouteTypes {
     | '/cart'
     | '/shop'
     | '/withdraw'
-    | '/account'
     | '/sign-in'
     | '/sign-up'
     | '/brands/$slug'
@@ -357,7 +410,12 @@ export interface FileRouteTypes {
     | '/brands'
     | '/journal'
     | '/admin'
+    | '/account/addresses'
+    | '/account/security'
     | '/news/confirm/$token'
+    | '/account'
+    | '/account/orders/$orderNumber'
+    | '/account/orders'
   id:
     | '__root__'
     | '/_frontend'
@@ -391,7 +449,12 @@ export interface FileRouteTypes {
     | '/_frontend/brands/'
     | '/_frontend/journal/'
     | '/_payload/admin/'
+    | '/_frontend/_authed/account/addresses'
+    | '/_frontend/_authed/account/security'
     | '/_frontend/news/confirm/$token'
+    | '/_frontend/_authed/account/'
+    | '/_frontend/_authed/account/orders/$orderNumber'
+    | '/_frontend/_authed/account/orders/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -623,6 +686,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiStripeWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_frontend/_authed/account/': {
+      id: '/_frontend/_authed/account/'
+      path: '/'
+      fullPath: '/account/'
+      preLoaderRoute: typeof FrontendAuthedAccountIndexRouteImport
+      parentRoute: typeof FrontendAuthedAccountRoute
+    }
+    '/_frontend/_authed/account/addresses': {
+      id: '/_frontend/_authed/account/addresses'
+      path: '/addresses'
+      fullPath: '/account/addresses'
+      preLoaderRoute: typeof FrontendAuthedAccountAddressesRouteImport
+      parentRoute: typeof FrontendAuthedAccountRoute
+    }
+    '/_frontend/_authed/account/security': {
+      id: '/_frontend/_authed/account/security'
+      path: '/security'
+      fullPath: '/account/security'
+      preLoaderRoute: typeof FrontendAuthedAccountSecurityRouteImport
+      parentRoute: typeof FrontendAuthedAccountRoute
+    }
     '/_frontend/news/confirm/$token': {
       id: '/_frontend/news/confirm/$token'
       path: '/news/confirm/$token'
@@ -630,15 +714,51 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FrontendNewsConfirmTokenRouteImport
       parentRoute: typeof FrontendRoute
     }
+    '/_frontend/_authed/account/orders/': {
+      id: '/_frontend/_authed/account/orders/'
+      path: '/orders'
+      fullPath: '/account/orders/'
+      preLoaderRoute: typeof FrontendAuthedAccountOrdersIndexRouteImport
+      parentRoute: typeof FrontendAuthedAccountRoute
+    }
+    '/_frontend/_authed/account/orders/$orderNumber': {
+      id: '/_frontend/_authed/account/orders/$orderNumber'
+      path: '/orders/$orderNumber'
+      fullPath: '/account/orders/$orderNumber'
+      preLoaderRoute: typeof FrontendAuthedAccountOrdersOrderNumberRouteImport
+      parentRoute: typeof FrontendAuthedAccountRoute
+    }
   }
 }
 
+interface FrontendAuthedAccountRouteChildren {
+  FrontendAuthedAccountAddressesRoute: typeof FrontendAuthedAccountAddressesRoute
+  FrontendAuthedAccountSecurityRoute: typeof FrontendAuthedAccountSecurityRoute
+  FrontendAuthedAccountIndexRoute: typeof FrontendAuthedAccountIndexRoute
+  FrontendAuthedAccountOrdersOrderNumberRoute: typeof FrontendAuthedAccountOrdersOrderNumberRoute
+  FrontendAuthedAccountOrdersIndexRoute: typeof FrontendAuthedAccountOrdersIndexRoute
+}
+
+const FrontendAuthedAccountRouteChildren: FrontendAuthedAccountRouteChildren = {
+  FrontendAuthedAccountAddressesRoute: FrontendAuthedAccountAddressesRoute,
+  FrontendAuthedAccountSecurityRoute: FrontendAuthedAccountSecurityRoute,
+  FrontendAuthedAccountIndexRoute: FrontendAuthedAccountIndexRoute,
+  FrontendAuthedAccountOrdersOrderNumberRoute:
+    FrontendAuthedAccountOrdersOrderNumberRoute,
+  FrontendAuthedAccountOrdersIndexRoute: FrontendAuthedAccountOrdersIndexRoute,
+}
+
+const FrontendAuthedAccountRouteWithChildren =
+  FrontendAuthedAccountRoute._addFileChildren(
+    FrontendAuthedAccountRouteChildren,
+  )
+
 interface FrontendAuthedRouteChildren {
-  FrontendAuthedAccountRoute: typeof FrontendAuthedAccountRoute
+  FrontendAuthedAccountRoute: typeof FrontendAuthedAccountRouteWithChildren
 }
 
 const FrontendAuthedRouteChildren: FrontendAuthedRouteChildren = {
-  FrontendAuthedAccountRoute: FrontendAuthedAccountRoute,
+  FrontendAuthedAccountRoute: FrontendAuthedAccountRouteWithChildren,
 }
 
 const FrontendAuthedRouteWithChildren = FrontendAuthedRoute._addFileChildren(
