@@ -5,6 +5,7 @@ const KEPT_COLLECTIONS = [
   "brands",
   "categories",
   "styles",
+  "measurement-names",
   "articles",
   "article-categories",
   "exchange-rates",

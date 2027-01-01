@@ -13,6 +13,7 @@ import {
   MOCK_BRANDS,
   MOCK_CATEGORIES,
   MOCK_DROPS,
+  MOCK_MEASUREMENT_NAMES,
   MOCK_PIECES,
   MOCK_STYLES,
 } from "./fixtures";
@@ -130,25 +131,11 @@ const COLLECTIONS_TO_CLEAR = [
   "brands",
   "categories",
   "styles",
+  "measurement-names",
   "images",
   "exchange-rates",
   "shipping-zones",
 ] as const;
-
-type MeasurementName = NonNullable<Piece["measurements"]>[number]["name"];
-
-const VALID_MEASUREMENT_NAMES: readonly MeasurementName[] = [
-  "Pit to pit",
-  "Length",
-  "Shoulder",
-  "Sleeve",
-  "Waist",
-  "Hip",
-  "Inseam",
-  "Rise",
-  "Leg opening",
-  "Insole",
-];
 
 const VALID_ERAS: readonly NonNullable<Piece["era"]>[] = [
   "Pre-1970s",
@@ -185,16 +172,6 @@ function parseSeason(
 
 const parseEra = (era: string | null): Piece["era"] =>
   VALID_ERAS.find((option) => option === era);
-
-function parseMeasurements(
-  measurements: MockPiece["measurements"]
-): NonNullable<Piece["measurements"]> {
-  return measurements.flatMap(({ name, cm }) => {
-    const matched = VALID_MEASUREMENT_NAMES.find((option) => option === name);
-
-    return matched === undefined ? [] : [{ name: matched, cm }];
-  });
-}
 
 async function fetchImageFile(url: string, name: string): Promise<File> {
   const fetchUrl = `${url}?auto=format&fit=crop&w=1200&q=80&fm=jpg`;
@@ -301,7 +278,7 @@ async function seedCategories(payload: Payload, req?: PayloadRequest) {
 }
 
 async function seedTaxonomies(payload: Payload, req?: PayloadRequest) {
-  const [brands, categoryIds, styles] = await Promise.all([
+  const [brands, categoryIds, styles, measurementNames] = await Promise.all([
     Promise.all(
       MOCK_BRANDS.map(async (name) => {
         const meta = BRAND_DESCRIPTION_MAP.get(name) ?? {
@@ -336,12 +313,25 @@ async function seedTaxonomies(payload: Payload, req?: PayloadRequest) {
         return [name, doc.id] as const;
       })
     ),
+    Promise.all(
+      MOCK_MEASUREMENT_NAMES.map(async (name) => {
+        const doc = await payload.create({
+          collection: "measurement-names",
+          data: { name },
+          overrideAccess: true,
+          req,
+        });
+
+        return [name, doc.id] as const;
+      })
+    ),
   ]);
 
   return {
     brandIds: new Map(brands),
     categoryIds,
     styleIds: new Map(styles),
+    measurementNameIds: new Map(measurementNames),
   };
 }
 
@@ -422,6 +412,7 @@ interface SeedLookups {
   brandIds: Map<string, string>;
   categoryIds: Map<string, string>;
   styleIds: Map<string, string>;
+  measurementNameIds: Map<string, string>;
   imageIds: Map<string, string>;
   dropIds: Map<string, string>;
 }
@@ -457,6 +448,16 @@ async function createSeedPiece(
     return id === undefined ? [] : [id];
   });
 
+  const measurements = piece.measurements.map(({ name, cm }) => {
+    const id = lookups.measurementNameIds.get(name);
+
+    if (id === undefined) {
+      throw new Error(`Missing seeded Measurement Name for ${name}`);
+    }
+
+    return { name: id, cm };
+  });
+
   const drop =
     piece.drop === undefined ? undefined : lookups.dropIds.get(piece.drop);
 
@@ -486,7 +487,7 @@ async function createSeedPiece(
       condition: piece.condition,
       conditionNote: piece.conditionNote ?? undefined,
       fit: piece.fit,
-      measurements: parseMeasurements(piece.measurements),
+      measurements,
       price: hasReduction ? piece.previousPrice : piece.price,
       cost,
     },
@@ -531,10 +532,8 @@ export async function seed({
 
   payload.logger.info("— Seeding brands, categories & styles...");
 
-  const { brandIds, categoryIds, styleIds } = await seedTaxonomies(
-    payload,
-    req
-  );
+  const { brandIds, categoryIds, styleIds, measurementNameIds } =
+    await seedTaxonomies(payload, req);
 
   payload.logger.info("— Uploading unique Unsplash imagery...");
   const imageIds = await seedImages(payload, req);
@@ -551,6 +550,7 @@ export async function seed({
     brandIds,
     categoryIds,
     styleIds,
+    measurementNameIds,
     imageIds,
     dropIds,
   };

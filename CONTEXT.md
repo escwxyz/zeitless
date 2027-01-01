@@ -38,6 +38,8 @@ A small curated reseller of second-hand fashion and streetwear. Staff source, li
 
 **Measurements**: The Piece's actual dimensions in centimetres (for example pit to pit, length), which matter more than its Size Label.
 
+**Measurement Name**: What a measurement is of (for example pit to pit, length, brim), from a Staff-managed list.
+
 **Condition**: How worn a Piece is, on a fixed scale (Deadstock, Like new, Good, Worn), with a free-text note on any flaws. _Avoid_: Grade, quality
 
 **Fit**: Who a Piece is cut for: Menswear, Womenswear or Unisex. _Avoid_: Gender

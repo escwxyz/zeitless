@@ -1,6 +1,6 @@
 # Keep rarely changing data in the Worker's memory, checked by one row
 
-Every page needs the Brands, Categories, Styles, Exchange Rates, Shipping Zones, settings, Legal Pages and often Articles, which Staff change a few times a month. Each Worker now keeps them in memory. One row in `data_versions` holds a number per kind of data, and Payload hooks raise it with every change. Each request reads that row once, and reads a kind again when its number differs. So Staff see their changes on the next page load, which a plain time limit can't offer.
+Every page needs the Brands, Categories, Styles, Measurement Names, Exchange Rates, Shipping Zones, settings, Legal Pages and often Articles, which Staff change a few times a month. Each Worker now keeps them in memory. One row in `data_versions` holds a number per kind of data, and Payload hooks raise it with every change. Each request reads that row once, and reads a kind again when its number differs. So Staff see their changes on the next page load, which a plain time limit can't offer.
 
 Kinds are also read again after an hour, or after five minutes for Articles, because those appear at a set time without anyone saving. Totals of lists are kept for five minutes without a check: counting reads every match, and the number is only shown.
 

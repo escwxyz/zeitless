@@ -168,20 +168,9 @@ export const Pieces: CollectionConfig = {
                   fields: [
                     {
                       name: "name",
-                      type: "select",
+                      type: "relationship",
+                      relationTo: "measurement-names",
                       required: true,
-                      options: [
-                        "Pit to pit",
-                        "Length",
-                        "Shoulder",
-                        "Sleeve",
-                        "Waist",
-                        "Hip",
-                        "Inseam",
-                        "Rise",
-                        "Leg opening",
-                        "Insole",
-                      ],
                       admin: { width: "50%" },
                     },
                     {

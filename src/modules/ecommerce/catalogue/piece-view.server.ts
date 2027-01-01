@@ -20,6 +20,7 @@ import type {
 import {
   keptBrands,
   keptCategories,
+  keptMeasurementNames,
   keptStyles,
   namesOf,
 } from "./taxonomy.server";
@@ -57,38 +58,47 @@ async function lookups(
 ): Promise<PieceLookups> {
   const ids = relatedIds(pieces);
 
-  const [previousPrices, brands, categories, styles, photos, drops] =
-    await Promise.all([
-      previousPricesById(payload, pieces),
-      keptBrands(payload),
-      keptCategories(payload),
-      keptStyles(payload),
-      ids.photos.length === 0
-        ? { docs: [] }
-        : payload.find({
-            collection: "images",
-            where: { id: { in: ids.photos } },
-            depth: 0,
-            pagination: false,
-            ...asVisitor,
-          }),
-      ids.drops.length === 0
-        ? { docs: [] }
-        : payload.find({
-            collection: "drops",
-            where: { id: { in: ids.drops } },
-            select: DROP_SUMMARY_FIELDS,
-            depth: 0,
-            pagination: false,
-            ...asVisitor,
-          }),
-    ]);
+  const [
+    previousPrices,
+    brands,
+    categories,
+    styles,
+    measurementNames,
+    photos,
+    drops,
+  ] = await Promise.all([
+    previousPricesById(payload, pieces),
+    keptBrands(payload),
+    keptCategories(payload),
+    keptStyles(payload),
+    keptMeasurementNames(payload),
+    ids.photos.length === 0
+      ? { docs: [] }
+      : payload.find({
+          collection: "images",
+          where: { id: { in: ids.photos } },
+          depth: 0,
+          pagination: false,
+          ...asVisitor,
+        }),
+    ids.drops.length === 0
+      ? { docs: [] }
+      : payload.find({
+          collection: "drops",
+          where: { id: { in: ids.drops } },
+          select: DROP_SUMMARY_FIELDS,
+          depth: 0,
+          pagination: false,
+          ...asVisitor,
+        }),
+  ]);
 
   return {
     previousPrices,
     brands: namesOf(brands),
     categories: namesOf(categories),
     styles: namesOf(styles),
+    measurementNames: namesOf(measurementNames),
     photos: new Map(
       photos.docs.flatMap(({ id, url, alt }) =>
         url === null || url === undefined ? [] : [[id, { url, alt }]]
