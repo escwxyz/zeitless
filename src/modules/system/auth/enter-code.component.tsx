@@ -1,72 +1,10 @@
-import { Field, FieldError, FieldLabel } from "@ui-sdk/react/field";
-import { OTPInput, OTPInputGroup, OTPInputSlot } from "@ui-sdk/react/otp-input";
 import { useState, useTransition } from "react";
 
-import { useFormSubmit } from "@/hooks/use-form-submit";
 import { useHumanCheck } from "@/modules/system/human-check/use-human-check.component";
 
-import { emailCodeSchema } from "./auth.schema";
+import { CodeForm } from "./code-form.component";
 import { EMAIL_CODE_LENGTH, EMAIL_CODE_MINUTES } from "./email-code";
 import { sendSignInCode, signInWithCode } from "./email-sign-in";
-
-const SLOTS = Array.from({ length: EMAIL_CODE_LENGTH }, (_, index) => index);
-
-function CodeForm({
-  email,
-  onSignedIn,
-}: {
-  email: string;
-  onSignedIn: () => Promise<void>;
-}) {
-  const { error, onSubmit, pending } = useFormSubmit(async (formData) => {
-    const input = emailCodeSchema.safeParse(Object.fromEntries(formData));
-
-    if (!input.success) {
-      return `Enter the ${EMAIL_CODE_LENGTH} digits from the email.`;
-    }
-
-    const message = await signInWithCode(email, input.data.code);
-
-    if (message === null) {
-      await onSignedIn();
-    }
-
-    return message;
-  });
-
-  return (
-    <form
-      className="border-hairline bg-surface-elevated flex flex-col gap-5 border p-6 sm:p-8"
-      onSubmit={onSubmit}
-    >
-      <Field className="flex flex-col gap-1.5" invalid={error !== null}>
-        <FieldLabel className="eyebrow text-ink-muted">Sign-in Code</FieldLabel>
-        <OTPInput autoFocus maxLength={EMAIL_CODE_LENGTH} name="code" required>
-          <OTPInputGroup className="flex gap-2">
-            {SLOTS.map((index) => (
-              <OTPInputSlot
-                className="otp-slot meta-mono"
-                index={index}
-                key={index}
-              />
-            ))}
-          </OTPInputGroup>
-        </OTPInput>
-        <FieldError className="text-accent text-xs font-medium">
-          {error}
-        </FieldError>
-      </Field>
-
-      <button
-        className="btn-primary mt-1 w-full"
-        disabled={pending}
-        type="submit"
-      >
-        {pending ? "Signing in…" : "Sign In"}
-      </button>
-    </form>
-  );
-}
 
 /** The step after the email address: enter the code sent to it. */
 export function EnterCode({
@@ -116,7 +54,22 @@ export function EnterCode({
         </p>
       </header>
 
-      <CodeForm email={email} key={codesSent} onSignedIn={onSignedIn} />
+      <CodeForm
+        action="Sign In"
+        className="border-hairline bg-surface-elevated border p-6 sm:p-8"
+        key={codesSent}
+        label="Sign-in Code"
+        onCode={async (code) => {
+          const message = await signInWithCode(email, code);
+
+          if (message === null) {
+            await onSignedIn();
+          }
+
+          return message;
+        }}
+        pendingAction="Signing in…"
+      />
 
       <div className="flex flex-col items-start gap-3 text-sm">
         <p className="text-ink-secondary text-pretty">

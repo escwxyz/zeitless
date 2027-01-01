@@ -1,4 +1,5 @@
 import { betterAuth } from "better-auth";
+import { createAuthMiddleware, freshSessionMiddleware } from "better-auth/api";
 import { captcha, emailOTP } from "better-auth/plugins";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
 import { env } from "cloudflare:workers";
@@ -10,6 +11,7 @@ import {
 } from "@/modules/system/human-check/human-check.server";
 
 import { EMAIL_CODE_LENGTH, EMAIL_CODE_MINUTES } from "./email-code";
+import { RECENT_SIGN_IN_SECONDS } from "./recent-sign-in";
 
 // Signs Customers in. Staff have Payload's own login (`users.collection.ts`).
 //
@@ -44,9 +46,22 @@ function createAuth() {
         createdAt: "created_at",
         updatedAt: "updated_at",
       },
+      deleteUser: {
+        enabled: true,
+        beforeDelete: async ({ id }) => {
+          const [{ eraseConversations }, { shopPayload }] = await Promise.all([
+            import("@/modules/support/conversations/conversation-access.server"),
+            import("@/lib/payload.server"),
+          ]);
+
+          // Without their Account, whoever holds the token could open them
+          await eraseConversations(await shopPayload(), id);
+        },
+      },
     },
     session: {
       modelName: "sessions",
+      freshAge: RECENT_SIGN_IN_SECONDS,
       fields: {
         userId: "user_id",
         expiresAt: "expires_at",
@@ -58,6 +73,8 @@ function createAuth() {
     },
     account: {
       modelName: "accounts",
+      // Google is always the only one, and an emailed code still signs them in without it
+      accountLinking: { allowUnlinkingAll: true },
       fields: {
         accountId: "account_id",
         providerId: "provider_id",
@@ -79,7 +96,53 @@ function createAuth() {
         updatedAt: "updated_at",
       },
     },
+    hooks: {
+      // The email address is what signs a Customer in, so a browser left signed in must not be
+      // enough to hand the Account to another one
+      before: createAuthMiddleware(async (ctx) => {
+        if (ctx.path === "/email-otp/request-email-change") {
+          await freshSessionMiddleware(ctx);
+        }
+      }),
+    },
     databaseHooks: {
+      user: {
+        update: {
+          after: async (user, ctx) => {
+            const before = ctx?.context.session?.user.email;
+
+            if (before === undefined || before === user.email) {
+              return;
+            }
+
+            const [{ updateAccountHolder }, { shopPayload }] =
+              await Promise.all([
+                import("@/modules/support/conversations/conversation-access.server"),
+                import("@/lib/payload.server"),
+              ]);
+
+            const tellConversations = async () => {
+              await updateAccountHolder(await shopPayload(), user);
+            };
+
+            const told = await Promise.allSettled([
+              env.EMAILS.send({
+                kind: "email-changed",
+                to: before,
+                email: user.email,
+              }),
+              tellConversations(),
+            ]);
+
+            // The address has changed either way
+            for (const result of told) {
+              if (result.status === "rejected") {
+                console.error("Could not pass on a new email", result.reason);
+              }
+            }
+          },
+        },
+      },
       session: {
         delete: {
           after: async ({ id, userId }) => {
@@ -105,13 +168,16 @@ function createAuth() {
       },
     },
     plugins: [
-      // The one endpoint that emails anybody
+      // The endpoints that email any address they are given
       ...(isHumanCheckOn()
         ? [
             captcha({
               provider: "cloudflare-turnstile",
               secretKey: env.TURNSTILE_SECRET ?? "",
-              endpoints: ["/email-otp/send-verification-otp"],
+              endpoints: [
+                "/email-otp/send-verification-otp",
+                "/email-otp/request-email-change",
+              ],
               expectedAction: "sign-in-code" satisfies HumanCheckAction,
               allowedHostnames: [siteHostname()],
             }),
@@ -121,10 +187,16 @@ function createAuth() {
         otpLength: EMAIL_CODE_LENGTH,
         expiresIn: EMAIL_CODE_MINUTES * 60,
         storeOTP: "hashed",
+        changeEmail: { enabled: true },
         sendVerificationOTP: async ({ email, otp, type }) => {
-          // The plugin's endpoints also issue codes for passwords and address changes, which
-          // Customers don't have
-          if (type === "sign-in") {
+          // The plugin's endpoints also issue codes for passwords, which Customers don't have
+          if (type === "change-email") {
+            await env.EMAILS.send({
+              kind: "email-change-code",
+              to: email,
+              code: otp,
+            });
+          } else if (type === "sign-in") {
             await env.EMAILS.send({
               kind: "sign-in-code",
               to: email,

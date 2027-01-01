@@ -83,6 +83,19 @@ export type EmailMessage =
       code: string;
     }
   | {
+      /** To the address a Customer wants to change to. */
+      kind: "email-change-code";
+      to: string;
+      code: string;
+    }
+  | {
+      /** To the address they changed from, in case it wasn't them. */
+      kind: "email-changed";
+      to: string;
+      /** The new address. */
+      email: string;
+    }
+  | {
       kind: "staff-password";
       to: string;
       url: string;

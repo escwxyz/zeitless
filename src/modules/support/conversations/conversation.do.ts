@@ -450,7 +450,20 @@ export class Conversation extends DurableObject<Env> {
       return true;
     }
 
-    return this.isOwnedBy(account?.id ?? null);
+    const owned = this.isOwnedBy(account?.id ?? null);
+
+    // Later answers go to the Account's email address, which they may have changed
+    if (
+      owned &&
+      account !== null &&
+      (this.state?.account?.email !== account.email ||
+        this.state.account.name !== account.name)
+    ) {
+      this.update({ account });
+      await this.changed();
+    }
+
+    return owned;
   }
 
   /** Someone signed out, so every tab of that browser loses the Conversation. */

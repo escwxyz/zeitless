@@ -19,6 +19,27 @@ export function googleErrorMessage(code: string): string {
   }
 }
 
+/** The same, for someone connecting Google to the Account they are signed in to. */
+export function googleConnectionError(code: string): string {
+  switch (code) {
+    case "access_denied": {
+      return "Connecting Google was cancelled.";
+    }
+
+    case "email_does_not_match": {
+      return "That Google account has another email address than your Account. Choose the one with the same address.";
+    }
+
+    case "account_already_linked_to_different_user": {
+      return "That Google account is connected to another Account.";
+    }
+
+    default: {
+      return "Could not connect Google.";
+    }
+  }
+}
+
 /**
  * Sends the browser to Google, which returns it to `callbackURL`, or to `errorCallbackURL` with
  * an `?error=` code. Opens an Account on first use. Resolves to an error message when Google sign-in can't start.
