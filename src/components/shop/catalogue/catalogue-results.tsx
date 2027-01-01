@@ -81,7 +81,7 @@ function IndexTable({
                     )}
                     disabled={inCart}
                     onClick={(event) => {
-                      addToCart(piece.id, photo?.url, event.currentTarget);
+                      addToCart(piece, event.currentTarget);
                     }}
                     type="button"
                   >
@@ -203,7 +203,7 @@ function IndexTable({
                         )}
                         disabled={inCart}
                         onClick={(event) => {
-                          addToCart(piece.id, photo?.url, event.currentTarget);
+                          addToCart(piece, event.currentTarget);
                         }}
                         type="button"
                       >

@@ -24,6 +24,8 @@ import type { PieceView } from "@/modules/ecommerce/catalogue/piece-view";
 import { formatMoney } from "@/modules/ecommerce/pricing/money";
 import { getShippingQuote } from "@/modules/ecommerce/shipping/shipping.function";
 import type { ShippingQuote } from "@/modules/ecommerce/shipping/shipping.function";
+import { capture } from "@/modules/system/analytics/analytics";
+import { pieceProperties } from "@/modules/system/analytics/analytics-events";
 
 import { RollNumber } from "./motion/roll-number";
 
@@ -264,6 +266,7 @@ function CartContents({ onClose }: { onClose: () => void }) {
                     key={piece.id}
                     onOpen={onClose}
                     onRemove={() => {
+                      capture("cart:piece_remove", pieceProperties(piece));
                       cart.remove(piece.id);
                       void router.invalidate({
                         filter: (match) => match.routeId === "/_frontend/cart",

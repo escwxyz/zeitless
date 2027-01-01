@@ -1,5 +1,6 @@
 import { useState, useTransition } from "react";
 
+import { noteSignIn } from "@/modules/system/analytics/analytics";
 import { useHumanCheck } from "@/modules/system/human-check/use-human-check.component";
 
 import { CodeForm } from "./code-form.component";
@@ -63,6 +64,7 @@ export function EnterCode({
           const message = await signInWithCode(email, code);
 
           if (message === null) {
+            noteSignIn("email");
             await onSignedIn();
           }
 

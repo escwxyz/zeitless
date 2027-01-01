@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 
 import { useFormSubmit } from "@/hooks/use-form-submit";
+import { capture } from "@/modules/system/analytics/analytics";
 import { useHumanCheck } from "@/modules/system/human-check/use-human-check.component";
 
 import { parseSignUpForm } from "./subscriber.schema";
@@ -35,6 +36,10 @@ export function NewsSignUp({
       );
 
       setRequested(failure === null);
+
+      if (failure === null) {
+        capture("newsletter:sign_up_submit", {});
+      }
 
       return failure;
     } catch {

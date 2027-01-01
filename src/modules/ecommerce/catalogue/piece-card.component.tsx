@@ -84,7 +84,7 @@ function QuickAdd({
       )}
       disabled={inCart}
       onClick={(event) => {
-        addToCart(piece.id, piece.photos[0]?.url, event.currentTarget);
+        addToCart(piece, event.currentTarget);
       }}
       type="button"
     >

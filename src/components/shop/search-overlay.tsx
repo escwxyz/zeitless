@@ -8,7 +8,7 @@ import {
   DialogTitle,
 } from "@ui-sdk/react/dialog";
 import { useAtom } from "jotai";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { searchOpenAtom } from "@/atoms/ui";
 import { ProtectedImage } from "@/components/shop/protected-image";
@@ -17,6 +17,8 @@ import { cn } from "@/lib/utils";
 import { flattenCategories } from "@/modules/ecommerce/catalogue/category-tree";
 import { PiecePrice } from "@/modules/ecommerce/catalogue/piece-price.component";
 import type { PieceView } from "@/modules/ecommerce/catalogue/piece-view";
+import { capture } from "@/modules/system/analytics/analytics";
+import type { AnalyticsEvents } from "@/modules/system/analytics/analytics-events";
 import { searchText, searchWords } from "@/modules/system/search/search-text";
 import { searchSite } from "@/modules/system/search/search.function";
 import type { SearchResults } from "@/modules/system/search/search.function";
@@ -25,12 +27,18 @@ const layout = getRouteApi("/_frontend");
 
 const TYPING_PAUSE_MS = 250;
 
+// How long results stay before the query counts as finished, rather than half typed
+const SETTLED_MS = 1500;
+
 const chipClass =
   "border-hairline text-ink hover:border-ink inline-flex min-h-11 items-center border px-4 text-sm transition-colors sm:min-h-10";
 
 /** The results for the latest query. Older ones stay until newer ones arrive. */
 function useResults(query: string) {
-  const [results, setResults] = useState<SearchResults | null>(null);
+  const [results, setResults] = useState<
+    (SearchResults & { query: string }) | null
+  >(null);
+
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -41,7 +49,7 @@ function useResults(query: string) {
         const found = await searchSite({ data: { query } });
 
         if (current) {
-          setResults(found);
+          setResults({ ...found, query });
           setFailed(false);
         }
       } catch {
@@ -67,6 +75,64 @@ function useResults(query: string) {
   return { results, failed };
 }
 
+/**
+ * Tells analytics what was searched for, once per finished query. Following a result finishes one
+ * too. Returns what to call then.
+ */
+function useSearchEvents(
+  results: (SearchResults & { query: string }) | null,
+  query: string
+) {
+  const capturedRef = useRef("");
+
+  const captureQuery = useCallback(() => {
+    // Results of an earlier query stay while the next one loads
+    if (
+      results === null ||
+      results.query !== query ||
+      capturedRef.current === query
+    ) {
+      return;
+    }
+
+    capturedRef.current = query;
+
+    if (query === "") {
+      return;
+    }
+
+    const { articles, brands, pieces } = results;
+
+    capture("search:query_submit", {
+      search_query: query,
+      piece_count: pieces.length,
+      brand_count: brands.length,
+      article_count: articles.length,
+      has_results: pieces.length + brands.length + articles.length > 0,
+    });
+  }, [query, results]);
+
+  useEffect(() => {
+    const timer = setTimeout(captureQuery, SETTLED_MS);
+
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [captureQuery]);
+
+  return (
+    type: AnalyticsEvents["search:result_click"]["result_type"],
+    slug: string
+  ) => {
+    captureQuery();
+    capture("search:result_click", {
+      search_query: query,
+      result_type: type,
+      result_slug: slug,
+    });
+  };
+}
+
 function ChipSection({
   title,
   children,
@@ -88,17 +154,17 @@ function ChipSection({
 
 function PieceResult({
   piece,
-  onClose,
+  onFollow,
 }: {
   piece: PieceView;
-  onClose: () => void;
+  onFollow: () => void;
 }) {
   const [photo] = piece.photos;
 
   return (
     <Link
       className="group flex flex-col gap-3"
-      onClick={onClose}
+      onClick={onFollow}
       params={{ slug: piece.slug }}
       to="/pieces/$slug"
     >
@@ -136,7 +202,13 @@ function PieceResult({
 function Results({ query, onClose }: { query: string; onClose: () => void }) {
   const { facets } = layout.useLoaderData();
   const { results, failed } = useResults(query);
+  const captureClick = useSearchEvents(results, query);
   const words = searchWords(query);
+
+  const follow = (...result: Parameters<typeof captureClick>) => {
+    captureClick(...result);
+    onClose();
+  };
 
   const categories =
     words.length === 0
@@ -175,7 +247,9 @@ function Results({ query, onClose }: { query: string; onClose: () => void }) {
             <li key={slug}>
               <Link
                 className={chipClass}
-                onClick={onClose}
+                onClick={() => {
+                  follow("brand", slug);
+                }}
                 params={{ slug }}
                 to="/brands/$slug"
               >
@@ -189,7 +263,9 @@ function Results({ query, onClose }: { query: string; onClose: () => void }) {
             <li key={value}>
               <Link
                 className={chipClass}
-                onClick={onClose}
+                onClick={() => {
+                  follow("category", value);
+                }}
                 search={{ category: value }}
                 to="/shop"
               >
@@ -203,7 +279,9 @@ function Results({ query, onClose }: { query: string; onClose: () => void }) {
             <li key={slug}>
               <Link
                 className={cn(chipClass, "py-2")}
-                onClick={onClose}
+                onClick={() => {
+                  follow("article", slug);
+                }}
                 params={{ slug }}
                 to="/journal/$slug"
               >
@@ -233,7 +311,12 @@ function Results({ query, onClose }: { query: string; onClose: () => void }) {
         <ul className="grid grid-cols-2 gap-x-3.5 gap-y-8 sm:gap-x-4 lg:grid-cols-4">
           {pieces.map((piece) => (
             <li key={piece.id}>
-              <PieceResult onClose={onClose} piece={piece} />
+              <PieceResult
+                onFollow={() => {
+                  follow("piece", piece.slug);
+                }}
+                piece={piece}
+              />
             </li>
           ))}
         </ul>

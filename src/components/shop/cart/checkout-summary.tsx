@@ -21,6 +21,8 @@ import type {
 } from "@/modules/ecommerce/shipping/address.schema";
 import { COUNTRY_OPTIONS } from "@/modules/ecommerce/shipping/countries";
 import type { ShippingQuote } from "@/modules/ecommerce/shipping/shipping.function";
+import { capture } from "@/modules/system/analytics/analytics";
+import { totalProperties } from "@/modules/system/analytics/analytics-events";
 
 const sum = (amounts: readonly Money[], currency: Currency): Money => ({
   amount: amounts.reduce((total, { amount }) => total + amount, 0),
@@ -88,6 +90,14 @@ export function CheckoutSummary({
     invoiceAddress: savedInvoice,
   };
 
+  const subtotal = sum(
+    buyable.flatMap(({ price }) => (price === null ? [] : [price])),
+    currency
+  );
+
+  const total =
+    quote === null ? subtotal : sum([subtotal, quote.shipping], currency);
+
   const form = useAddressForm({
     defaultValues,
     validators: { onSubmit: deliverySchema },
@@ -111,10 +121,16 @@ export function CheckoutSummary({
         });
 
         if (result.kind === "started") {
+          capture("checkout:payment_start", {
+            ...totalProperties(total, buyable.length),
+            shipping_country: value.shippingAddress.country,
+          });
           window.location.assign(result.url);
 
           return;
         }
+
+        capture("checkout:payment_start_fail", { fail_reason: result.kind });
 
         if (result.kind === "unavailable") {
           onRemoveUnavailable(...result.pieces);
@@ -122,6 +138,7 @@ export function CheckoutSummary({
 
         setMessage(checkoutProblem(result));
       } catch {
+        capture("checkout:payment_start_fail", { fail_reason: "error" });
         setMessage("We could not start your Checkout. Please try again.");
       }
     },
@@ -134,11 +151,6 @@ export function CheckoutSummary({
       dontUpdateMeta: true,
     });
   }, [country, form]);
-
-  const subtotal = sum(
-    buyable.flatMap(({ price }) => (price === null ? [] : [price])),
-    currency
-  );
 
   return (
     <form
@@ -228,7 +240,7 @@ export function CheckoutSummary({
           <div className="border-hairline mt-1 flex items-baseline justify-between gap-4 border-t pt-4">
             <dt className="eyebrow text-ink">Total</dt>
             <dd className="meta-mono text-ink text-xl font-medium">
-              {formatMoney(sum([subtotal, quote.shipping], currency))}
+              {formatMoney(total)}
             </dd>
           </div>
         )}
