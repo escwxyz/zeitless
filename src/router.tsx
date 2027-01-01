@@ -23,6 +23,11 @@ export function getRouter() {
     parseSearch: payloadParseSearch,
     routeTree,
     scrollRestoration: true,
+    // Overrides the smooth scrolling in styles.css, which would glide through a newly opened page
+    scrollRestorationBehavior: "instant",
+    // By default a scroller keeps its position on the next page that has one in the same place, so
+    // a Piece's photos would open at the last Piece's. Going back still restores them.
+    scrollToTopSelectors: ["[data-photo-strip]"],
     stringifySearch: payloadStringifySearch,
   });
 }

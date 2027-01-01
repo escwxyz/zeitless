@@ -62,7 +62,8 @@ function PieceDetailPage() {
 
         <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-12">
           <div className="lg:col-span-7">
-            <PhotoStage piece={piece} />
+            {/* The key starts at the first photo when a related Piece opens on this same page */}
+            <PhotoStage key={piece.id} piece={piece} />
           </div>
           <div className="px-5 sm:px-0 lg:col-span-5 lg:flex lg:flex-col lg:self-stretch">
             <div ref={specRef}>

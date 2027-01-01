@@ -133,6 +133,7 @@ export function PhotoStage({ piece }: { piece: PieceView }) {
           <ul
             aria-label="Piece photography"
             className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain"
+            data-photo-strip
             onScroll={(event) => {
               setMobileIndex(stripIndex(event.currentTarget));
             }}
