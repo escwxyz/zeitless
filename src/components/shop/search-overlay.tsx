@@ -7,11 +7,11 @@ import {
   DialogContent,
   DialogTitle,
 } from "@ui-sdk/react/dialog";
-import { useShortcut } from "@ui-sdk/react/shortcuts";
 import { useAtom } from "jotai";
 import { useEffect, useRef, useState } from "react";
 
 import { searchOpenAtom } from "@/atoms/ui";
+import { ProtectedImage } from "@/components/shop/protected-image";
 import { imageSrcSet, imageUrl } from "@/lib/image-url";
 import { cn } from "@/lib/utils";
 import { flattenCategories } from "@/modules/ecommerce/catalogue/category-tree";
@@ -104,7 +104,7 @@ function PieceResult({
     >
       <span className="aspect-piece bg-surface-subtle block overflow-hidden">
         {photo === undefined ? null : (
-          <img
+          <ProtectedImage
             alt={photo.alt}
             className="fine:group-hover:scale-102 size-full object-cover transition-transform duration-300 ease-out"
             loading="lazy"
@@ -305,17 +305,9 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** The shop's search, over the whole page. Opens from the header, with `/` or with ⌘K. */
+/** The shop's search, over the whole page. Opens from the header, or by the shortcuts in `DeferredPanels`. */
 export function SearchOverlay() {
   const [open, setOpen] = useAtom(searchOpenAtom);
-
-  useShortcut(
-    "/ mod+k",
-    () => {
-      setOpen(true);
-    },
-    { description: "Search" }
-  );
 
   return (
     <Dialog onOpenChange={setOpen} open={open}>

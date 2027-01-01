@@ -2,6 +2,7 @@ import { ArrowRightIcon, ArrowUpRightIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 
+import { ProtectedImage } from "@/components/shop/protected-image";
 import { imageSrcSet, imageUrl } from "@/lib/image-url";
 import { PiecePrice } from "@/modules/ecommerce/catalogue/piece-price.component";
 import type { PieceView } from "@/modules/ecommerce/catalogue/piece-view";
@@ -28,9 +29,10 @@ export function HomeJournal({
           params={{ slug }}
           to="/journal/$slug"
         >
-          <img
+          <ProtectedImage
             alt={cover.alt}
             className="bg-surface-subtle aspect-piece w-full object-cover md:max-h-[76svh]"
+            frameClassName="w-full"
             loading="lazy"
             sizes="(min-width: 768px) 55vw, 94vw"
             src={imageUrl(cover.url, 960)}
@@ -41,9 +43,10 @@ export function HomeJournal({
               aria-hidden="true"
               className="bg-surface absolute right-6 bottom-6 hidden w-1/4 p-2 md:block"
             >
-              <img
+              <ProtectedImage
                 alt=""
                 className="aspect-piece w-full object-cover"
+                frameClassName="w-full"
                 src={imageUrl(photo.url, 320)}
               />
               <span className="meta-mono mt-2 block">0{preview + 1}</span>

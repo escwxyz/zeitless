@@ -152,6 +152,10 @@ body {
     outline-offset: 2px;
   }
 
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
   /* Respect coarse touch targets (WCAG 2.5.5) without inflating inline prose links */
   @media (pointer: coarse) {
     button,
@@ -520,7 +524,7 @@ body {
 }
 
 .footer-light + .home-spread :is(button, a, p),
-.cover-light + .cover :is(a, p, h1, img),
+.cover-light + .cover :is(a, p, h1, .photo-frame),
 .maintenance-copy > * {
   pointer-events: auto;
 }

@@ -13,6 +13,7 @@ import { useEffect, useState } from "react";
 
 import { missingFrom } from "@/atoms/cart";
 import { cartOpenAtom, destinationOpenAtom } from "@/atoms/ui";
+import { ProtectedImage } from "@/components/shop/protected-image";
 import { useCart } from "@/hooks/use-cart";
 import { imageUrl } from "@/lib/image-url";
 import { cn } from "@/lib/utils";
@@ -61,7 +62,7 @@ function CartRow({
         to="/pieces/$slug"
       >
         {photo === undefined ? null : (
-          <img
+          <ProtectedImage
             alt={photo.alt}
             className={cn(
               "size-full object-cover",

@@ -10,7 +10,7 @@ import {
 import type { CatalogueFilters } from "@/modules/ecommerce/catalogue/catalogue.schema";
 import { flattenCategories } from "@/modules/ecommerce/catalogue/category-tree";
 
-import { FILTER_NAMES, useBrandSlug } from "./filter-palette";
+import { FILTER_NAMES, useBrandSlug } from "./filters";
 
 const layout = getRouteApi("/_frontend");
 

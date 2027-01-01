@@ -4,7 +4,7 @@ import type { z } from "zod";
 import { CatalogueResults } from "@/components/shop/catalogue/catalogue-results";
 import { CatalogueToolbar } from "@/components/shop/catalogue/catalogue-toolbar";
 import type { CatalogueView } from "@/components/shop/catalogue/catalogue-toolbar";
-import { FILTER_NAMES } from "@/components/shop/filter-palette";
+import { FILTER_NAMES } from "@/components/shop/filters";
 import { Pagination } from "@/components/shop/pagination";
 import type {
   getBrand,

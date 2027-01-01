@@ -1,6 +1,7 @@
 import { XIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 
+import { ProtectedImage } from "@/components/shop/protected-image";
 import { imageUrl } from "@/lib/image-url";
 import { PiecePrice } from "@/modules/ecommerce/catalogue/piece-price.component";
 import type { PieceView } from "@/modules/ecommerce/catalogue/piece-view";
@@ -52,7 +53,7 @@ export function CartLineItems({
             params={{ slug: piece.slug }}
             to="/pieces/$slug"
           >
-            <img
+            <ProtectedImage
               alt={piece.photos[0]?.alt ?? ""}
               className="size-full object-cover"
               src={imageUrl(piece.photos[0]?.url ?? "", 320)}

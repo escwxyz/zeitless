@@ -75,7 +75,7 @@ All existing routes and search parameters remain fully compatible with backend l
 3. **A closer look** — The first selected Piece with Measurements supplies the study. A thread descends from the double Z and opens into a ruler. The photos crossfade with native scroll progress on wide screens. Measurements and Condition remain visible independently of the animation. Compact screens, reduced motion and browsers without scroll timelines keep a still photograph.
 4. **Worn now** — The latest public Article in the `worn-now` Category supplies the story and controls curation. Its first three visible Pieces link to their detail pages with current state and pricing. With no published edit, the latest public Journal Article appears and the shop sorts the selection by recency. An empty Journal omits this section.
 5. **Next Drop and footer** — The next unreleased Drop links to the reminder form and displays the visitor's local time. The shared footer provides news signup, customer and legal links, and a rotating hourglass that returns keyboard focus to the top. The footer shader uses the wordmark as a texture mask. The lettering and silk share the same folds and light at up to 30 fps while visible. Click the lettering or exposed background to pause or resume the animation. The same interaction works on ambient backgrounds throughout the storefront. Keyboard users can focus the surface and press Enter or Space. A static SVG and gradient take over with reduced motion or without WebGPU.
-   - Saved Legal Pages appear at the lower right, in two columns on small screens. The local seed fills only empty pages with clearly marked preview content.
+   - Saved Legal Pages and `Cookie settings` appear at the lower right, or in two left-aligned columns on phones. `Withdraw` is a link under Customer care. The local seed fills only empty pages with clearly marked preview content.
    - Optional public build variables `VITE_INSTAGRAM_HANDLE`, `VITE_PINTEREST_HANDLE` and `VITE_TIKTOK_HANDLE` enable individual social icons below the email form. Set each to a username without the leading @. Missing or invalid handles leave no empty space.
 
 #### Preparing an edit
@@ -87,7 +87,7 @@ For the featured Piece, use a portrait as photo one, a detail as photo two and a
 ### Catalogue (`/shop`)
 
 - Sticky inline utility bar: quick Category & Fit filter pills, `All Filters` drawer button, active filter chips, and `@ui-sdk/react/segmented-control` view switcher (`Gallery` 4-col / `Editorial` 2-col / `Index` tabular list).
-- Container-query (`@container`) responsive `PieceCard` grid with 4:5 studio frames, hover secondary-photo crossfade (`@media (hover: hover) and (pointer: fine)`), subtle quick-add Cart control, and shared `view-transition-name`.
+- Container-query (`@container`) responsive `PieceCard` grid with 4:5 studio frames, hover secondary-photo crossfade (`@media (hover: hover) and (pointer: fine)`), subtle quick-add Cart control (icon only on phones, except in the one-column Editorial view), and shared `view-transition-name`.
 
 ### Piece Detail (`/pieces/$slug`)
 
@@ -110,7 +110,7 @@ For the featured Piece, use a portrait as photo one, a detail as photo two and a
 
 ### Cookie consent
 
-- **Banner (`CookieBanner`):** Shown until the visitor chooses, along the bottom on phones and in the lower left corner above that. It never blocks the page. `Reject all` and `Accept all` look the same.
+- **Banner (`CookieBanner`):** Shown until the visitor chooses, along the bottom on phones and in the lower left corner above that. It never blocks the page. `Reject all` (outlined) and `Accept all` (filled) are the same size, side by side.
 - **Settings (`CookieSettings`):** `@ui-sdk/react/drawer` from the right edge with one `@ui-sdk/react/switch` per category, off until agreed to. `Cookie settings` in the footer reopens it.
 
 ### Chat
@@ -132,4 +132,5 @@ For the featured Piece, use a portrait as photo one, a detail as photo two and a
 - **Interactive Primitives:** `@ui-sdk/react` (`Drawer`, `Dialog`, `Select`, `SegmentedControl`, `Accordion`, `Field`, `Input`) with `@import "@ui-sdk/core/layer.css";` loaded first in `src/styles.css`.
 - **Shader Layer:** `vgpu` (`effect`, `surface`, `clock`, `frameLoop`, `init`) + `wgslVitePlugin` in `vite.config.ts` compiling `archival-silk.wgsl` and `footer-silk.wgsl` at build time.
 - **Motion:** CSS Scroll-Driven Animations (`scroll()` / `view()`), Same-Document View Transitions (`viewTransition: true` in TanStack Router), and `motion/react` (`AnimatePresence` / `motion` / `useReducedMotion`) for crisp compositor-only state transitions.
+- **Photos:** Every storefront image goes through `ProtectedImage` (`src/components/shop/protected-image.tsx`), whose transparent layer keeps visitors from saving it directly.
 - **Styling:** Tailwind CSS v4 `@theme inline` tokens in `src/styles.css`.

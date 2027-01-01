@@ -1,30 +1,20 @@
-import { ChatTextIcon, XIcon } from "@phosphor-icons/react";
-import { getRouteApi } from "@tanstack/react-router";
-import {
-  Drawer,
-  DrawerBackdrop,
-  DrawerClose,
-  DrawerContent,
-  DrawerDescription,
-  DrawerTitle,
-} from "@ui-sdk/react/drawer";
+import { ChatTextIcon } from "@phosphor-icons/react";
+import { getRouteApi, lazyRouteComponent } from "@tanstack/react-router";
 import { useAtom } from "jotai";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 
 import { chatOpenAtom, conversationAtom } from "@/atoms/ui";
+import { useDeferred } from "@/hooks/use-deferred";
 
 import { resumeChat } from "./conversation.function";
-import { MESSAGE_FIELD_ID } from "./message-form.component";
-import { NewChat } from "./new-chat.component";
 
 const layout = getRouteApi("/_frontend");
 
-// Most visitors never chat, so they don't load what it takes
-const LiveChat = lazy(async () => {
-  const { LiveChat: component } = await import("./live-chat.component");
-
-  return { default: component };
-});
+// Unlike React's `lazy`, this reloads the page when a deploy has replaced the file
+const ChatPanel = lazyRouteComponent(
+  async () => await import("./chat-panel.component"),
+  "ChatPanel"
+);
 
 /** The Conversation of whoever is here now, which changes when they sign in or out. */
 function useHeldConversation(mayHaveOne: boolean) {
@@ -63,10 +53,12 @@ function VisitorChat({
   enabled: boolean;
   mayHaveOne: boolean;
 }) {
-  const { site } = layout.useLoaderData();
   const [open, setOpen] = useAtom(chatOpenAtom);
   const [conversation, setConversation] = useHeldConversation(mayHaveOne);
   const [unseen, setUnseen] = useState(0);
+
+  // A Conversation stays connected while the panel is closed, to count what is unseen
+  const ready = useDeferred(ChatPanel, open || conversation !== null);
 
   if (!enabled && conversation === null) {
     return null;
@@ -97,57 +89,15 @@ function VisitorChat({
         )}
       </button>
 
-      <Drawer onOpenChange={setOpen} open={open} side="right">
-        <DrawerBackdrop />
-        <DrawerContent
-          className="flex h-dvh w-full max-w-[440px] flex-col border-l shadow-2xl"
-          initialFocus={() =>
-            // On a phone, the keyboard would cover what was said
-            window.matchMedia("(pointer: coarse)").matches
-              ? null
-              : document.querySelector<HTMLElement>(`#${MESSAGE_FIELD_ID}`)
-          }
-          keepMounted
-        >
-          <div className="border-hairline flex items-center justify-between gap-4 border-b px-5 py-4 sm:px-6">
-            <div className="flex flex-col gap-0.5">
-              <DrawerTitle className="eyebrow text-ink">Chat</DrawerTitle>
-              <DrawerDescription className="text-ink-muted text-xs">
-                With {site.name}
-              </DrawerDescription>
-            </div>
-            <DrawerClose
-              aria-label="Close chat"
-              className="text-ink-secondary hover:text-ink inline-flex size-11 items-center justify-center transition-colors"
-            >
-              <XIcon aria-hidden="true" className="size-4" />
-            </DrawerClose>
-          </div>
-
-          {conversation === null ? (
-            <NewChat
-              onClose={() => {
-                setOpen(false);
-              }}
-              onStarted={() => {
-                setConversation(Date.now());
-              }}
-            />
-          ) : (
-            <Suspense fallback={<div className="flex-1" />}>
-              <LiveChat
-                isOpen={open}
-                key={conversation}
-                onGone={() => {
-                  setConversation(null);
-                  setUnseen(0);
-                }}
-                onUnseen={setUnseen}
-              />
-            </Suspense>
-          )}
-        </DrawerContent>
-      </Drawer>
+      {ready ? (
+        <Suspense>
+          <ChatPanel
+            conversation={conversation}
+            onConversation={setConversation}
+            onUnseen={setUnseen}
+          />
+        </Suspense>
+      ) : null}
     </>
   );
 }

@@ -2,6 +2,7 @@ import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { createFileRoute, getRouteApi, Link } from "@tanstack/react-router";
 
 import { OffTheLine } from "@/components/shop/off-the-line";
+import { ProtectedImage } from "@/components/shop/protected-image";
 import { ShopDate } from "@/components/shop/shop-date";
 import { imageSrcSet, imageUrl } from "@/lib/image-url";
 import { ArticleBody } from "@/modules/marketing/articles/article-body.component";
@@ -57,9 +58,10 @@ function ArticlePage() {
         </header>
 
         {cover === null ? null : (
-          <img
+          <ProtectedImage
             alt={cover.alt}
-            className="bg-surface-subtle mx-auto aspect-3/2 w-full max-w-6xl object-cover md:aspect-2/1"
+            className="size-full object-cover"
+            frameClassName="bg-surface-subtle mx-auto aspect-3/2 w-full max-w-6xl md:aspect-2/1"
             fetchPriority="high"
             sizes="(max-width: 1152px) 100vw, 1152px"
             src={imageUrl(cover.url, 1440)}

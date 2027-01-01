@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 
 import { pad2 } from "@/components/shop/countdown";
+import { ProtectedImage } from "@/components/shop/protected-image";
 import { imageUrl } from "@/lib/image-url";
 import type { PieceView } from "@/modules/ecommerce/catalogue/piece-view";
 import { formatMoney } from "@/modules/ecommerce/pricing/money";
@@ -22,7 +23,7 @@ export function VeiledPiece({
     >
       <div className="aspect-piece border-hairline bg-surface-subtle relative overflow-hidden border">
         {photo === undefined ? null : (
-          <img
+          <ProtectedImage
             alt={photo.alt}
             className="fine:group-hover:scale-100 size-full scale-105 object-cover blur-md transition-transform duration-500 ease-out"
             loading="lazy"

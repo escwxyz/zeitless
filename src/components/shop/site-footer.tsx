@@ -112,6 +112,12 @@ export function SiteFooter() {
                   Cart &amp; Checkout
                 </Link>
               </li>
+              {/* The law wants this on every page, apart from the Legal Pages */}
+              <li>
+                <Link className={footerLink} to="/withdraw">
+                  Withdraw
+                </Link>
+              </li>
               {site.contactEmail === null ? null : (
                 <li>
                   <a
@@ -123,10 +129,6 @@ export function SiteFooter() {
                 </li>
               )}
             </ul>
-            {/* The law wants this on every page, prominent and apart from the Legal Pages */}
-            <Link className="btn-secondary btn-sm mt-5 py-2" to="/withdraw">
-              Withdraw from contract
-            </Link>
           </nav>
         </div>
       </div>
@@ -159,8 +161,8 @@ export function SiteFooter() {
             <p className="max-w-md leading-relaxed text-pretty">
               {site.footerText}
             </p>
-            <nav aria-label="Legal" className="self-end text-sm">
-              <ul className="grid grid-cols-2 gap-x-3 text-right sm:flex sm:flex-wrap sm:justify-end sm:gap-x-6">
+            <nav aria-label="Legal" className="text-sm">
+              <ul className="grid grid-cols-2 gap-x-6 sm:flex sm:flex-wrap lg:justify-end">
                 {site.legalPages.map(({ slug, title }) => (
                   <li key={slug}>
                     <Link

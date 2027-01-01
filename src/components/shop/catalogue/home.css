@@ -90,7 +90,7 @@
     flex-direction: column;
   }
 
-  .cover-caption img {
+  .cover-caption .photo-frame {
     width: 100%;
   }
 }

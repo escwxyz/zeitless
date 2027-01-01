@@ -4,7 +4,6 @@ import {
   Link,
   useLocation,
   useNavigate,
-  useParams,
   useSearch,
 } from "@tanstack/react-router";
 import {
@@ -30,9 +29,10 @@ import {
 import type { CatalogueFilters } from "@/modules/ecommerce/catalogue/catalogue.schema";
 import { flattenCategories } from "@/modules/ecommerce/catalogue/category-tree";
 
-const layout = getRouteApi("/_frontend");
+import { useBrandSlug } from "./filters";
+import type { FilterName } from "./filters";
 
-type FilterName = Exclude<keyof CatalogueFilters, "page" | "archive">;
+const layout = getRouteApi("/_frontend");
 
 interface Option {
   value: string;
@@ -62,26 +62,10 @@ const ERAS: Option[] = [
   "2020s",
 ].map((era) => ({ value: era, label: era }));
 
-export const FILTER_NAMES: readonly FilterName[] = [
-  "brand",
-  "category",
-  "style",
-  "era",
-  "season",
-  "size",
-  "condition",
-  "fit",
-];
-
 function useFilterTarget() {
   const { pathname } = useLocation();
 
   return pathname.startsWith("/archive") ? "/archive" : "/shop";
-}
-
-export function useBrandSlug() {
-  return useParams({ from: "/_frontend/brands/$slug", shouldThrow: false })
-    ?.slug;
 }
 
 function ChipGroup({

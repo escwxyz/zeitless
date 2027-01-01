@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 
+import { ProtectedImage } from "@/components/shop/protected-image";
 import { ShopDate } from "@/components/shop/shop-date";
 import { imageSrcSet, imageUrl } from "@/lib/image-url";
 
@@ -18,7 +19,7 @@ export function ArticleCard({
     <article className="group relative flex h-full flex-col gap-4">
       <div className="bg-surface-subtle border-hairline/70 aspect-3/2 overflow-hidden border">
         {cover === null ? null : (
-          <img
+          <ProtectedImage
             alt={cover.alt}
             className="piece-card-media fine:group-hover:scale-102 size-full object-cover"
             fetchPriority={priority ? "high" : undefined}

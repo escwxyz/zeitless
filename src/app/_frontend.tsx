@@ -3,22 +3,16 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 
 import { LayoutError } from "@/components/default-boundaries";
-import { CartFlights } from "@/components/shop/cart-flights";
-import { CartPanel } from "@/components/shop/cart-panel";
-import { FilterPalette } from "@/components/shop/filter-palette";
+import { DeferredPanels } from "@/components/shop/deferred-panels";
 import { SHOP_HEAD_LINKS } from "@/components/shop/head-links";
 import { Hud } from "@/components/shop/hud";
-import { MobileMenu } from "@/components/shop/mobile-menu";
 import { OffTheLine } from "@/components/shop/off-the-line";
-import { SearchOverlay } from "@/components/shop/search-overlay";
 import { SiteFooter } from "@/components/shop/site-footer";
 import { getShell } from "@/modules/ecommerce/catalogue/catalogue.function";
-import { DestinationDialog } from "@/modules/ecommerce/shipping/destination-dialog.component";
 import { Chat } from "@/modules/support/conversations/chat.component";
 import { Analytics } from "@/modules/system/analytics/analytics.component";
 import { loadCurrentUser } from "@/modules/system/auth/current-user";
 import { CookieBanner } from "@/modules/system/consent/cookie-banner.component";
-import { CookieSettings } from "@/modules/system/consent/cookie-settings.component";
 
 function FrontendLayout() {
   return (
@@ -41,13 +35,7 @@ function FrontendLayout() {
       </div>
       <SiteFooter />
       <Chat />
-      <CartPanel />
-      <FilterPalette />
-      <SearchOverlay />
-      <MobileMenu />
-      <DestinationDialog />
-      <CookieSettings />
-      <CartFlights />
+      <DeferredPanels />
     </div>
   );
 }

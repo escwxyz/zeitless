@@ -2,6 +2,7 @@ import { ArrowUpRightIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 
 import { Hourglass } from "@/components/shop/hourglass";
+import { ProtectedImage } from "@/components/shop/protected-image";
 import { imageSrcSet, imageUrl } from "@/lib/image-url";
 import type { PieceView } from "@/modules/ecommerce/catalogue/piece-view";
 
@@ -10,7 +11,7 @@ function StudyPhotos({ piece }: { piece: PieceView }) {
 
   return (
     <div className="aspect-piece bg-surface-subtle relative overflow-hidden">
-      <img
+      <ProtectedImage
         alt={(flat ?? cover).alt}
         className="size-full object-cover"
         loading="lazy"
@@ -19,17 +20,19 @@ function StudyPhotos({ piece }: { piece: PieceView }) {
         srcSet={imageSrcSet((flat ?? cover).url)}
       />
       {detail === undefined ? null : (
-        <img
+        <ProtectedImage
           alt=""
-          className="study-detail absolute inset-0 size-full object-cover"
+          className="size-full object-cover"
+          frameClassName="study-detail absolute inset-0"
           loading="lazy"
           src={imageUrl(detail.url, 640)}
         />
       )}
       {flat === undefined ? null : (
-        <img
+        <ProtectedImage
           alt=""
-          className="study-cover absolute inset-0 size-full object-cover"
+          className="size-full object-cover"
+          frameClassName="study-cover absolute inset-0"
           loading="lazy"
           sizes="(min-width: 768px) 28rem, 90vw"
           src={imageUrl(cover.url, 960)}
