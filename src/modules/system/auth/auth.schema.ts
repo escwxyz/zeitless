@@ -30,3 +30,5 @@ export const emailCodeSchema = z.object({
     .trim()
     .regex(new RegExp(`^\\d{${EMAIL_CODE_LENGTH}}$`, "u")),
 });
+
+export const nameSchema = z.object({ name: z.string().trim().max(200) });

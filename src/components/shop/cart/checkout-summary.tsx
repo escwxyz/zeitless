@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 
+import { AddressFields } from "@/components/shop/address/address-fields";
+import { useAddressForm } from "@/components/shop/address/address-form";
 import { DestinationButton } from "@/components/shop/destination-button";
 import type { PieceView } from "@/modules/ecommerce/catalogue/piece-view";
 import { startCheckout } from "@/modules/ecommerce/checkout/checkout.function";
@@ -9,10 +11,16 @@ import type { DeliveryInput } from "@/modules/ecommerce/checkout/checkout.schema
 import type { Currency } from "@/modules/ecommerce/pricing/currencies";
 import { formatMoney } from "@/modules/ecommerce/pricing/money";
 import type { Money } from "@/modules/ecommerce/pricing/money";
+import {
+  addressInput,
+  blankAddress,
+} from "@/modules/ecommerce/shipping/address.schema";
+import type {
+  Address,
+  AddressKind,
+} from "@/modules/ecommerce/shipping/address.schema";
+import { COUNTRY_OPTIONS } from "@/modules/ecommerce/shipping/countries";
 import type { ShippingQuote } from "@/modules/ecommerce/shipping/shipping.function";
-
-import { DeliveryFields } from "./delivery-fields";
-import { useDeliveryForm } from "./delivery-form";
 
 const sum = (amounts: readonly Money[], currency: Currency): Money => ({
   amount: amounts.reduce((total, { amount }) => total + amount, 0),
@@ -40,6 +48,7 @@ function checkoutProblem(
 
 export function CheckoutSummary({
   accountEmail,
+  addresses,
   buyable,
   countries,
   country,
@@ -50,6 +59,8 @@ export function CheckoutSummary({
 }: {
   /** Signed in, the Order always goes to the Account's own address */
   accountEmail: string | undefined;
+  /** What the Account keeps, to start from. */
+  addresses: Record<AddressKind, Address | null> | null;
   buyable: readonly PieceView[];
   countries: readonly { value: string; label: string }[];
   country: string;
@@ -60,24 +71,30 @@ export function CheckoutSummary({
 }) {
   const [message, setMessage] = useState<string | null>(null);
 
+  const savedShipping = addresses?.shippingAddress ?? null;
+
+  const savedInvoice =
+    addresses === null || addresses.invoiceAddress === null
+      ? null
+      : addressInput(addresses.invoiceAddress);
+
   const defaultValues: DeliveryInput = {
     email: accountEmail ?? "",
-    name: "",
-    line1: "",
-    line2: "",
-    postalCode: "",
-    city: "",
-    region: "",
-    country,
+    // A street in another country than the chosen one would be wrong
+    shippingAddress:
+      savedShipping?.country === country
+        ? addressInput(savedShipping)
+        : blankAddress(country),
+    invoiceAddress: savedInvoice,
   };
 
-  const form = useDeliveryForm({
+  const form = useAddressForm({
     defaultValues,
     validators: { onSubmit: deliverySchema },
     listeners: {
       onChange({ fieldApi, formApi }) {
-        if (fieldApi.name === "country") {
-          onCountryChange(formApi.state.values.country);
+        if (fieldApi.name === "shippingAddress.country") {
+          onCountryChange(formApi.state.values.shippingAddress.country);
         }
       },
     },
@@ -112,7 +129,7 @@ export function CheckoutSummary({
 
   // The destination dialog changes it from outside the form, which keeps what was typed
   useEffect(() => {
-    form.setFieldValue("country", country, {
+    form.setFieldValue("shippingAddress.country", country, {
       dontRunListeners: true,
       dontUpdateMeta: true,
     });
@@ -136,11 +153,63 @@ export function CheckoutSummary({
         <DestinationButton className="-my-2 -mr-2.5" />
       </div>
 
-      <DeliveryFields
-        countries={countries}
-        emailLocked={accountEmail !== undefined}
-        form={form}
-      />
+      <div className="flex flex-col gap-5">
+        <form.AppField name="email">
+          {(field) => (
+            <field.TextField
+              autoComplete="email"
+              hint="Order confirmation and private tracking link are sent here."
+              label="Email Address"
+              placeholder="you@example.com"
+              problem="Enter an email address in the format you@example.com."
+              readOnly={accountEmail !== undefined}
+              required
+              type="email"
+            />
+          )}
+        </form.AppField>
+
+        <AddressFields
+          countries={countries}
+          fields="shippingAddress"
+          form={form}
+          purpose="shipping"
+        />
+      </div>
+
+      <form.Subscribe selector={({ values }) => values.invoiceAddress === null}>
+        {(sameAddress) => (
+          <section
+            aria-label="Invoice address"
+            className="border-hairline flex flex-col gap-5 border-t pt-5"
+          >
+            <label className="text-ink flex min-h-11 items-center gap-3 text-sm">
+              <input
+                checked={sameAddress}
+                className="accent-ink size-4 shrink-0"
+                onChange={(event) => {
+                  form.setFieldValue(
+                    "invoiceAddress",
+                    event.target.checked
+                      ? null
+                      : (savedInvoice ?? blankAddress(country))
+                  );
+                }}
+                type="checkbox"
+              />
+              Invoice address is the same as shipping
+            </label>
+            {sameAddress ? null : (
+              <AddressFields
+                countries={COUNTRY_OPTIONS}
+                fields="invoiceAddress"
+                form={form}
+                purpose="billing"
+              />
+            )}
+          </section>
+        )}
+      </form.Subscribe>
 
       <dl className="meta-mono border-hairline flex flex-col gap-2.5 border-t pt-5 text-sm">
         <div className="flex justify-between gap-4">

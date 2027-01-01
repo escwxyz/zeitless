@@ -18,6 +18,7 @@ import {
   CHAT_COOKIE,
   endChatSession,
   openLink,
+  updateAccountHolder,
   visitorConversation,
 } from "./conversation-access.server";
 
@@ -276,6 +277,21 @@ describe("Who may open a Conversation", () => {
 
     await expect(dial(path, visitor)).resolves.toBe(4404);
     await expect(dial("/api/support/inbox", visitor)).resolves.toBe(4404);
+  });
+
+  it("sends later answers to the Account's new email address", async () => {
+    const { payload } = support;
+    const account = await openAccount(support);
+    const { id } = await begin("Hello", account);
+
+    await updateAccountHolder(payload, {
+      ...account,
+      email: "new@example.com",
+    });
+
+    await expect(
+      payload.findByID({ collection: "conversations", id, ...asSupport })
+    ).resolves.toMatchObject({ email: "new@example.com" });
   });
 
   it("is nobody once the Account is deleted", async () => {

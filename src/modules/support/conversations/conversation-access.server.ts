@@ -101,6 +101,20 @@ export async function endChatSession(
   );
 }
 
+/** Tells every Conversation of an Account about its new name or email address. */
+export async function updateAccountHolder(
+  payload: BasePayload,
+  { id, email, name }: AccountHolder
+): Promise<void> {
+  const conversations = await findByAccount(payload, id);
+
+  await Promise.all(
+    conversations.map(async (conversation) => {
+      await conversationOf(conversation.id).admit({ id, email, name });
+    })
+  );
+}
+
 /** Deletes every Conversation of an Account that is being deleted. */
 export async function eraseConversations(
   payload: BasePayload,

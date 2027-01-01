@@ -18,23 +18,16 @@ export const startCheckout = createServerFn({ method: "POST" })
     })
   )
   .handler(async ({ data }) => {
-    const [
-      { getRequestHeaders },
-      { getAuth },
-      { getCommerce },
-      { CommerceError },
-    ] = await Promise.all([
-      import("@tanstack/react-start/server"),
-      import("@/modules/system/auth/auth.server"),
-      import("@/modules/ecommerce/commerce/runtime.server"),
-      import("@/modules/ecommerce/commerce/commerce-error"),
-    ]);
+    const [{ currentSession }, { getCommerce }, { CommerceError }] =
+      await Promise.all([
+        import("@/modules/system/auth/session.server"),
+        import("@/modules/ecommerce/commerce/runtime.server"),
+        import("@/modules/ecommerce/commerce/commerce-error"),
+      ]);
 
-    const { email, ...shippingAddress } = data.delivery;
+    const { email, ...addresses } = data.delivery;
 
-    const session = await getAuth().api.getSession({
-      headers: getRequestHeaders(),
-    });
+    const session = await currentSession();
 
     const commerce = await getCommerce();
 
@@ -44,7 +37,7 @@ export const startCheckout = createServerFn({ method: "POST" })
         session === null
           ? { email }
           : { email: session.user.email, accountId: session.user.id },
-        { pieces: data.pieces, shippingAddress },
+        { pieces: data.pieces, ...addresses },
         data.currency
       );
     } catch (error) {

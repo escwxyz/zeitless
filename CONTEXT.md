@@ -16,6 +16,10 @@ A small curated reseller of second-hand fashion and streetwear. Staff source, li
 
 **Account**: A Customer's optional sign-in, holding every Order placed with their email address, including Orders placed as a Guest before they signed up. _Avoid_: Profile, user
 
+**Shipping Address**: Where an Order goes and to whom. Its country decides the Shipping Rate. An Account can keep one, which fills in the next Checkout; changing it never alters an Order already placed. _Avoid_: Delivery address
+
+**Invoice Address**: Who an Order is invoiced to, when that isn't its Shipping Address. An Account can keep one too. _Avoid_: Billing address
+
 **Guest**: A Customer buying without an Account. They manage an Order through a private link in its confirmation email. _Avoid_: Anonymous user
 
 ### Catalogue
@@ -124,7 +128,7 @@ An Order is always in exactly one of these states:
 
 **Shipment**: One parcel carrying some of an Order's Pieces to the Customer, with the carrier and tracking number Staff enter once it is sent. An Order has one or more Shipments, and each of its Pieces travels in exactly one of them, so it never has more Shipments than Pieces. _Avoid_: Delivery, package, parcel
 
-**Destination**: The country a visitor wants Orders shipped to, which they can set before they buy. It is always a country the shop ships to. Until they choose one, it is the country their connection comes from, or none if the shop doesn't ship there. It starts off the Cart's country, and prices show in its currency until the visitor chooses one, which no change of Destination then alters; the Order's address decides the Shipping Rate. _Avoid_: Location, region
+**Destination**: The country a visitor wants Orders shipped to, which they can set before they buy. It is always a country the shop ships to. Until they choose one, it is the country their connection comes from, or none if the shop doesn't ship there. It starts off the Cart's country, unless the Customer's Account keeps a Shipping Address in a country the shop ships to, and prices show in its currency until the visitor chooses one, which no change of Destination then alters; the Order's address decides the Shipping Rate. _Avoid_: Location, region
 
 Import duties and taxes outside the EU are paid by the Customer on arrival; the shop never collects them.
 

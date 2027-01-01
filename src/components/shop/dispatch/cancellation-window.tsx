@@ -16,7 +16,7 @@ export function CancellationWindow({
 }: {
   order: OrderView;
   readAt: string;
-  onCancel?: () => Promise<string | null>;
+  onCancel: () => Promise<string | null>;
 }) {
   const router = useRouter();
   const now = useServerNow(readAt);
@@ -31,7 +31,7 @@ export function CancellationWindow({
   }, [open, order.state, router]);
 
   const { error, onSubmit, pending } = useFormSubmit(async () => {
-    const failure = (await onCancel?.()) ?? null;
+    const failure = await onCancel();
     await router.invalidate();
 
     return failure;
@@ -94,24 +94,18 @@ export function CancellationWindow({
         </div>
       </div>
 
-      {onCancel === undefined ? (
-        <p className="text-ink-muted text-xs sm:max-w-44">
-          Use the private link in your Order confirmation email to cancel.
-        </p>
-      ) : (
-        <form className="flex flex-col gap-2" onSubmit={onSubmit}>
-          <button
-            className="btn-secondary btn-sm"
-            disabled={pending}
-            type="submit"
-          >
-            {pending ? "Cancelling…" : "Cancel Order"}
-          </button>
-          {error === null ? null : (
-            <output className="text-accent text-xs font-medium">{error}</output>
-          )}
-        </form>
-      )}
+      <form className="flex flex-col gap-2" onSubmit={onSubmit}>
+        <button
+          className="btn-secondary btn-sm"
+          disabled={pending}
+          type="submit"
+        >
+          {pending ? "Cancelling…" : "Cancel Order"}
+        </button>
+        {error === null ? null : (
+          <output className="text-accent text-xs font-medium">{error}</output>
+        )}
+      </form>
     </div>
   );
 }

@@ -9,6 +9,7 @@ import {
   never,
   writtenByCommerce,
 } from "@/modules/ecommerce/commerce/commerce.field";
+import { optionalAddressField } from "@/modules/ecommerce/shipping/address.field";
 import { COUNTRY_OPTIONS } from "@/modules/ecommerce/shipping/countries";
 import {
   isAdmin,
@@ -193,6 +194,14 @@ export const Orders: CollectionConfig = {
         },
       ],
     },
+    optionalAddressField({
+      name: "invoiceAddress",
+      access: writtenByCommerce,
+      admin: {
+        readOnly: true,
+        description: "Empty when it is the shipping address.",
+      },
+    }),
     {
       name: "piecesToSend",
       type: "relationship",

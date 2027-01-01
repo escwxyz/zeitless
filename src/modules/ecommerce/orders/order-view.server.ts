@@ -2,6 +2,8 @@ import type { BasePayload } from "payload";
 
 import { relationId } from "@/lib/relations";
 import type { Money } from "@/modules/ecommerce/pricing/money";
+import type { Address } from "@/modules/ecommerce/shipping/address.schema";
+import { storedAddress } from "@/modules/ecommerce/shipping/stored-address";
 import { trackingUrl } from "@/modules/system/notifications/email-message";
 import type { Order, OrdersSelect } from "@/payload-types";
 
@@ -27,6 +29,7 @@ export const ORDER_FIELDS = {
   shippingAmount: true,
   total: true,
   shippingAddress: true,
+  invoiceAddress: true,
 } as const satisfies OrdersSelect;
 
 export type CustomerOrder = Pick<Order, "id" | keyof typeof ORDER_FIELDS>;
@@ -45,6 +48,8 @@ export interface OrderView {
   shipping: Money;
   total: Money;
   shippingAddress: Order["shippingAddress"];
+  /** `null` when it is the Shipping Address. */
+  invoiceAddress: Address | null;
   /** The Shipments sent so far, oldest first. */
   shipments: {
     id: string;
@@ -119,6 +124,7 @@ export async function orderView(
     shipping: money(order.shippingAmount),
     total: money(order.total),
     shippingAddress: order.shippingAddress,
+    invoiceAddress: storedAddress(order.invoiceAddress),
     shipments: shipments.map((shipment) => ({
       id: shipment.id,
       pieces: shipment.pieces.map(

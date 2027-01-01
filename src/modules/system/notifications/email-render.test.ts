@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import DropReminder from "@/emails/drop-reminder";
+import EmailChangeCode from "@/emails/email-change-code";
+import EmailChanged from "@/emails/email-changed";
 import NewsConfirmation from "@/emails/news-confirmation";
 import OrderCancelled from "@/emails/order-cancelled";
 import OrderConfirmation from "@/emails/order-confirmation";
@@ -28,6 +30,8 @@ const messages: EmailMessage[] = [
   { kind: "staff-withdrawal", to, ...StaffWithdrawal.PreviewProps },
   { kind: "drop-reminder", to, ...DropReminder.PreviewProps },
   { kind: "sign-in-code", to, ...SignInCode.PreviewProps },
+  { kind: "email-change-code", to, ...EmailChangeCode.PreviewProps },
+  { kind: "email-changed", to, ...EmailChanged.PreviewProps },
   { kind: "staff-password", to, ...StaffPassword.PreviewProps },
   { kind: "news-confirmation", to, ...NewsConfirmation.PreviewProps },
   { kind: "staff-request", to, ...StaffRequest.PreviewProps },
@@ -55,6 +59,8 @@ describe(renderEmail, () => {
       "Withdrawal from order Z270301-FGHJK",
       "Spring Drop is live",
       "482913 is your sign-in code",
+      "482913 confirms your new email address",
+      "Your Zeitless email address was changed",
       "Your Zeitless admin account",
       "Confirm your sign-up for Zeitless's news",
       "Someone is waiting in the chat",

@@ -1,5 +1,4 @@
-import type { ShippingAddress } from "@/modules/ecommerce/payments/payment.port";
-import type { CountryCode } from "@/modules/ecommerce/shipping/countries";
+import type { Address } from "@/modules/ecommerce/shipping/address.schema";
 
 export interface Customer {
   email: string;
@@ -11,7 +10,9 @@ export interface Cart {
   /** The Pieces the Customer intends to buy. */
   pieces: readonly string[];
   /** Where the Order ships to. Its country decides the Shipping Zone. */
-  shippingAddress: ShippingAddress & { country: CountryCode };
+  shippingAddress: Address;
+  /** Who the Order is invoiced to, when that isn't the Shipping Address. */
+  invoiceAddress?: Address | null;
 }
 
 export type StartCheckoutResult =

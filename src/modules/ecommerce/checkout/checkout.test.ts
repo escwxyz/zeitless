@@ -476,6 +476,8 @@ describe("Checkout", () => {
       const [order] = await ordersFor(shop.payload, who.email);
 
       expect(order.shippingAddress).toMatchObject(shipTo("DE"));
+      // Empty, as it is the Shipping Address
+      expect(order.invoiceAddress?.line1 ?? null).toBeNull();
     });
 
     it("uses the address Stripe collected for a Checkout without its own", async () => {

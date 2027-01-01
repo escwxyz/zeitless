@@ -142,6 +142,7 @@ export function createCheckoutStart({
         lines,
         country,
         shippingAddress: address,
+        invoiceAddress: cart.invoiceAddress ?? undefined,
         shippingZone: zone.id,
         shippingAmount,
         total,

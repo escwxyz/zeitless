@@ -2,6 +2,8 @@ import type { ReactElement } from "react";
 import { render, toPlainText } from "react-email";
 
 import DropReminder from "@/emails/drop-reminder";
+import EmailChangeCode from "@/emails/email-change-code";
+import EmailChanged from "@/emails/email-changed";
 import NewsConfirmation from "@/emails/news-confirmation";
 import OrderCancelled from "@/emails/order-cancelled";
 import OrderConfirmation from "@/emails/order-confirmation";
@@ -70,6 +72,20 @@ function compose(message: EmailMessage, siteName: string): ComposedEmail {
       return {
         subject: `${message.code} is your sign-in code`,
         email: <SignInCode {...message} siteName={siteName} />,
+      };
+    }
+
+    case "email-change-code": {
+      return {
+        subject: `${message.code} confirms your new email address`,
+        email: <EmailChangeCode {...message} siteName={siteName} />,
+      };
+    }
+
+    case "email-changed": {
+      return {
+        subject: `Your ${siteName} email address was changed`,
+        email: <EmailChanged {...message} siteName={siteName} />,
       };
     }
 

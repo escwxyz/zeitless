@@ -4,7 +4,11 @@ import { z } from "zod";
 import { pageNotFound } from "@/lib/not-found";
 import { HUMAN_CHECK_FAILED } from "@/modules/system/human-check/human-check";
 
+import { orderAccess } from "./order-access.schema";
 import { withdrawalLookup, withdrawalSubmission } from "./withdrawal.schema";
+
+const ORDER_GONE =
+  "We can't find this Order any more. Reload the page and try again.";
 
 // Any other text finds no Order, which is a 404 like a link that never existed
 const tokenInput = z.object({ token: z.string() });
@@ -33,20 +37,22 @@ export const getOrderByLink = createServerFn({ method: "GET" })
     };
   });
 
-/** The Customer cancels inside the Cancellation Window, from the private link. */
-export const cancelOrderByLink = createServerFn({ method: "POST" })
-  .validator(tokenInput)
-  .handler(async ({ data: { token } }) => {
-    const [{ getCommerce }, { CommerceError }] = await Promise.all([
-      import("@/modules/ecommerce/commerce/runtime.server"),
-      import("@/modules/ecommerce/commerce/commerce-error"),
-    ]);
+/** The Customer cancels inside the Cancellation Window. Resolves to an error to show, or `null`. */
+export const cancelOrder = createServerFn({ method: "POST" })
+  .validator(orderAccess)
+  .handler(async ({ data: access }) => {
+    const [{ getCommerce }, { CommerceError }, { findAccessibleOrder }] =
+      await Promise.all([
+        import("@/modules/ecommerce/commerce/runtime.server"),
+        import("@/modules/ecommerce/commerce/commerce-error"),
+        import("./order-access.server"),
+      ]);
 
     const commerce = await getCommerce();
-    const order = await commerce.findOrderByLink(token);
+    const order = await findAccessibleOrder(commerce, access);
 
     if (order === null) {
-      pageNotFound();
+      return ORDER_GONE;
     }
 
     try {
@@ -62,26 +68,17 @@ export const cancelOrderByLink = createServerFn({ method: "POST" })
     }
   });
 
-/** Every Order of the signed-in Account, or `null` when nobody is signed in. */
+/** The signed-in Account's Orders, newest first, or `null` when nobody is signed in. */
 export const getAccountOrders = createServerFn({ method: "GET" }).handler(
   async () => {
-    const [
-      { getRequestHeaders },
-      { getAuth },
-      { accountOrders },
-      { shopPayload },
-    ] = await Promise.all([
-      import("@tanstack/react-start/server"),
-      import("@/modules/system/auth/auth.server"),
-      import("./account-orders.server"),
-      import("@/lib/payload.server"),
-    ]);
+    const [{ currentSession }, { accountOrderList }, { shopPayload }] =
+      await Promise.all([
+        import("@/modules/system/auth/session.server"),
+        import("./account-orders.server"),
+        import("@/lib/payload.server"),
+      ]);
 
-    const readAt = new Date().toISOString();
-
-    const session = await getAuth().api.getSession({
-      headers: getRequestHeaders(),
-    });
+    const session = await currentSession();
 
     if (session === null) {
       return null;
@@ -99,12 +96,47 @@ export const getAccountOrders = createServerFn({ method: "GET" }).handler(
       await commerce.attachGuestOrders(user.email, user.id);
     }
 
-    return {
-      orders: await accountOrders(await shopPayload(), user.id),
-      readAt,
-    };
+    return await accountOrderList(await shopPayload(), user.id);
   }
 );
+
+/** One of the signed-in Account's Orders, or `null` when nobody is signed in. */
+export const getAccountOrder = createServerFn({ method: "GET" })
+  .validator(z.object({ orderNumber: z.string() }))
+  .handler(async ({ data: { orderNumber } }) => {
+    const [
+      { getCommerce },
+      { currentSession },
+      { orderView },
+      { shopPayload },
+    ] = await Promise.all([
+      import("@/modules/ecommerce/commerce/runtime.server"),
+      import("@/modules/system/auth/session.server"),
+      import("./order-view.server"),
+      import("@/lib/payload.server"),
+    ]);
+
+    const session = await currentSession();
+
+    if (session === null) {
+      return null;
+    }
+
+    const commerce = await getCommerce();
+
+    const order = await commerce.findOrderByNumber(orderNumber, {
+      accountId: session.user.id,
+    });
+
+    if (order === null) {
+      pageNotFound();
+    }
+
+    return {
+      order: await orderView(await shopPayload(), order),
+      readAt: new Date().toISOString(),
+    };
+  });
 
 /** The Withdrawal page's first step: the Order with this number and email address. */
 export const findOrderToWithdraw = createServerFn({ method: "POST" })
@@ -153,38 +185,14 @@ export const withdrawFromOrder = createServerFn({ method: "POST" })
     const [
       { getCommerce },
       { CommerceError },
-      { getRequestHeaders },
-      { getAuth },
+      { findAccessibleOrder },
       { isHumanRequest },
     ] = await Promise.all([
       import("@/modules/ecommerce/commerce/runtime.server"),
       import("@/modules/ecommerce/commerce/commerce-error"),
-      import("@tanstack/react-start/server"),
-      import("@/modules/system/auth/auth.server"),
+      import("./order-access.server"),
       import("@/modules/system/human-check/request.server"),
     ]);
-
-    const commerce = await getCommerce();
-
-    const findOrder = async () => {
-      if (access.by === "link") {
-        return await commerce.findOrderByLink(access.token);
-      }
-
-      if (access.by === "email") {
-        return await commerce.findOrderByNumber(access.orderNumber, access);
-      }
-
-      const session = await getAuth().api.getSession({
-        headers: getRequestHeaders(),
-      });
-
-      return session === null
-        ? null
-        : await commerce.findOrderByNumber(access.orderNumber, {
-            accountId: session.user.id,
-          });
-    };
 
     if (
       access.by === "email" &&
@@ -193,10 +201,15 @@ export const withdrawFromOrder = createServerFn({ method: "POST" })
       return HUMAN_CHECK_FAILED;
     }
 
-    const order = await findOrder();
+    const commerce = await getCommerce();
+
+    const order =
+      access.by === "email"
+        ? await commerce.findOrderByNumber(access.orderNumber, access)
+        : await findAccessibleOrder(commerce, access);
 
     if (order === null) {
-      return "We can't find this Order any more. Reload the page and try again.";
+      return ORDER_GONE;
     }
 
     try {

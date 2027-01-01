@@ -228,9 +228,13 @@ function DestinationForm({ onSaved }: { onSaved: () => void }) {
           : setCurrency({ data: { currency: newCurrency } }),
       ]);
 
-      // A country picked in the Cart itself lives in its URL and would win over this one
+      // The Cart's own country, in its URL or from the Account's address, would win over this one
       if (newCountry !== null && router.state.location.pathname === "/cart") {
-        await router.navigate({ to: "/cart", search: {}, replace: true });
+        await router.navigate({
+          to: "/cart",
+          search: { country: newCountry },
+          replace: true,
+        });
       }
 
       await router.invalidate();

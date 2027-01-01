@@ -1,5 +1,7 @@
 import type { CollectionConfig } from "payload";
 
+import { optionalAddressField } from "@/modules/ecommerce/shipping/address.field";
+
 import { isAdmin, isStaff, nobody } from "./auth.access";
 
 /**
@@ -67,6 +69,12 @@ export const Customers: CollectionConfig = {
       name: "image",
       type: "text",
     },
+    // Only the storefront uses these, to fill in the next Checkout. Each Order keeps its own.
+    optionalAddressField({ name: "shippingAddress" }),
+    optionalAddressField({
+      name: "invoiceAddress",
+      admin: { description: "Empty when it is the shipping address." },
+    }),
   ],
   versions: false,
 };

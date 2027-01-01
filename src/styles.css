@@ -1035,7 +1035,7 @@ body {
 }
 
 /* Dialog */
-[data-slot="dialog-backdrop"] {
+[data-slot$="dialog-backdrop"] {
   position: fixed;
   inset: 0;
   background: color-mix(in oklab, var(--ink) 32%, transparent);
@@ -1043,12 +1043,12 @@ body {
   transition: opacity 200ms var(--ease-out);
 }
 
-[data-slot="dialog-backdrop"][data-starting-style],
-[data-slot="dialog-backdrop"][data-ending-style] {
+[data-slot$="dialog-backdrop"][data-starting-style],
+[data-slot$="dialog-backdrop"][data-ending-style] {
   opacity: 0;
 }
 
-[data-slot="dialog-content"] {
+[data-slot$="dialog-content"] {
   background: var(--surface-elevated);
   color: var(--ink);
   border: 1px solid var(--hairline);
@@ -1057,8 +1057,8 @@ body {
     transform 220ms var(--ease-out);
 }
 
-[data-slot="dialog-content"][data-starting-style],
-[data-slot="dialog-content"][data-ending-style] {
+[data-slot$="dialog-content"][data-starting-style],
+[data-slot$="dialog-content"][data-ending-style] {
   opacity: 0;
   transform: translateY(8px);
 }
@@ -1250,8 +1250,8 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   [data-slot="segmented-control-indicator"],
-  [data-slot="dialog-backdrop"],
-  [data-slot="dialog-content"],
+  [data-slot$="dialog-backdrop"],
+  [data-slot$="dialog-content"],
   [data-slot="select-content"],
   [data-slot="accordion-trigger"] svg {
     transition: none;

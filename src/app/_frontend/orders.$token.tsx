@@ -3,7 +3,7 @@ import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { OrderDispatch } from "@/components/shop/dispatch/order-dispatch";
 import { OffTheLine } from "@/components/shop/off-the-line";
 import {
-  cancelOrderByLink,
+  cancelOrder,
   getOrderByLink,
   withdrawFromOrder,
 } from "@/modules/ecommerce/orders/orders.function";
@@ -31,7 +31,9 @@ function OrderPage() {
       </header>
 
       <OrderDispatch
-        onCancel={async () => await cancelOrderByLink({ data: { token } })}
+        onCancel={async () =>
+          await cancelOrder({ data: { by: "link", token } })
+        }
         onWithdraw={async (input) =>
           await withdrawFromOrder({
             data: { ...input, access: { by: "link", token } },
